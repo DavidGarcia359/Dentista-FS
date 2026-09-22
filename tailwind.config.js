@@ -14,6 +14,21 @@ export default {
             fontFamily: {
                 sans: ['Figtree', ...defaultTheme.fontFamily.sans],
             },
+
+            // Marca Dental FS: azul marino y dorado (provisionales hasta tener el logo).
+            colors: {
+                navy: {
+                    DEFAULT: '#0B2447',
+                    dark: '#071A35',
+                    light: '#12315F',
+                },
+                gold: {
+                    DEFAULT: '#D4AF37',
+                    light: '#E6C97C',
+                    dark: '#A8871F',
+                },
+                surface: '#F4F6FA',
+            },
         },
     },
 

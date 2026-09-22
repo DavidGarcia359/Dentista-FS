@@ -1,3 +1,43 @@
 @tailwind base;
 @tailwind components;
 @tailwind utilities;
+
+/*
+|--------------------------------------------------------------------------
+| Tokens de la marca Dental FS (provisionales hasta tener el logo).
+| Los colores oficiales son azul marino y dorado.
+|--------------------------------------------------------------------------
+*/
+:root {
+    --color-navy: #0b2447;
+    --color-navy-dark: #071a35;
+    --color-navy-light: #12315f;
+    --color-gold: #d4af37;
+    --color-gold-light: #e6c97c;
+    --color-gold-dark: #a8871f;
+    --color-surface: #f4f6fa;
+}
+
+/*
+|--------------------------------------------------------------------------
+| Botones táctiles grandes (tablet-first): altura minima 44px.
+|--------------------------------------------------------------------------
+*/
+@layer components {
+    .btn-touch {
+        @apply inline-flex items-center justify-center gap-2 rounded-xl font-semibold transition active:scale-95 min-h-[44px] px-4 py-3;
+    }
+
+    .btn-touch-primary {
+        @apply btn-touch bg-navy text-white hover:bg-navy-light;
+    }
+
+    /* Texto navy sobre dorado para mantener contraste. */
+    .btn-touch-gold {
+        @apply btn-touch bg-gold text-navy-dark hover:bg-gold-light;
+    }
+
+    .card {
+        @apply bg-white rounded-2xl shadow-sm border border-gray-200;
+    }
+}
