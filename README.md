@@ -1,7 +1,7 @@
 # Dental FS
 
 Sistema administrativo para el consultorio dental **Dental FS** (Navojoa, Sonora, México).
-Laravel 12 · Blade + Alpine.js + Tailwind CSS · MySQL/MariaDB · tablet-first.
+Laravel 12 · Blade + Alpine.js + Tailwind CSS · MySQL/MariaDB · tablet-first · con modo oscuro.
 
 ## Requisitos
 
@@ -57,7 +57,8 @@ C:\xampp\php\php.exe vendor\bin\pint   # estilo de código (si php no está en P
 - `app/Models/` — modelos del dominio (Fase 1 y 2).
 - `app/Services/` — `ScheduleService`, `AppointmentService` (empalmes), `AvailabilityService` (huecos), `ReminderService`, `WhatsAppManualSender`.
 - `database/seeders/` — datos de ejemplo (2 sillones, 3 dentistas, usuarios por rol, catálogo de procedimientos, configuraciones) y `DemoDataSeeder`.
-- `resources/css/app.css` — tokens de marca (azul marino/dorado) y utilidades táctiles.
+- `resources/css/app.css` — tokens de marca (azul marino/dorado), paleta `night` y utilidades táctiles.
+- `tailwind.config.js` — `darkMode: 'class'` y paleta del modo oscuro (azul desaturado + blanco suave para cuidar la vista).
 - `public/manifest.json` e iconos — PWA instalable en la tablet.
 
 ## Módulos
@@ -67,6 +68,9 @@ C:\xampp\php\php.exe vendor\bin\pint   # estilo de código (si php no está en P
 - **Pacientes**: ficha, historia clínica, notas de evolución, adjuntos, presupuestos, pagos y citas.
 - **Reportes** (solo admin): ingresos, pacientes nuevos, tratamientos, precio vs base, asistencia. Exportar CSV.
 - **Configuración** (solo admin): horario laboral, regla de recordatorios, registro y bloqueos.
+- **Usuarios** (solo admin): crear, editar y activar/desactivar. No se eliminan (se desactivan) para conservar auditoría.
+- **Modo oscuro**: interruptor en el menú (escritorio y móvil), persiste en `localStorage`, respeta `prefers-color-scheme`.
+  Paleta desaturada con blanco suave `#E2E9F3` para reducir el deslumbramiento.
 
 ## Rama de trabajo
 
