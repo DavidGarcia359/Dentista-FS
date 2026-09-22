@@ -22,7 +22,11 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
 - **Reglas de validación**: en Laravel el pipe `|` parte las reglas (aun dentro de regex); se usa `date_format:H:i` para horas.
 - **Demo data**: `DemoDataSeeder` (idempotente) crea 5 pacientes con historia clínica, 10 citas (pasadas y futuras),
   recordatorios, 1 plan con partidas y 1 anticipo. No se ejecuta en `DatabaseSeeder` (sigue opcional por CLI).
-- **Fase 3 (usuarios)**: página "módulo en construcción", sin implementar en esta entrega.
+- **Fase 3 (usuarios) implementada**: CRUD solo admin (`UserController`), listado con búsqueda, formulario crear/editar
+  (contraseña opcional al editar), y activar/desactivar desde el listado. No se eliminan usuarios (se desactivan) para
+  conservar auditoría. Un usuario desactivado no puede iniciar sesión (`LoginRequest` verifica `is_active`). No se permite
+  desactivarse a sí mismo ni dejar de ser administrador desde el propio perfil. Al desactivar un dentista con `Provider`
+  vinculado, la ficha de doctor también se inactiva. Se marcó `email_verified_at` al crear (no hay verificación pública).
 - **Odontograma digital**: NO implementado; se dejó el campo texto `dental_observations` en la historia clínica como placeholder.
 
 ## Decisiones tomadas en la sesión de Fase 0
@@ -71,4 +75,6 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
   y documentar restauración. No implementado aún.
 - Fase 1 y 2 implementadas: validación de empalmes en `AppointmentService`, disponibilidad en `AvailabilityService`,
   recordatorios con `ReminderService` + `WhatsAppManualSender`, migraciones de `provider_blocks` y de Fase 2 (`medical_histories`,
-  `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`). Tests: `php artisan test` (36, verde).
+  `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`). Tests: `php artisan test` (verde).
+- Fase 3 (usuarios) implementada: `UserController` + migración `is_active`, protección de auto-desactivación,
+  login bloqueado para inactivos y sync con `Provider.is_active`.

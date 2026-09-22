@@ -11,6 +11,7 @@ use App\Http\Controllers\ReminderController;
 use App\Http\Controllers\ReportController;
 use App\Http\Controllers\SettingsController;
 use App\Http\Controllers\TreatmentPlanController;
+use App\Http\Controllers\UserController;
 use Illuminate\Support\Facades\Route;
 
 /*
@@ -153,9 +154,24 @@ Route::middleware('auth')->group(function () {
         ->middleware('can:manage.settings')->name('settings.blocks.destroy');
 
     // ---- Usuarios (Fase 3) ------------------------------------------------
-    Route::get('/usuarios', fn () => view('modulo-en-construccion', ['modulo' => 'Usuarios', 'fase' => 'Fase 3']))
+    Route::get('/usuarios', [UserController::class, 'index'])
         ->middleware('can:manage.users')
         ->name('users.index');
+    Route::get('/usuarios/nuevo', [UserController::class, 'create'])
+        ->middleware('can:manage.users')
+        ->name('users.create');
+    Route::post('/usuarios', [UserController::class, 'store'])
+        ->middleware('can:manage.users')
+        ->name('users.store');
+    Route::get('/usuarios/{user}/editar', [UserController::class, 'edit'])
+        ->middleware('can:manage.users')
+        ->name('users.edit');
+    Route::patch('/usuarios/{user}', [UserController::class, 'update'])
+        ->middleware('can:manage.users')
+        ->name('users.update');
+    Route::post('/usuarios/{user}/alternar', [UserController::class, 'toggle'])
+        ->middleware('can:manage.users')
+        ->name('users.toggle');
 
     // ---- Perfil -----------------------------------------------------------
     Route::get('/profile', [ProfileController::class, 'edit'])->name('profile.edit');

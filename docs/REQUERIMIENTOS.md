@@ -53,6 +53,13 @@ Código del proyecto: **Dental FS**. Entrega objetivo: **noviembre 2026**.
 - Reportes (solo admin): ingresos por periodo/método/dentista; pacientes nuevos (por fuente); tratamientos más solicitados;
   precio cobrado vs base; asistencia/no-shows. Exportar CSV.
 
+### Fase 3: Usuarios (implementada)
+- CRUD de usuarios solo para el rol Admin: crear, editar (nombre, correo, rol, contraseña opcional) y activar/desactivar.
+- No se eliminan usuarios (se desactivan) para conservar la bitácora; el usuario desactivado no puede iniciar sesión.
+- Protecciones: nadie puede desactivar su propio usuario ni cambiar su rol de administrador desde sí mismo.
+- Al desactivar un dentista con ficha de doctor vinculada, su `Provider` también se inactiva.
+- Registros en `audit_logs`: `user.created`, `user.updated`, `user.activated`, `user.deactivated`.
+
 ### Fuera de alcance a la fecha
 - Recetas digitales; sitio web público/portal/auto-agenda; contabilidad/facturación CFDI; integración rayos X; SMS/correo; chatbot; publicación automática en redes.
 

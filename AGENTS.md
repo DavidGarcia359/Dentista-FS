@@ -43,9 +43,12 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 
 ## Estado de fases
 
-- **Fase 0** (base) y **Fase 1** (agenda) y **Fase 2** (expediente/presupuestos/pagos/reportes): implementadas en la rama `jb`.
+- **Fase 0** (base), **Fase 1** (agenda) y **Fase 2** (expediente/presupuestos/pagos/reportes): implementadas en la rama `jb`.
+- **Fase 3** (usuarios): implementada. CRUD de usuarios solo admin (`UserController`): crear/editar rol y contraseña
+  (opcional en edición), activar/desactivar desde el listado. Un usuario desactivado no puede entrar (`LoginRequest`),
+  no se permite desactivarse a sí mismo ni dejar de ser administrador desde el propio perfil. Al desactivar un
+  dentista también se inactiva su ficha de doctor (`Provider.is_active`).
 - Recordatorios: MVP manual con enlaces `wa.me` (interfaz `ReminderSender` preparada para WhatsApp Cloud API).
 - Adjuntos: disco `local` (fuera de `public`), servidos con autorización (`AttachmentController::stream`).
 - Demo data: `php artisan db:seed --class=DemoDataSeeder` (omite si ya hay pacientes).
 - Pendiente de confirmar con el cliente: ver `docs/DECISIONES_PENDIENTES.md` (precios reales, horario, firma digital, odontograma).
-- Fase 3 (usuarios) sin implementar: página "modulo-en-construccion".

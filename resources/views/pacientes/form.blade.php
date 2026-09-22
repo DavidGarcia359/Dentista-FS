@@ -4,9 +4,9 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-navy">{{ $isEdit ? 'Editar paciente' : 'Nuevo paciente' }}</h2>
-                <p class="text-sm text-gray-500">
-                    <a href="{{ $isEdit ? route('patients.show', $patient) : route('patients.index') }}" class="text-navy underline hover:text-gold">&larr; Volver</a>
+                <h2 class="text-xl font-semibold leading-tight text-navy dark:text-white">{{ $isEdit ? 'Editar paciente' : 'Nuevo paciente' }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
+                    <a href="{{ $isEdit ? route('patients.show', $patient) : route('patients.index') }}" class="text-navy underline hover:text-gold dark:text-white">&larr; Volver</a>
                 </p>
             </div>
         </div>
@@ -55,7 +55,7 @@
                     <x-input-label for="birth_date" value="Fecha de nacimiento" />
                     <input type="date" id="birth_date" name="birth_date"
                            value="{{ old('birth_date', $isEdit && $patient->birth_date ? $patient->birth_date->format('Y-m-d') : '') }}"
-                           class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                           class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                 </div>
 
                 <div>
@@ -68,7 +68,7 @@
                 <div>
                     <x-input-label for="notes" value="Notas generales" />
                     <textarea id="notes" name="notes" rows="3"
-                              class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">{{ old('notes', $isEdit ? $patient->notes : '') }}</textarea>
+                              class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">{{ old('notes', $isEdit ? $patient->notes : '') }}</textarea>
                 </div>
 
                 <div class="flex items-center gap-3">
@@ -76,7 +76,7 @@
                         {{ $isEdit ? 'Guardar cambios' : 'Registrar paciente' }}
                     </button>
                     <a href="{{ $isEdit ? route('patients.show', $patient) : route('patients.index') }}"
-                       class="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-navy transition hover:border-gold">
+                       class="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                         Cancelar
                     </a>
                 </div>

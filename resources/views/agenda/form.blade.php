@@ -16,10 +16,10 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-navy">{{ $isEdit ? 'Ficha de la cita' : 'Nueva cita' }}</h2>
-                <p class="text-sm text-gray-500">
+                <h2 class="text-xl font-semibold leading-tight text-navy dark:text-white">{{ $isEdit ? 'Ficha de la cita' : 'Nueva cita' }}</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">
                     <a href="{{ $isEdit ? route('appointments.index', ['fecha' => $appointment->starts_at->format('Y-m-d')]) : route('appointments.index', ['fecha' => $defaults['fecha']]) }}"
-                       class="text-navy underline hover:text-gold">&larr; Volver a la agenda</a>
+                       class="text-navy underline hover:text-gold dark:text-white">&larr; Volver a la agenda</a>
                 </p>
             </div>
         </div>
@@ -73,15 +73,15 @@
                 <div class="grid gap-4 md:grid-cols-2">
                     <!-- Paciente -->
                     <div class="card p-4">
-                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Paciente</h3>
+                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Paciente</h3>
 
                         @if ($isEdit)
                             <input type="hidden" name="patient_id" value="{{ $appointment->patient_id }}">
-                            <p class="text-lg font-semibold text-navy">{{ $appointment->patient?->full_name }}</p>
-                            <p class="text-sm text-gray-500">{{ $appointment->patient?->phone ?: 'Sin teléfono' }}</p>
+                            <p class="text-lg font-semibold text-navy dark:text-white">{{ $appointment->patient?->full_name }}</p>
+                            <p class="text-sm text-gray-500 dark:text-gray-400">{{ $appointment->patient?->phone ?: 'Sin teléfono' }}</p>
                         @else
-                            <label class="mb-1 block text-sm font-medium text-gray-700">
-                                <input type="checkbox" x-model="newPatient" class="rounded border-gray-300 text-gold focus:ring-gold">
+                            <label class="mb-1 block text-sm font-medium text-gray-700 dark:text-gray-200">
+                                <input type="checkbox" x-model="newPatient" class="rounded border-gray-300 text-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                 <span class="ms-1">¿Es un paciente nuevo?</span>
                             </label>
 
@@ -89,7 +89,7 @@
                                 <div>
                                     <x-input-label for="patient_id" :value="__('Paciente existente')" />
                                     <select name="patient_id" id="patient_id"
-                                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                         <option value="">Selecciona…</option>
                                         @foreach ($patients as $patient)
                                             <option value="{{ $patient->id }}" @selected($defaults['patient_id'] == $patient->id)>
@@ -120,13 +120,13 @@
 
                     <!-- Dentista / Sillón -->
                     <div class="card p-4">
-                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Asignación</h3>
+                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Asignación</h3>
 
                         <div class="space-y-3">
                             <div>
                                 <x-input-label for="provider_id" :value="__('Dentista')" />
                                 <select name="provider_id" id="provider_id" required
-                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                     <option value="">Selecciona…</option>
                                     @foreach ($providers as $provider)
                                         <option value="{{ $provider->id }}" @selected($defaults['provider_id'] == $provider->id)>
@@ -139,7 +139,7 @@
                             <div>
                                 <x-input-label for="chair_id" :value="__('Sillón (dejar vacío = automático)')" />
                                 <select name="chair_id" id="chair_id"
-                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                     <option value="">Automático</option>
                                     @foreach ($chairs as $chair)
                                         <option value="{{ $chair->id }}" @selected(($defaults['chair_id'] ?? 0) == $chair->id)>
@@ -153,26 +153,26 @@
 
                     <!-- Fecha/Hora/Duración -->
                     <div class="card p-4">
-                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Horario</h3>
+                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Horario</h3>
 
                         <div class="grid grid-cols-2 gap-3">
                             <div>
                                 <x-input-label for="fecha" :value="__('Fecha')" />
                                 <input type="date" name="fecha" id="fecha" required
                                        value="{{ old('fecha', $defaults['fecha']) }}"
-                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                             </div>
                             <div>
                                 <x-input-label for="hora" :value="__('Hora')" />
                                 <input type="time" name="hora" id="hora" required
                                        value="{{ old('hora', $defaults['hora']) }}"
-                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                             </div>
                             <div class="col-span-2">
                                 <x-input-label for="duration" :value="__('Duración (minutos)')" />
                                 <input type="number" name="duration" id="duration" min="15" step="5" max="600"
                                        value="{{ old('duration', $defaults['duration']) }}"
-                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                 <p class="mt-1 text-xs text-gray-400" id="duration-text"></p>
                             </div>
                         </div>
@@ -180,19 +180,19 @@
 
                     <!-- Procedimientos -->
                     <div class="card p-4">
-                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Procedimientos</h3>
+                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Procedimientos</h3>
 
                         <div class="max-h-56 space-y-1.5 overflow-y-auto">
                             @forelse ($procedures as $procedure)
-                                <label class="flex cursor-pointer items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm transition has-checked:border-gold has-checked:bg-gold/10">
+                                <label class="flex cursor-pointer items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm transition has-checked:border-gold has-checked:bg-gold/10 dark:border-white/10">
                                     <span class="flex items-center gap-2">
                                         <input type="checkbox" name="procedures[]" value="{{ $procedure->id }}"
                                                data-duration="{{ $procedure->default_duration_minutes }}"
-                                               class="procedure-check rounded border-gray-300 text-gold focus:ring-gold"
+                                               class="procedure-check rounded border-gray-300 text-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"
                                                @checked(in_array($procedure->id, $selectedProcedures ?? []))>
-                                        <span class="font-medium text-navy">{{ $procedure->name }}</span>
+                                        <span class="font-medium text-navy dark:text-white">{{ $procedure->name }}</span>
                                     </span>
-                                    <span class="text-xs text-gray-500">{{ $procedure->default_duration_minutes }} min</span>
+                                    <span class="text-xs text-gray-500 dark:text-gray-400">{{ $procedure->default_duration_minutes }} min</span>
                                 </label>
                             @empty
                                 <p class="text-sm text-gray-400">Aún no hay procedimientos en el catálogo.</p>
@@ -202,9 +202,9 @@
 
                     <!-- Notas -->
                     <div class="card p-4 md:col-span-2">
-                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Notas / motivo de la consulta</h3>
+                        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Notas / motivo de la consulta</h3>
                         <textarea name="notes" rows="3"
-                                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold"
+                                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"
                                   placeholder="Ej. Dolor en molar superior, revisar empaste…">{{ old('notes', $defaults['notes'] ?? '') }}</textarea>
                     </div>
                 </div>
@@ -214,7 +214,7 @@
                         {{ $isEdit ? 'Guardar cambios' : 'Registrar cita' }}
                     </button>
                     <a href="{{ $isEdit ? route('appointments.index', ['fecha' => $appointment->starts_at->format('Y-m-d')]) : route('appointments.index') }}"
-                       class="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-navy transition hover:border-gold">
+                       class="rounded-lg border border-gray-300 bg-white px-6 py-3 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                         Cancelar
                     </a>
                 </div>

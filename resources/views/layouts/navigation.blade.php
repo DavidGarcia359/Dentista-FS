@@ -49,6 +49,18 @@
 
             <!-- Usuario (escritorio) -->
             <div class="hidden sm:ms-6 sm:flex sm:items-center">
+                <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                        @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('dentalfs-theme', dark ? 'dark' : 'light')"
+                        class="me-1 inline-flex items-center rounded-lg p-2 text-gold-light transition hover:text-white focus:outline-none"
+                        :title="dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+                    <svg x-show="!dark" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.5 12H3m18 0h-1.5M6.14 6.14l-1.06-1.06M18.92 18.92l-1.06-1.06M6.14 17.86l-1.06 1.06M18.92 5.08l-1.06 1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg x-show="dark" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                    </svg>
+                </button>
+
                 <x-dropdown align="right" width="48">
                     <x-slot name="trigger">
                         <button class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-gold-light transition hover:text-white focus:outline-none">
@@ -147,6 +159,18 @@
             </div>
 
             <div class="mt-3 space-y-1">
+                <button type="button" x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                        @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('dentalfs-theme', dark ? 'dark' : 'light')"
+                        class="flex w-full items-center gap-2 px-4 py-3 text-base text-gold-light transition hover:bg-white/10 hover:text-white">
+                    <svg x-show="!dark" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.5 12H3m18 0h-1.5M6.14 6.14l-1.06-1.06M18.92 18.92l-1.06-1.06M6.14 17.86l-1.06 1.06M18.92 5.08l-1.06 1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                    </svg>
+                    <svg x-show="dark" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                        <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                    </svg>
+                    <span x-text="dark ? 'Modo claro' : 'Modo oscuro'"></span>
+                </button>
+
                 <a href="{{ route('profile.edit') }}" class="block px-4 py-3 text-base text-gold-light transition hover:text-white">
                     Mi perfil
                 </a>

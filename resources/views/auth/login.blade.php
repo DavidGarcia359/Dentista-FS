@@ -1,7 +1,7 @@
 <x-guest-layout>
     <div class="px-6 py-8 sm:px-8">
-        <h2 class="text-2xl font-bold text-navy">Iniciar sesión</h2>
-        <p class="mt-1 text-sm text-gray-500">Sistema Dental FS</p>
+        <h2 class="text-2xl font-bold text-navy dark:text-white">Iniciar sesión</h2>
+        <p class="mt-1 text-sm text-gray-500 dark:text-gray-400">Sistema Dental FS</p>
 
         <!-- Session Status -->
         <x-auth-session-status class="mt-4" :status="session('status')" />
@@ -30,7 +30,7 @@
 
             <div class="mt-6 flex items-center justify-between gap-4">
                 @if (Route::has('password.request'))
-                    <a class="text-sm text-navy underline hover:text-navy-light focus:outline-none" href="{{ route('password.request') }}">
+                    <a class="text-sm text-navy underline hover:text-navy-light focus:outline-none dark:text-white" href="{{ route('password.request') }}">
                         ¿Olvidaste tu contraseña?
                     </a>
                 @endif

@@ -3,6 +3,8 @@ import forms from '@tailwindcss/forms';
 
 /** @type {import('tailwindcss').Config} */
 export default {
+    darkMode: 'class',
+
     content: [
         './vendor/laravel/framework/src/Illuminate/Pagination/resources/views/*.blade.php',
         './storage/framework/views/*.php',
@@ -27,7 +29,15 @@ export default {
                     light: '#E6C97C',
                     dark: '#A8871F',
                 },
-                surface: '#F4F6FA',
+                surface: '#F5F7FB',
+                // Modo oscuro (cuidado de la vista): azul desaturado, blanco suave.
+                night: {
+                    DEFAULT: '#0B1526',
+                    card: '#111E34',
+                    elevated: '#182A44',
+                    text: '#E2E9F3',
+                    muted: '#9FB0C8',
+                },
             },
         },
     },

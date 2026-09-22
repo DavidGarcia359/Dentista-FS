@@ -2,15 +2,15 @@
     <!-- Nuevo presupuesto -->
     @can('manage.presupuestos')
     <div class="card p-4">
-        <h3 class="mb-1 text-sm font-semibold uppercase tracking-wide text-navy">Nuevo presupuesto</h3>
-        <p class="mb-3 text-xs text-gray-500">El precio base del catálogo aparece prellenado y se puede ajustar a la firma.</p>
+        <h3 class="mb-1 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Nuevo presupuesto</h3>
+        <p class="mb-3 text-xs text-gray-500 dark:text-gray-400">El precio base del catálogo aparece prellenado y se puede ajustar a la firma.</p>
 
         <form method="POST" action="{{ route('plans.store', $patient) }}" class="space-y-3">
             @csrf
             <div>
                 <x-input-label value="Resumen del tratamiento (opcional)" />
                 <input type="text" name="description" placeholder="Ej. Ortodoncia superior completa"
-                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold">
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
             </div>
 
             <table class="w-full text-sm">
@@ -26,7 +26,7 @@
                 <tbody id="plan-items">
                     <tr>
                         <td>
-                            <select name="items[0][procedure_id]" data-price-row class="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold">
+                            <select name="items[0][procedure_id]" data-price-row class="w-full rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                                 <option value="">Otro concepto…</option>
                                 @foreach ($procedures as $procedure)
                                     <option value="{{ $procedure->id }}" data-base-price="{{ number_format((float) $procedure->base_price, 2, '.', '') }}">
@@ -35,26 +35,26 @@
                                 @endforeach
                             </select>
                         </td>
-                        <td><input type="text" name="items[0][tooth]" class="w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm" placeholder="11"></td>
-                        <td><input type="number" name="items[0][quantity]" value="1" min="1" data-qty class="w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm"></td>
-                        <td><input type="number" step="0.01" min="0" name="items[0][price]" data-price class="w-28 rounded-lg border border-gray-300 px-2 py-2 text-sm"></td>
+                        <td><input type="text" name="items[0][tooth]" class="w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white" placeholder="11"></td>
+                        <td><input type="number" name="items[0][quantity]" value="1" min="1" data-qty class="w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white"></td>
+                        <td><input type="number" step="0.01" min="0" name="items[0][price]" data-price class="w-28 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white"></td>
                         <td><button type="button" @click="removeRow($event.currentTarget.closest('tr'))" class="rounded px-1 text-red-500 hover:bg-red-50">&times;</button></td>
                     </tr>
                 </tbody>
             </table>
 
             <div class="flex items-center justify-between gap-2">
-                <button type="button" @click="addRow()" class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy transition hover:border-gold">
+                <button type="button" @click="addRow()" class="rounded-lg border border-gray-300 px-3 py-2 text-sm text-navy transition hover:border-gold dark:border-white/15 dark:text-white">
                     + Agregar partida
                 </button>
-                <p class="text-sm">
-                    Total: <span class="font-bold text-navy" x-text="totalText">$0.00</span>
+                <p class="text-sm dark:text-gray-200">
+                    Total: <span class="font-bold text-navy dark:text-white" x-text="totalText">$0.00</span>
                 </p>
             </div>
 
             <div>
                 <x-input-label value="Notas para el dentista (opcional)" />
-                <textarea name="notes" rows="2" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold"></textarea>
+                <textarea name="notes" rows="2" class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"></textarea>
             </div>
 
             <button type="submit" class="rounded-lg bg-gold px-6 py-3 text-sm font-semibold text-navy transition hover:bg-gold-dark">
@@ -66,20 +66,20 @@
 
     <!-- Lista de presupuestos -->
     <div class="card p-4">
-        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy">Presupuestos ({{ $treatmentPlans->count() }})</h3>
+        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Presupuestos ({{ $treatmentPlans->count() }})</h3>
 
         <div class="space-y-3">
             @forelse ($treatmentPlans as $plan)
-                <div class="rounded-lg border border-gray-200 p-3">
+                <div class="rounded-lg border border-gray-200 p-3 dark:border-white/10">
                     <div class="flex items-center justify-between gap-2">
-                        <p class="text-sm font-semibold text-navy">{{ $plan->description ?: 'Presupuesto #'.$plan->id }}</p>
+                        <p class="text-sm font-semibold text-navy dark:text-white">{{ $plan->description ?: 'Presupuesto #'.$plan->id }}</p>
                         <span class="rounded-full px-2 py-0.5 text-xs font-semibold
                             {{ match ($plan->status->value) { 'accepted' => 'bg-green-100 text-green-800', 'completed' => 'bg-navy text-white', 'rejected' => 'bg-red-100 text-red-700', 'cancelled' => 'bg-gray-200 text-gray-600', default => 'bg-amber-100 text-amber-800' } }}">
                             {{ $plan->status->label() }}
                         </span>
                     </div>
 
-                    <ul class="mt-2 space-y-1 text-xs text-gray-600">
+                    <ul class="mt-2 space-y-1 text-xs text-gray-600 dark:text-gray-300">
                         @foreach ($plan->items as $item)
                             <li class="flex justify-between gap-2">
                                 <span>{{ $item->tooth ? 'Diente '.$item->tooth.' · ' : '' }}{{ $item->description ?: 'Procedimiento' }}</span>
@@ -89,13 +89,13 @@
                     </ul>
 
                     <div class="mt-2 flex items-center justify-between text-sm">
-                        <span class="text-gray-500">Total:</span>
-                        <span class="font-bold text-navy">${{ number_format((float) $plan->total, 2) }}</span>
+                        <span class="text-gray-500 dark:text-gray-400">Total:</span>
+                        <span class="font-bold text-navy dark:text-white">${{ number_format((float) $plan->total, 2) }}</span>
                     </div>
                     @if ($plan->status->value === 'accepted')
                         <div class="flex items-center justify-between text-sm">
-                            <span class="text-gray-500">Pagado / Saldo:</span>
-                            <span class="font-medium text-navy">${{ number_format($plan->paidAmount(), 2) }} / ${{ number_format($plan->balance(), 2) }}</span>
+                            <span class="text-gray-500 dark:text-gray-400">Pagado / Saldo:</span>
+                            <span class="font-medium text-navy dark:text-white">${{ number_format($plan->paidAmount(), 2) }} / ${{ number_format($plan->balance(), 2) }}</span>
                         </div>
                     @endif
 
@@ -110,7 +110,7 @@
                             </form>
                             <form method="POST" action="{{ route('plans.status', $plan) }}">
                                 @csrf
-                                <button name="status" value="rejected" type="submit" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-700 transition hover:border-gold">
+                                <button name="status" value="rejected" type="submit" class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs text-gray-700 transition hover:border-gold dark:border-white/15 dark:text-gray-200">
                                     Rechazado
                                 </button>
                             </form>
@@ -150,7 +150,7 @@
                 const select = document.createElement('select');
                 select.name = 'items[' + i + '][procedure_id]';
                 select.dataset.priceRow = '';
-                select.className = 'w-full rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold';
+                select.className = 'w-full rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white';
                 let options = '<option value="">Otro concepto…</option>';
                 @foreach ($procedures as $procedure)
                 options += '<option value="{{ $procedure->id }}" data-base-price="{{ number_format((float) $procedure->base_price, 2, '.', '') }}">{{ addslashes($procedure->name) }}</option>';
@@ -161,18 +161,18 @@
 
                 const td2 = document.createElement('td');
                 const tooth = document.createElement('input');
-                tooth.type = 'text'; tooth.name = 'items[' + i + '][tooth]'; tooth.className = 'w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm'; tooth.placeholder = '11';
+                tooth.type = 'text'; tooth.name = 'items[' + i + '][tooth]'; tooth.className = 'w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white'; tooth.placeholder = '11';
                 td2.appendChild(tooth);
 
                 const td3 = document.createElement('td');
                 const qty = document.createElement('input');
-                qty.type = 'number'; qty.name = 'items[' + i + '][quantity]'; qty.value = 1; qty.min = 1; qty.className = 'w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm'; qty.dataset.qty = '';
+                qty.type = 'number'; qty.name = 'items[' + i + '][quantity]'; qty.value = 1; qty.min = 1; qty.className = 'w-16 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white'; qty.dataset.qty = '';
                 qty.addEventListener('input', () => recalc());
                 td3.appendChild(qty);
 
                 const td4 = document.createElement('td');
                 const price = document.createElement('input');
-                price.type = 'number'; price.step = '0.01'; price.min = 0; price.name = 'items[' + i + '][price]'; price.className = 'w-28 rounded-lg border border-gray-300 px-2 py-2 text-sm'; price.dataset.price = '';
+                price.type = 'number'; price.step = '0.01'; price.min = 0; price.name = 'items[' + i + '][price]'; price.className = 'w-28 rounded-lg border border-gray-300 px-2 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white'; price.dataset.price = '';
                 price.addEventListener('input', () => recalc());
                 td4.appendChild(price);
 

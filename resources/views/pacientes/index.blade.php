@@ -2,14 +2,14 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-navy">Pacientes</h2>
-                <p class="text-sm text-gray-500">{{ $patients->total() }} registrado(s)</p>
+                <h2 class="text-xl font-semibold leading-tight text-navy dark:text-white">Pacientes</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ $patients->total() }} registrado(s)</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <form method="GET" action="{{ route('patients.index') }}" class="flex items-center gap-2">
                     <input type="search" name="q" value="{{ request('q') }}" placeholder="Buscar por nombre o teléfono"
-                           class="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold focus:ring-gold">
+                           class="rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                     <button type="submit" class="rounded-lg bg-navy px-4 py-2 text-sm font-medium text-white transition hover:opacity-90">Buscar</button>
                 </form>
 
@@ -24,10 +24,10 @@
 
     <div class="py-6">
         <div class="mx-auto max-w-6xl px-4 sm:px-6 lg:px-8">
-            <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm">
+            <div class="overflow-hidden rounded-lg border border-gray-200 bg-white shadow-sm dark:border-white/10 dark:bg-night-card">
                 <div class="overflow-x-auto">
-                    <table class="min-w-full divide-y divide-gray-200 text-sm">
-                        <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500">
+                    <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/5">
+                        <thead class="bg-gray-50 text-left text-xs uppercase tracking-wide text-gray-500 dark:bg-night-elevated dark:text-gray-400">
                             <tr>
                                 <th class="px-4 py-3">Nombre</th>
                                 <th class="px-4 py-3">Teléfono</th>
@@ -39,15 +39,15 @@
                                 <th class="px-4 py-3 text-right">Expediente</th>
                             </tr>
                         </thead>
-                        <tbody class="divide-y divide-gray-100">
+                        <tbody class="divide-y divide-gray-100 dark:divide-white/5">
                             @forelse ($patients as $patient)
-                                <tr class="transition hover:bg-gold/5">
-                                    <td class="px-4 py-3 font-semibold text-navy">{{ $patient->full_name }}</td>
-                                    <td class="px-4 py-3 text-gray-600">{{ preg_replace('/(\d{2})(\d{3})(\d{4})/', '+52 $1 $2 $3', (string) $patient->phone) }}</td>
-                                    <td class="px-4 py-3 text-gray-500">{{ $patient->referred_by ?: '—' }}</td>
-                                    <td class="px-4 py-3 text-gray-600">{{ $patient->appointments_count }}</td>
+                                <tr class="transition hover:bg-gold/5 dark:hover:bg-white/5">
+                                    <td class="px-4 py-3 font-semibold text-navy dark:text-white">{{ $patient->full_name }}</td>
+                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">{{ preg_replace('/(\d{2})(\d{3})(\d{4})/', '+52 $1 $2 $3', (string) $patient->phone) }}</td>
+                                    <td class="px-4 py-3 text-gray-500 dark:text-gray-400">{{ $patient->referred_by ?: '—' }}</td>
+                                    <td class="px-4 py-3 text-gray-600 dark:text-gray-300">{{ $patient->appointments_count }}</td>
                                     @if ($canClinical)
-                                        <td class="px-4 py-3 text-gray-600">
+                                        <td class="px-4 py-3 text-gray-600 dark:text-gray-300">
                                             @if ($patient->payments_count > 0)
                                                 ${{ number_format($patient->paidAmount(), 2) }}
                                             @else

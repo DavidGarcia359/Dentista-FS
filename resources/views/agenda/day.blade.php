@@ -2,28 +2,28 @@
     <x-slot name="header">
         <div class="flex flex-wrap items-center justify-between gap-3">
             <div>
-                <h2 class="text-xl font-semibold leading-tight text-navy">Agenda del día</h2>
-                <p class="text-sm text-gray-500">{{ $date->isoFormat('dddd D \\de MMMM \\de YYYY') }}</p>
+                <h2 class="text-xl font-semibold leading-tight text-navy dark:text-white">Agenda del día</h2>
+                <p class="text-sm text-gray-500 dark:text-gray-400">{{ $date->isoFormat('dddd D \\de MMMM \\de YYYY') }}</p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">
                 <a href="{{ route('appointments.index', ['fecha' => $date->copy()->subDay()->format('Y-m-d')]) }}"
-                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold">&larr; Ayer</a>
+                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
 
                 <form method="GET" action="{{ route('appointments.index') }}" class="flex items-center gap-2">
                     <input type="date" name="fecha" value="{{ $date->format('Y-m-d') }}"
-                           class="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold">
+                           class="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                     <button type="submit" class="rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
                 </form>
 
                 <a href="{{ route('appointments.index', ['fecha' => $date->copy()->addDay()->format('Y-m-d')]) }}"
-                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold">Mañana &rarr;</a>
+                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
 
                 <a href="{{ route('appointments.week', ['fecha' => $date->format('Y-m-d')]) }}"
-                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold">Semana</a>
+                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Semana</a>
 
                 <a href="{{ route('availability.index') }}"
-                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold">Buscar huecos</a>
+                   class="rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Buscar huecos</a>
 
                 @can('manage.appointments')
                     <a href="{{ route('appointments.create', ['fecha' => $date->format('Y-m-d')]) }}"

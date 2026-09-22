@@ -15,7 +15,29 @@
     --color-gold: #d4af37;
     --color-gold-light: #e6c97c;
     --color-gold-dark: #a8871f;
-    --color-surface: #f4f6fa;
+    --color-surface: #f5f7fb;
+    --color-night: #0b1526;
+    --color-night-card: #111e34;
+    --color-night-elevated: #182a44;
+    --color-night-text: #e2e9f3;
+
+    /* Color base del texto en claro: azul pizarra suave, menos áspero que negro puro. */
+    color-scheme: light;
+    --text-base: #2c3a52;
+}
+
+.dark {
+    color-scheme: dark;
+    --text-base: #d3dce8;
+}
+
+body {
+    color: var(--text-base);
+}
+
+/* Evita el parpadeo de los elementos Alpine antes de montarse. */
+[x-cloak] {
+    display: none !important;
 }
 
 /*
@@ -38,6 +60,49 @@
     }
 
     .card {
-        @apply bg-white rounded-2xl shadow-sm border border-gray-200;
+        @apply bg-white rounded-2xl shadow-sm border border-gray-200 dark:bg-night-card dark:border-white/10;
     }
+
+    /* Encabezado de sección, coherente en ambos temas. */
+    .section-title {
+        @apply text-xl font-semibold leading-tight text-navy dark:text-white;
+    }
+}
+
+/*
+|--------------------------------------------------------------------------
+| Confort visual (cuidado de la vista).
+|--------------------------------------------------------------------------
+*/
+/* En modo oscuro el blanco puro deslumbra; se suaviza a un blanco azulado suave.
+   Sin estar en capa, gana al utility de Tailwind por orden de cascada. */
+.dark .dark\:text-white {
+    color: var(--color-night-text);
+}
+
+/* Mismo suavizado para el texto base de los formularios Breeze. */
+.dark .dark\:text-gray-100 {
+    color: var(--color-night-text);
+}
+
+/* Caret dorado en los inputs: se ve dónde se escribe en ambos temas. */
+.dark input,
+.dark select,
+.dark textarea {
+    caret-color: var(--color-gold);
+}
+
+/* Selección de texto suave, coherente con la marca. */
+::selection {
+    background-color: rgb(212 175 55 / 0.25);
+}
+.dark ::selection {
+    background-color: rgb(212 175 55 / 0.35);
+    color: var(--color-night-text);
+}
+
+/* Transición suave al cambiar de tema. */
+body,
+.min-h-screen {
+    transition: background-color 0.25s ease, color 0.25s ease, border-color 0.25s ease;
 }
