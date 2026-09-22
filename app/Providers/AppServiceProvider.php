@@ -2,8 +2,10 @@
 
 namespace App\Providers;
 
+use App\Contracts\ReminderSender;
 use App\Enums\Role;
 use App\Models\User;
+use App\Services\WhatsAppManualSender;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Support\ServiceProvider;
 
@@ -14,7 +16,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function register(): void
     {
-        //
+        $this->app->bind(ReminderSender::class, WhatsAppManualSender::class);
     }
 
     /**

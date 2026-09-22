@@ -24,6 +24,12 @@ php artisan serve
 
 La zona horaria ya está fijada en `config/app.php` a `America/Hermosillo`.
 
+Opcional: datos de demostración (pacientes, citas, recordatorios, plan de tratamiento y pago):
+
+```bash
+php artisan db:seed --class=DemoDataSeeder
+```
+
 ## Usuarios de ejemplo (seeders)
 
 | Rol          | Correo                  | Contraseña |
@@ -47,15 +53,24 @@ C:\xampp\php\php.exe vendor\bin\pint   # estilo de código (si php no está en P
 ## Estructura relevante
 
 - `config/permissions.php` — matriz de roles y permisos (único lugar de configuración).
-- `app/Enums/` — roles, tipos de prestador, estatus de cita, recordatorios.
-- `app/Models/` — modelos del dominio (Fase 1).
-- `database/seeders/` — datos de ejemplo (2 sillones, 3 dentistas, usuarios por rol, catálogo de procedimientos, configuraciones).
+- `app/Enums/` — roles, tipos de prestador, estatus de cita, recordatorios, planes de tratamiento y métodos de pago.
+- `app/Models/` — modelos del dominio (Fase 1 y 2).
+- `app/Services/` — `ScheduleService`, `AppointmentService` (empalmes), `AvailabilityService` (huecos), `ReminderService`, `WhatsAppManualSender`.
+- `database/seeders/` — datos de ejemplo (2 sillones, 3 dentistas, usuarios por rol, catálogo de procedimientos, configuraciones) y `DemoDataSeeder`.
 - `resources/css/app.css` — tokens de marca (azul marino/dorado) y utilidades táctiles.
 - `public/manifest.json` e iconos — PWA instalable en la tablet.
 
+## Módulos
+
+- **Agenda**: vista día y semana, alta/edición con validación de empalmes, buscador de disponibilidad, seguimientos, series, borrar.
+- **Recordatorios**: casilla de pendientes con botones `wa.me`, marcar enviado y registrar respuesta.
+- **Pacientes**: ficha, historia clínica, notas de evolución, adjuntos, presupuestos, pagos y citas.
+- **Reportes** (solo admin): ingresos, pacientes nuevos, tratamientos, precio vs base, asistencia. Exportar CSV.
+- **Configuración** (solo admin): horario laboral, regla de recordatorios, registro y bloqueos.
+
 ## Rama de trabajo
 
-Se trabaja en `dev` o ramas `feature/*`. La Fase 0 se quedó en la rama `jb` por indicación del cliente.
+Se trabaja en `dev` o ramas `feature/*`. Fase 0, 1 y 2 quedaron en la rama `jb` por indicación del cliente.
 `main` solo recibe integraciones aprobadas. No se hace push sin indicación expresa.
 
 ## Más información

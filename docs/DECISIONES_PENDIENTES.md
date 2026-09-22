@@ -2,7 +2,30 @@
 
 Registro de ambigüedades resueltas (elección simple + avance) y de pendientes por confirmar con el cliente.
 
-## Decisiones tomadas en esta sesión (Fase 0)
+## Decisiones tomadas (Fase 1 y 2 — agenda, expediente, presupuestos, pagos y reportes)
+
+- **Recordatorios WhatsApp: MVP manual sin API de pago**. Se implementó la interfaz `App\Contracts\ReminderSender`
+  con `WhatsAppManualSender` que genera enlaces `https://wa.me/5264XXXXXXXX?text=...`. La columna "pendientes de hoy"
+  se libra a toque y se registra la respuesta (confirmó / reprogramar / cancelar). Migrar a WhatsApp Cloud API queda como backlog.
+- **Regla de recordatorio confirmada**: cita antes de las 12:00 → recordatorio el día anterior a las 17:00;
+  cita a las 12:00 o después → mismo día a las 08:00. Horas configurables en Configuración.
+- **Horario laboral**: se guarda en el setting `business_hours` como JSON semanal (lunes→domingo, con `open`/`close` por día,
+  `null` = cerrado). Pendiente the horario real del cliente.
+- **Ocupación de sillones**: máximo 2 citas simultáneas (constante `AppointmentService::CHAIR_COUNT`). El mensaje
+  "el sillón seleccionado estará ocupado" tiene prioridad sobre "ambos sillones ocupados" (2 sillones ⇒ ambos quedan ocupados).
+- **Adjuntos**: se guardan en el disco `local` (`storage/app/private`), FUERA de `public/`. Se sirven con autorización
+  (`AttachmentController::stream`) y control de MIME (images, pdf) y tamaño máximo (10 MB). Miniaturas no implementadas (revisar si se necesitan).
+- **Blast/empalmes**: la validación vive en `AppointmentService::validate` y se aplica al crear y al editar una cita (backend),
+  con sugerencias de alternativas (`AvailabilityService::nextSlots`, huecos de 30 min).
+- **Teléfonos normalizados a 52 + 10 dígitos** (`App\Support\Phones`); sin extensión ni "Número 52-1" duplicado (se elimina el 1 extra).
+- **`chairs` no tiene `number`**: solo `name`, `is_active`, `sort`. El orden en agenda es por `sort`.
+- **Reglas de validación**: en Laravel el pipe `|` parte las reglas (aun dentro de regex); se usa `date_format:H:i` para horas.
+- **Demo data**: `DemoDataSeeder` (idempotente) crea 5 pacientes con historia clínica, 10 citas (pasadas y futuras),
+  recordatorios, 1 plan con partidas y 1 anticipo. No se ejecuta en `DatabaseSeeder` (sigue opcional por CLI).
+- **Fase 3 (usuarios)**: página "módulo en construcción", sin implementar en esta entrega.
+- **Odontograma digital**: NO implementado; se dejó el campo texto `dental_observations` en la historia clínica como placeholder.
+
+## Decisiones tomadas en la sesión de Fase 0
 
 - **Rama de trabajo**: el usuario pidió explícitamente crear la rama `jb` y trabajar ahí. Se crearon
   `main` (commit inicial), `dev` y `jb`; el trabajo de la Fase 0 va en **`jb`**.
@@ -45,6 +68,7 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
 - `php` NO está en el PATH: usar `C:\xampp\php\php.exe` (Composer: `C:\Tools\composer\composer.phar`).
 - Para dejar MariaDB levantada: `Start-Process C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini`.
 - Backups (requerido en seguridad): crear comando artisan `php artisan backup:run` (dump de BD + archivos con rotación)
-  y documentar restauración. No implementado aún (no estaba en el alcance de la Fase 0).
-- Fase 1: interfaz `ReminderSender` y validación de empalmes en backend con tests (Pest o PHPUnit).
-- Fase 2: migraciones `medical_histories`, `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`.
+  y documentar restauración. No implementado aún.
+- Fase 1 y 2 implementadas: validación de empalmes en `AppointmentService`, disponibilidad en `AvailabilityService`,
+  recordatorios con `ReminderService` + `WhatsAppManualSender`, migraciones de `provider_blocks` y de Fase 2 (`medical_histories`,
+  `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`). Tests: `php artisan test` (36, verde).

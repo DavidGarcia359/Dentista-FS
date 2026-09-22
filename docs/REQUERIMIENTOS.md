@@ -26,7 +26,7 @@ Código del proyecto: **Dental FS**. Entrega objetivo: **noviembre 2026**.
 - Layout responsivo con la marca (azul marino + dorado), autenticación, roles y permisos,
   migraciones/seeders del modelo inicial y dashboard con navegación. PWA ligera (manifest + iconos).
 
-### Fase 1: Agenda (PRIORIDAD MÁXIMA)
+### Fase 1: Agenda (PRIORIDAD MÁXIMA — implementada)
 - Recursos: dentistas (interno/invitado) y 2 sillones. Cita = paciente + dentista + sillón + procedimiento(s) + inicio/fin + estatus + notas.
 - Validación de empalmes en BACKEND: un dentista no puede tener dos citas simultáneas; nunca más de 2 citas simultáneas (sillones).
   Mensaje claro y sugerencias de alternativas.
@@ -44,13 +44,14 @@ Código del proyecto: **Dental FS**. Entrega objetivo: **noviembre 2026**.
     marca como enviado y registra respuesta (confirmó / reprogramar / cancelar). Teléfonos normalizados a 10 dígitos con lada 52.
   - Envío detrás de una interfaz `ReminderSender` (para migrar después a WhatsApp Cloud API). Sin proveedor de pago en el MVP.
 
-### Fase 2: Expediente, presupuestos, pagos y reportes
+### Fase 2: Expediente, presupuestos, pagos y reportes (implementada)
 - Pacientes: datos personales, "referido por", historia clínica (enfermedades, alergias, medicamentos, embarazo…), notas de evolución por cita.
-- Adjuntos: validación real de MIME, fuera de `public`, servidos con autorización, tamaño máximo configurable (10 MB inicial), miniaturas.
+- Adjuntos: validación real de MIME, fuera de `public` (disco `local`), servidos con autorización, tamaño máximo configurable (10 MB inicial).
 - Presupuestos/planes: partidas (procedimiento, pieza opcional, precio SIEMPRE editable por paciente), estatus y fecha de aceptación. Firma digital pendiente.
-- Tratamientos de varias citas (ej. ortodoncia visita N de M).
+- Tratamientos de varias citas (ej. ortodoncia visita N de M) — gestión básica de planes por paciente.
 - Pagos: efectivo/transferencia/tarjeta; anticipo 50% en trabajos grandes (`requires_deposit`: placa, puente…; limpieza, extracción, resina, radiografía y consulta NO requieren anticipo); saldo por tratamiento y recibo simple.
-- Reportes: ingresos por periodo/método/dentista; pacientes nuevos (por fuente); tratamientos más solicitados; precio cobrado vs base; asistencia/no-shows. Exportar CSV.
+- Reportes (solo admin): ingresos por periodo/método/dentista; pacientes nuevos (por fuente); tratamientos más solicitados;
+  precio cobrado vs base; asistencia/no-shows. Exportar CSV.
 
 ### Fuera de alcance a la fecha
 - Recetas digitales; sitio web público/portal/auto-agenda; contabilidad/facturación CFDI; integración rayos X; SMS/correo; chatbot; publicación automática en redes.
@@ -94,7 +95,8 @@ Código del proyecto: **Dental FS**. Entrega objetivo: **noviembre 2026**.
 ### Fase 1 (migrado)
 `users` (con rol), `patients`, `providers` (dentistas; tipo interno/invitado), `chairs`,
 `procedures` (nombre, categoría, duración por defecto, precio base, requires_deposit, deposit_percent=50),
-`appointments`, `appointment_procedure`, `appointment_status_history`, `reminders`, `settings`, `audit_logs`.
+`appointments`, `appointment_procedure`, `appointment_status_history`, `provider_blocks` (vacaciones/festivos/ausencias),
+`reminders`, `settings`, `audit_logs`.
 
-### Fase 2 (documentadas, por migrar)
+### Fase 2 (migrado)
 `medical_histories`, `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`.

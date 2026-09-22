@@ -26,9 +26,12 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 ## Estructura clave
 
 - `config/permissions.php` — ÚNICA fuente de la matriz de roles/permisos. Se verifica en backend vía Gates (`AppServiceProvider::registerPermissions`).
-- `app/Enums/` — `Role`, `ProviderType`, `AppointmentStatus`, `ReminderStatus`, `ReminderResponse`.
-- `app/Models/` — `User`, `Patient`, `Provider`, `Chair`, `Procedure`, `Appointment`, `AppointmentStatusHistory`, `Reminder`, `Setting`, `AuditLog`.
-- `database/seeders/` — datos de ejemplo (2 sillones, 3 dentistas, 1 usuario por rol, catálogo de procedimientos, settings).
+- `app/Enums/` — `Role`, `ProviderType`, `ProviderBlockType`, `AppointmentStatus`, `ReminderStatus`, `ReminderResponse`, `TreatmentPlanStatus`, `PaymentMethod`.
+- `app/Models/` — `User`, `Patient`, `Provider`, `Chair`, `Procedure`, `Appointment`, `AppointmentStatusHistory`, `Reminder`, `Setting`, `AuditLog`, `ProviderBlock`, `MedicalHistory`, `ClinicalNote`, `Attachment`, `TreatmentPlan`, `TreatmentPlanItem`, `Payment`.
+- `app/Services/` — lógica de dominio: `ScheduleService` (horario/bloqueos), `AppointmentService` (validación empalmes, estatus), `AvailabilityService` (huecos), `ReminderService` (regla de recordatorio), `WhatsAppManualSender` (MVP wa.me).
+- `app/Contracts/ReminderSender.php` — interfaz para migrar después a WhatsApp Cloud API.
+- `app/Support/` — helpers: `Dates`, `Phones` (normalización 52+10), `Money`, y `helpers.php` con `setting()`.
+- `database/seeders/` — datos de ejemplo (2 sillones, 3 dentistas, 1 usuario por rol, catálogo de procedimientos, settings) + `DemoDataSeeder` (pacientes, citas, plan y pago de demostración).
 - `resources/css/app.css` — tokens de marca (azul marino `#0B2447` y dorado `#D4AF37`, provisionales) y utilidades táctiles (`btn-touch-*`).
 
 ## Convenciones
@@ -36,10 +39,13 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 - Código, tablas y clases en inglés; textos de UI en español (es-MX); comentarios breves en español.
 - Commits: Conventional Commits en español (ej. `feat:`, `chore:`, `fix:`).
 - Roles (valores): `admin`, `dentist`, `assistant` (ver `config/permissions.php`).
+- Reglas de validación: evitar `|` dentro de regex de Laravel (se parten las reglas); usar `date_format:H:i` para horas.
 
-## Fases pendientes
+## Estado de fases
 
-- Fase 1 (PRIORIDAD): agenda con validación de empalmes en backend, buscador de disponibilidad,
-  recordatorios WhatsApp (interfaz `ReminderSender`, MVP sin API de pago).
-- Fase 2 (solo cuando la Fase 1 esté usable): expedientes, historia clínica, adjuntos, presupuestos, pagos, reportes.
-- Ver `docs/REQUERIMIENTOS.md` y `docs/DECISIONES_PENDIENTES.md`.
+- **Fase 0** (base) y **Fase 1** (agenda) y **Fase 2** (expediente/presupuestos/pagos/reportes): implementadas en la rama `jb`.
+- Recordatorios: MVP manual con enlaces `wa.me` (interfaz `ReminderSender` preparada para WhatsApp Cloud API).
+- Adjuntos: disco `local` (fuera de `public`), servidos con autorización (`AttachmentController::stream`).
+- Demo data: `php artisan db:seed --class=DemoDataSeeder` (omite si ya hay pacientes).
+- Pendiente de confirmar con el cliente: ver `docs/DECISIONES_PENDIENTES.md` (precios reales, horario, firma digital, odontograma).
+- Fase 3 (usuarios) sin implementar: página "modulo-en-construccion".

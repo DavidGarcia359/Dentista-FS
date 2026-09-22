@@ -8,6 +8,8 @@ use Illuminate\Database\Eloquent\Relations\BelongsTo;
 
 class AppointmentStatusHistory extends Model
 {
+    protected $table = 'appointment_status_history';
+
     protected $fillable = [
         'appointment_id',
         'from_status',

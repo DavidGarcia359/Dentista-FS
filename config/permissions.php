@@ -20,6 +20,7 @@ return [
         'manage.reminders',
         'view.patients',
         'view.patients.contact',
+        'manage.patients',
         'view.medical_history',
         'manage.medical_history',
         'view.presupuestos',
@@ -40,6 +41,7 @@ return [
             'view.reminders',
             'manage.reminders',
             'view.patients',
+            'manage.patients',
             'view.medical_history',
             'manage.medical_history',
             'view.presupuestos',
@@ -57,6 +59,7 @@ return [
             'view.reminders',
             'manage.reminders',
             'view.patients.contact',
+            'manage.patients',
         ],
     ],
 ];
