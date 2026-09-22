@@ -97,6 +97,16 @@ Código del proyecto: **Dental FS**. Entrega objetivo: **noviembre 2026**.
 - Nombre "Dental FS", azul marino + dorado (valores provisionales: `#0B2447` / `#D4AF37`), texto navy sobre dorado para contraste.
 - Botones táctiles ≥ 44 px, poco texto, pocos toques. UI en español (es-MX).
 
+## Modo oscuro y cuidado de la vista
+
+- **Modo oscuro** desde el menú (escritorio y móvil), con persistencia en `localStorage` (`dentalfs-theme`) y respeto al
+  `prefers-color-scheme` del sistema. Sin parpadeo al cargar (script antes del CSS).
+- **Lectura sin deslumbramiento**: en modo oscuro el blanco puro se reemplaza por un blanco suave
+  (`night.text #E2E9F3`), los fondos navy se desaturan (menos azul eléctrico) y `color-scheme: dark`
+  oscurece los controles nativos (selects, fechas, hora, scrollbars).
+- En modo claro se atenúa la luz "fría" con texto azul-pizarra (`#2C3A52`) en vez de negro puro y
+  selección de texto con tinte dorado suave. Igual criterio paleta clara/oscura en `tailwind.config.js` + `app.css`.
+
 ## Modelo de datos
 
 ### Fase 1 (migrado)

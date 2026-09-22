@@ -27,7 +27,6 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
   conservar auditoría. Un usuario desactivado no puede iniciar sesión (`LoginRequest` verifica `is_active`). No se permite
   desactivarse a sí mismo ni dejar de ser administrador desde el propio perfil. Al desactivar un dentista con `Provider`
   vinculado, la ficha de doctor también se inactiva. Se marcó `email_verified_at` al crear (no hay verificación pública).
-- **Odontograma digital**: NO implementado; se dejó el campo texto `dental_observations` en la historia clínica como placeholder.
 
 ## Decisiones tomadas en la sesión de Fase 0
 
