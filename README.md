@@ -72,6 +72,28 @@ C:\xampp\php\php.exe vendor\bin\pint   # estilo de código (si php no está en P
 - **Modo oscuro**: interruptor en el menú (escritorio y móvil), persiste en `localStorage`, respeta `prefers-color-scheme`.
   Paleta desaturada con blanco suave `#E2E9F3` para reducir el deslumbramiento.
 
+## Fases implementadas
+
+| Fase | Contenido |
+|------|-----------|
+| **0** | Base: marca, login, roles/perfiles, dashboard, migraciones, audit_logs, PWA. Rama `jb`. |
+| **1** | Agenda: vista día/semana, validación de empalmes (2 sillones), búsqueda de huecos, recordatorios WhatsApp. |
+| **2** | Expediente paciente (historia clínica, notas, adjuntos), presupuestos con partidas, pagos/anticipos, reportes (admin). |
+| **3** | Usuarios (solo admin): crear/editar/activar-desactivar; no se eliminan (se desactivan) para conservar auditoría. |
+| **Extra** | Modo oscuro con paleta para cuidar la vista (ver `docs/REQUERIMIENTOS.md`). |
+
+> Detalle de cada fase en `docs/REQUERIMIENTOS.md`; contexto y decisiones tomadas en `docs/DECISIONES_PENDIENTES.md`.
+
+## Fases pendientes y trabajo futuro
+
+- **Fase 4**: no iniciada — pendiente de confirmar contenido (candidatas: odontograma interactivo, firma digital de presupuestos,
+  WhatsApp Cloud API automático, portal de pacientes).
+- **Fiabilidad/seguridad** pendiente de implementar: comando de backup (`php artisan backup:run`) con dump de BD + archivos
+  y rotación; documentación de restauración. (Ver pagos/seguridad en docs.)
+- **Pendientes de confirmar con el cliente**: lista real de precios/duraciones por procedimiento, horario laboral real,
+  reglamento oficial de cancelación, logo definitivo, tamaño típico de adjuntos, y quién se encargará del soporte.
+- **Pendientes de decisión técnica** (documentadas, sin resolver): ver `docs/DECISIONES_PENDIENTES.md`.
+
 ## Rama de trabajo
 
 Se trabaja en `dev` o ramas `feature/*`. Fase 0, 1 y 2 quedaron en la rama `jb` por indicación del cliente.
