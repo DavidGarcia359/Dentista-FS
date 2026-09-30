@@ -1,0 +1,81 @@
+# AGENTS.md — Dental FS
+
+Instrucciones para agentes de IA y futuras sesiones de desarrollo de **Dental FS**,
+sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
+
+## Reglas no negociables
+
+- **Archivos de configuración** (`.env`), credenciales y datos reales de pacientes: NUNCA se suben al repo.
+  Los seeders solo usan datos de ejemplo. No escribir datos de pacientes en logs.
+- **No tocar `main`** directamente. Se trabaja en `dev` o en ramas `feature/*` que salen de `dev`.
+  No hacer push ni merge sin que el usuario lo pida.
+- **No filmar/registrar datos clínicos** fuera de la BD. La auditoría y el borrado lógico SIEMPRE se aplican.
+- Buscar/instalar dependencias solo con justificación. Preferir lo simple y mantenible.
+- Ante ambigüedad: elegir la opción más simple, registrarla en `docs/DECISIONES_PENDIENTES.md` y continuar.
+- **TDD para reglas críticas** (empalmes de citas, disponibilidad, recordatorios): la prueba se escribe
+  antes que el código. Los CRUDs simples no requieren ese rigor.
+
+## Stack y entorno (reescritura PHP puro)
+
+- **Por decisión del cliente y del Plan de Acción (24 sep 2026): PHP puro, SIN framework.**
+  PHP 8.2+ (local: 8.2.12 en XAMPP `C:\xampp\php\php.exe`; producción objetivo 8.3+),
+  estructura MVC propia, enrutador propio (`src/Core/Router.php`), PDO con sentencias
+  preparadas (sin ORM), migraciones `.sql` numeradas (`scripts/migrate.php`),
+  autenticación por sesión nativa + `password_hash()` + CSRF propio,
+  control de acceso por matriz de permisos (`config/permissions.php` + `src/Core/Gate.php`).
+- Front: plantillas PHP nativas, Alpine.js + Tailwind (CDN en Fase 0), marca azul marino
+  `#0B2447` y dorado `#D4AF37` (provisionales).
+- MySQL/MariaDB (utf8mb4). Zona horaria `America/Hermosillo`, locale `es`/`es_MX`,
+  fechas `dd/mm/aaaa`, moneda MXN. Sin Redis, sin Docker obligatorio.
+- Composer (`C:\Tools\composer\composer.phar`): SOLO autoload PSR-4 + PHPUnit.
+  La red del entorno local puede fallar; el repo incluye autoload propio en
+  `public/index.php` y `tests/bootstrap.php` como respaldo.
+- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit` (PHPUnit 11, SQLite en memoria).
+- El histórico en **Laravel 12 vive en la rama `jb`** como referencia de reglas de
+  negocio, esquema y tests; NO usarlo como base de código nuevo.
+
+## Estructura clave
+
+- `public/index.php` — punto de entrada único; fábrica perezosa de `Auth` (la BD solo
+  se toca si la ruta la necesita); manejo de `NotFoundException` (404),
+  `MethodNotAllowedException` (405) y errores internos (500 con `error_log`).
+- `src/Core/` — `Env` (.env propio), `Database` (PDO), `Router`, `Request`/`Response`,
+  `Session` (flash de 1 request), `Csrf`, `Auth`, `Gate`, `View` (render con layout),
+  `Migrator` (aplica `.sql` y registra en `schema_migrations`).
+- `src/Controllers/` — `AuthController` (login/logout), `DashboardController`.
+- `src/Repositories/UserRepository.php` — PDO + preparadas; el resto llega con cada fase.
+- `config/permissions.php` — ÚNICA fuente de la matriz de roles/permisos (portada de `jb`).
+  Roles: `admin` (acceso total, implícito), `dentist`, `assistant`.
+- `views/` — `layouts/main.php` (navy/gold, form logout con CSRF), `auth/login.php`,
+  `dashboard.php`, `errors/404.php`.
+- `database/migrations/001_create_users.sql` — users (con `is_active`) + password_reset_tokens,
+  con `IF NOT EXISTS` para ser compatible con la BD existente de XAMPP.
+- `docs/DECISIONES_PENDIENTES.md` — decisiones tomadas y pendientes con el cliente.
+
+## Convenciones
+
+- Código, tablas y clases en inglés; textos de UI en español (es-MX); comentarios breves en español.
+- Namespace `Dental\` (PSR-4 → `src/`). Commits: Conventional Commits en español (ej. `feat:`, `chore:`, `fix:`).
+- Roles (valores): `admin`, `dentist`, `assistant` (ver `config/permissions.php`).
+- Handlers de ruta: reciben `(Request $request, array $params)` y devuelven `Response`
+  (el `exit` solo vive en `Response::send()` de `index.php`).
+
+## Comandos
+
+- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit`
+- Migraciones: `C:\xampp\php\php.exe scripts\migrate.php [--seed]`
+- Desarrollo: `C:\xampp\php\php.exe -S localhost:8000 -t public`
+- php NO está en el PATH. Para MariaDB: `Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'`
+
+## Estado de fases
+
+- **Reescritura PHP puro (rama `feature/nucleo-php` desde `dev`) — Fase 0, semana 1:**
+  núcleo listo (router, PDO, migraciones, auth+roles, vistas base). 31 tests verdes
+  + prueba de humo E2E 12/12 (login/CSRF/flash/logout/404/405). Falta Fase 0 semana 2:
+  CRUDs base (pacientes, dentistas, sillones, procedimientos, usuarios) y layout completo.
+- **Rama `jb` (histórico Laravel):** Fases 0-3 construidas (agenda, expediente,
+  presupuestos, pagos, reportes, usuarios, modo oscuro). 54 tests verdes. Sirve de
+  referencia; se porta funcionalidad de aquí hacia el núcleo PHP puro por fase.
+- Recordatorios: MVP manual con enlaces `wa.me` (interfaz `ReminderSender` pendiente de portar).
+- Pendiente de confirmar con el cliente: ver `docs/DECISIONES_PENDIENTES.md`
+  (precios reales, horario, firma digital, odontograma, hosting, soporte post-entrega).

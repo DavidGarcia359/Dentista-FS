@@ -1,59 +1,68 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Dental FS
 
-<p align="center">
-<a href="https://github.com/laravel/framework/actions"><img src="https://github.com/laravel/framework/workflows/tests/badge.svg" alt="Build Status"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/dt/laravel/framework" alt="Total Downloads"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/v/laravel/framework" alt="Latest Stable Version"></a>
-<a href="https://packagist.org/packages/laravel/framework"><img src="https://img.shields.io/packagist/l/laravel/framework" alt="License"></a>
-</p>
+Sistema administrativo para consultorio dental (Navojoa, Sonora, México).
 
-## About Laravel
+**PHP 8.2+ puro, sin framework** — por decisión explícita del cliente (ver `docs/`
+y el Plan de Acción): estructura MVC propia, enrutador propio, PDO con sentencias
+preparadas, migraciones `.sql` propias, autenticación por sesión nativa y control
+de acceso por roles.
 
-Laravel is a web application framework with expressive, elegant syntax. We believe development must be an enjoyable and creative experience to be truly fulfilling. Laravel takes the pain out of development by easing common tasks used in many web projects, such as:
+## Requisitos
 
-- [Simple, fast routing engine](https://laravel.com/docs/routing).
-- [Powerful dependency injection container](https://laravel.com/docs/container).
-- Multiple back-ends for [session](https://laravel.com/docs/session) and [cache](https://laravel.com/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/docs/eloquent).
-- Database agnostic [schema migrations](https://laravel.com/docs/migrations).
-- [Robust background job processing](https://laravel.com/docs/queues).
-- [Real-time event broadcasting](https://laravel.com/docs/broadcasting).
+- PHP 8.2+ (local: XAMPP en `C:\xampp\php\php.exe`, no está en el PATH)
+- MySQL/MariaDB (XAMPP), utf8mb4, base `dentista_fs`
+- Composer solo para autoload/PSR-4 y PHPUnit (opcional en desarrollo: el
+  proyecto trae su propio autoload en `public/index.php` y `tests/bootstrap.php`)
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+## Instalación
 
-## Learning Laravel
+```bat
+copy .env.example .env            &:: ajustar credenciales de BD
+C:\xampp\php\php.exe scripts\migrate.php --seed
+C:\xampp\php\php.exe -S localhost:8000 -t public
+```
 
-Laravel has the most extensive and thorough [documentation](https://laravel.com/docs) and video tutorial library of all modern web application frameworks, making it a breeze to get started with the framework. You can also check out [Laravel Learn](https://laravel.com/learn), where you will be guided through building a modern Laravel application.
+Abrir `http://localhost:8000` (usuarios de ejemplo con `--seed`:
+`admin@demo.test` / `password`, y variantes `dentista@` / `asistente@`).
 
-If you don't feel like reading, [Laracasts](https://laracasts.com) can help. Laracasts contains thousands of video tutorials on a range of topics including Laravel, modern PHP, unit testing, and JavaScript. Boost your skills by digging into our comprehensive video library.
+## Pruebas
 
-## Laravel Sponsors
+```bat
+C:\xampp\php\php.exe vendor\bin\phpunit
+```
 
-We would like to extend our thanks to the following sponsors for funding Laravel development. If you are interested in becoming a sponsor, please visit the [Laravel Partners program](https://partners.laravel.com).
+PHPUnit 11 con base SQLite en memoria. TDD obligatorio para las reglas críticas
+(empalmes de citas, disponibilidad, regla de recordatorios); los CRUDs simples no
+requieren ese rigor.
 
-### Premium Partners
+## Estructura
 
-- **[Vehikl](https://vehikl.com)**
-- **[Tighten Co.](https://tighten.co)**
-- **[Kirschbaum Development Group](https://kirschbaumdevelopment.com)**
-- **[64 Robots](https://64robots.com)**
-- **[Curotec](https://www.curotec.com/services/technologies/laravel)**
-- **[DevSquad](https://devsquad.com/hire-laravel-developers)**
-- **[Redberry](https://redberry.international/laravel-development)**
-- **[Active Logic](https://activelogic.com)**
+```
+public/index.php        Punto de entrada único (rutas → controladores → Response)
+src/Core/               Env, Database (PDO), Router, Request/Response, Session,
+                        Csrf, Auth, Gate, View, Migrator
+src/Controllers/        AuthController, DashboardController (más por fase)
+src/Repositories/       PDO + sentencias preparadas por entidad (sin ORM)
+config/permissions.php  ÚNICA fuente de la matriz de roles/permisos
+views/                  Plantillas PHP nativas (includes/partials) + layout
+database/migrations/    .sql numerados aplicados por scripts/migrate.php
+scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
+tests/                  PHPUnit (router, gate, csrf, migrator, auth)
+docs/                   Requerimientos, decisiones pendientes
+```
 
-## Contributing
+## Ramas
 
-Thank you for considering contributing to the Laravel framework! The contribution guide can be found in the [Laravel documentation](https://laravel.com/docs/contributions).
+- `main` — integraciones aprobadas (no tocar directamente).
+- `dev` — base de las fases; las funciones salen como `feature/*` desde `dev`.
+- `feature/nucleo-php` — Fase 0 del núcleo PHP puro (este trabajo).
+- `jb` — versión histórica en Laravel 12 (referencia de reglas de negocio y
+  tests; conservada hasta que la reconstrucción la alcance).
 
-## Code of Conduct
+## Fases (Plan de Acción)
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
-
-## Security Vulnerabilities
-
-If you discover a security vulnerability within Laravel, please send an e-mail to Taylor Otwell via [taylor@laravel.com](mailto:taylor@laravel.com). All security vulnerabilities will be promptly addressed.
-
-## License
-
-The Laravel framework is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+- **Fase 0** — núcleo propio (router, PDO, migraciones, auth, roles) + CRUDs base.
+- **Fase 1** — agenda: motor de citas, validación de empalmes, vistas día/semana,
+  buscador de disponibilidad, reprogramación, recordatorios WhatsApp.
+- **Fase 2** — expediente, presupuestos, pagos y reportes.
+- **Fase 3** — cierre: PWA, auditoría/consentimiento, capacitación, despliegue.

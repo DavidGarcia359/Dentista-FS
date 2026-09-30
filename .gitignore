@@ -1,24 +1,30 @@
-*.log
-.DS_Store
+# Entorno y secretos
 .env
 .env.backup
 .env.production
-.phpactor.json
+
+# Dependencias
+/vendor
+/node_modules
+
+# Tests
+.phpunit.cache
 .phpunit.result.cache
-/.fleet
+
+# Runtime (no se versiona; se recrea)
+/storage/
+/bootstrap/
+
+# Backups locales
+*.sql.gz
+*.bak
+
+# Editores y SO
+.DS_Store
+Thumbs.db
 /.idea
-/.nova
-/.phpunit.cache
 /.vscode
 /.zed
-/auth.json
-/node_modules
-/public/build
-/public/hot
-/public/storage
-/storage/*.key
-/storage/pail
-/vendor
-Homestead.json
-Homestead.yaml
-Thumbs.db
+/.nova
+/.fleet
+.phpactor.json
