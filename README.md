@@ -66,3 +66,38 @@ docs/                   Requerimientos, decisiones pendientes
   buscador de disponibilidad, reprogramación, recordatorios WhatsApp.
 - **Fase 2** — expediente, presupuestos, pagos y reportes.
 - **Fase 3** — cierre: PWA, auditoría/consentimiento, capacitación, despliegue.
+
+## Pendientes
+
+### Hecho
+- ✅ Fase 0, semana 1: núcleo (router, PDO, migraciones, auth+roles, CSRF),
+  layout con el sistema de diseño navy/gold + modo oscuro, 31 tests PHPUnit
+  y prueba de humo E2E 12/12.
+
+### Inmediato — Fase 0, semana 2
+- [ ] Migraciones del modelo inicial: `patients`, `providers`, `chairs`,
+      `procedures` (el resto llega con cada fase).
+- [ ] CRUDs base: pacientes (alta rápida), dentistas, sillones, procedimientos, usuarios.
+- [ ] Dashboard con navegación de módulos (hoy solo "Inicio").
+
+### Fase 1 — Agenda (prioridad máxima)
+- [ ] Motor de citas + validación de empalmes en backend (TDD).
+- [ ] Vistas de día/semana por dentista (CSS Grid + Alpine).
+- [ ] Buscador de disponibilidad; reprogramación y seguimientos ("agendar siguiente").
+- [ ] Recordatorios WhatsApp: interfaz `ReminderSender`, plantillas y pantalla de envío.
+
+### Fase 2 — Expediente, presupuestos, pagos y reportes
+- [ ] Historia clínica y adjuntos (MIME validado, fuera de `public`).
+- [ ] Presupuestos/planes de tratamiento; pagos y anticipos 50%.
+- [ ] Reportes con exportación CSV.
+
+### Fase 3 — Cierre
+- [ ] PWA (manifest + service worker mínimo).
+- [ ] Respaldos: script propio (mysqldump + copia de archivos) + cron.
+- [ ] Bitácora de auditoría, aviso de privacidad y consentimiento.
+- [ ] Capacitación, despliegue y corrección de errores con datos reales.
+
+### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
+- [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,
+      soporte post-entrega.
+- [ ] Confirmar columna huérfana `patients.dentist_id` (sin migración ni uso) para eliminarla.
