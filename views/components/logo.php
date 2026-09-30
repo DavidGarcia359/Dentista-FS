@@ -3,7 +3,7 @@
 $size = $size ?? 'h-9 w-auto';
 $withText = $withText ?? false;
 ?>
-{{-- Marca Dental FS: diente dorado sobre azul marino, provisional hasta el logo oficial. --}}
+<!-- Marca Dental FS: diente dorado sobre azul marino, provisional hasta el logo oficial. -->
 <span class="inline-flex items-center gap-2">
     <span class="grid place-items-center rounded-xl bg-navy <?= htmlspecialchars($size, ENT_QUOTES) ?>">
         <svg class="h-3/5 w-auto text-gold" viewBox="0 0 24 24" fill="currentColor" aria-hidden="true">
