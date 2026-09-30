@@ -18,6 +18,8 @@
 # Backups locales
 *.sql.gz
 *.bak
+*.sqlite
+*.sqlite-journal
 
 # Editores y SO
 .DS_Store
