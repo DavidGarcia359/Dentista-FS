@@ -1,29 +1,29 @@
-<h1 class="mb-4 text-2xl font-bold text-navy">Dashboard</h1>
+<h1 class="section-title mb-4">Dashboard</h1>
 
-<p class="text-gray-600">
-    Hola <strong><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></strong>,
-    has iniciado sesión con el rol <strong><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></strong>.
+<p class="text-gray-600 dark:text-night-muted">
+    Hola <strong class="text-navy dark:text-white"><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></strong>,
+    has iniciado sesión con el rol <strong class="text-navy dark:text-white"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></strong>.
 </p>
 
 <div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="rounded-xl border border-navy/10 bg-white p-4">
-        <p class="text-sm text-gray-500">Agenda</p>
-        <p class="font-semibold text-navy">Próximamente (Fase 1)</p>
+    <div class="card p-4">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Agenda</p>
+        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 1)</p>
     </div>
-    <div class="rounded-xl border border-navy/10 bg-white p-4">
-        <p class="text-sm text-gray-500">Expediente</p>
-        <p class="font-semibold text-navy">Próximamente (Fase 2)</p>
+    <div class="card p-4">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Expediente</p>
+        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 2)</p>
     </div>
-    <div class="rounded-xl border border-navy/10 bg-white p-4">
-        <p class="text-sm text-gray-500">Reportes</p>
-        <p class="font-semibold text-navy">Próximamente (Fase 2)</p>
+    <div class="card p-4">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Reportes</p>
+        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 2)</p>
     </div>
-    <div class="rounded-xl border border-navy/10 bg-white p-4">
-        <p class="text-sm text-gray-500">Usuarios</p>
-        <p class="font-semibold text-navy">Próximamente (Fase 0, sem. 2)</p>
+    <div class="card p-4">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Usuarios</p>
+        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 0, sem. 2)</p>
     </div>
 </div>
 
-<p class="mt-6 text-sm text-gray-500">
+<p class="mt-6 text-sm text-gray-500 dark:text-night-muted">
     Núcleo PHP puro — Fase 0 del Plan de Acción.
 </p>

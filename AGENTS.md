@@ -46,8 +46,11 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 - `src/Repositories/UserRepository.php` — PDO + preparadas; el resto llega con cada fase.
 - `config/permissions.php` — ÚNICA fuente de la matriz de roles/permisos (portada de `jb`).
   Roles: `admin` (acceso total, implícito), `dentist`, `assistant`.
-- `views/` — `layouts/main.php` (navy/gold, form logout con CSRF), `auth/login.php`,
-  `dashboard.php`, `errors/404.php`.
+- `views/` — `layouts/main.php` (topbar navy, toggle de modo oscuro, dropdown de usuario
+  con logout CSRF), `layouts/guest.php` (degradado navy para login), `partials/head.php`
+  (paleta + tokens + componentes CSS), `components/logo.php`, `auth/login.php`,
+  `dashboard.php`, `errors/404.php`. El sistema de diseño completo (paleta, modo night,
+  componentes, confort visual) está en `.opencode/skills/dental-design/SKILL.md`.
 - `database/migrations/001_create_users.sql` — users (con `is_active`) + password_reset_tokens,
   con `IF NOT EXISTS` para ser compatible con la BD existente de XAMPP.
 - `docs/DECISIONES_PENDIENTES.md` — decisiones tomadas y pendientes con el cliente.
@@ -70,9 +73,11 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 ## Estado de fases
 
 - **Reescritura PHP puro (rama `feature/nucleo-php` desde `dev`) — Fase 0, semana 1:**
-  núcleo listo (router, PDO, migraciones, auth+roles, vistas base). 31 tests verdes
-  + prueba de humo E2E 12/12 (login/CSRF/flash/logout/404/405). Falta Fase 0 semana 2:
-  CRUDs base (pacientes, dentistas, sillones, procedimientos, usuarios) y layout completo.
+  núcleo listo (router, PDO, migraciones, auth+roles, vistas base) y layout con el
+  sistema de diseño de `jb` aplicado (navy/gold, modo oscuro con `dentalfs-theme`,
+  componentes táctiles, Figtree). 31 tests verdes + humo E2E 12/12 + marcadores de
+  diseño 15/15. Falta Fase 0 semana 2: CRUDs base (pacientes, dentistas, sillones,
+  procedimientos, usuarios).
 - **Rama `jb` (histórico Laravel):** Fases 0-3 construidas (agenda, expediente,
   presupuestos, pagos, reportes, usuarios, modo oscuro). 54 tests verdes. Sirve de
   referencia; se porta funcionalidad de aquí hacia el núcleo PHP puro por fase.

@@ -26,7 +26,7 @@ final class AuthController
         return Response::html(View::render('auth/login', [
             'title' => 'Iniciar sesión',
             'error' => Session::pull('error'),
-        ]));
+        ], 'layouts/guest'));
     }
 
     public function login(Request $request): Response

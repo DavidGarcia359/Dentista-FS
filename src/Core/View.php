@@ -22,7 +22,7 @@ final class View
     }
 
     /** @return string */
-    private static function partial(string $template, array $data): string
+    public static function partial(string $template, array $data): string
     {
         $file = dirname(__DIR__, 2) . '/views/' . $template . '.php';
 

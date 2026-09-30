@@ -1,37 +1,137 @@
-<?php /** @var string $content */ ?>
-<!doctype html>
+<?php
+/** @var string $content @var array|null $user */
+$user = $user ?? null;
+?>
+<!DOCTYPE html>
 <html lang="es-MX">
 <head>
-    <meta charset="utf-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title><?= htmlspecialchars(($title ?? 'Dental FS') . ' · Dental FS', ENT_QUOTES) ?></title>
-    <script src="https://cdn.tailwindcss.com"></script>
-    <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-    <script>
-        tailwind.config = {
-            theme: { extend: { colors: { navy: '#0B2447', gold: '#D4AF37' } } }
-        };
-    </script>
+    <?= \Dental\Core\View::partial('partials/head', ['title' => $title ?? 'Dental FS']) ?>
 </head>
-<body class="min-h-screen bg-gray-50 font-sans text-navy">
-    <header class="bg-navy text-white">
-        <div class="mx-auto flex max-w-6xl items-center justify-between px-4 py-3">
-            <a href="/dashboard" class="text-lg font-bold text-gold">Dental FS</a>
-            <?php if (!empty($user)): ?>
-                <form method="post" action="/logout" class="flex items-center gap-3">
-                    <?= \Dental\Core\Csrf::field() ?>
-                    <span class="text-sm text-white/80"><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></span>
-                    <button type="submit"
-                            class="rounded-lg border border-gold px-3 py-1.5 text-sm text-gold transition hover:bg-gold hover:text-navy">
-                        Salir
-                    </button>
-                </form>
-            <?php endif; ?>
-        </div>
-    </header>
+<body class="font-sans antialiased">
+    <div class="min-h-screen bg-surface dark:bg-night">
 
-    <main class="mx-auto max-w-6xl px-4 py-6">
-        <?= $content ?>
-    </main>
+        <!-- Barra principal (patron de navigation.blade.php de jb) -->
+        <nav x-data="{ open: false }" class="bg-navy border-b border-white/10">
+            <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
+                <div class="flex h-16 items-center justify-between">
+                    <div class="flex items-center">
+                        <!-- Marca -->
+                        <a href="/dashboard" class="focus:outline-none">
+                            <?= \Dental\Core\View::partial('components/logo', ['withText' => true, 'size' => 'h-9 w-auto']) ?>
+                        </a>
+
+                        <!-- Enlaces escritorio -->
+                        <nav class="hidden space-x-1 sm:ms-10 sm:flex" aria-label="Principal">
+                            <a href="/dashboard"
+                               class="text-white border-gold inline-flex items-center px-3 pt-1 border-b-2 text-sm font-medium focus:outline-none transition">
+                                Inicio
+                            </a>
+                        </nav>
+                    </div>
+
+                    <!-- Usuario (escritorio) -->
+                    <?php if ($user !== null): ?>
+                        <div class="hidden sm:ms-6 sm:flex sm:items-center">
+                            <!-- Tema -->
+                            <button type="button"
+                                    x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                                    @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('dentalfs-theme', dark ? 'dark' : 'light')"
+                                    class="me-1 inline-flex items-center rounded-lg p-2 text-gold-light transition hover:text-white focus:outline-none"
+                                    :title="dark ? 'Cambiar a modo claro' : 'Cambiar a modo oscuro'">
+                                <svg x-show="!dark" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.5 12H3m18 0h-1.5M6.14 6.14l-1.06-1.06M18.92 18.92l-1.06-1.06M6.14 17.86l-1.06 1.06M18.92 5.08l-1.06 1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                                <svg x-show="dark" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                                </svg>
+                            </button>
+
+                            <!-- Dropdown del usuario -->
+                            <div class="relative" x-data="{ userOpen: false }" @click.outside="userOpen = false">
+                                <button @click="userOpen = !userOpen"
+                                        class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-gold-light transition hover:text-white focus:outline-none">
+                                    <div><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></div>
+                                    <span class="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></span>
+                                    <span class="ms-1">
+                                        <svg class="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
+                                            <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
+                                        </svg>
+                                    </span>
+                                </button>
+
+                                <div x-show="userOpen" x-cloak
+                                     class="absolute right-0 z-50 mt-2 w-48 rounded-xl border border-gray-200 bg-white py-1 shadow-lg dark:border-white/10 dark:bg-night-elevated">
+                                    <form method="post" action="/logout">
+                                        <?= \Dental\Core\Csrf::field() ?>
+                                        <button type="submit"
+                                                class="block w-full px-4 py-2 text-start text-sm text-navy transition hover:bg-gold/10 dark:text-night-text dark:hover:bg-white/5">
+                                            Cerrar sesión
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endif; ?>
+
+                    <!-- Hamburguesa -->
+                    <div class="-me-2 flex items-center sm:hidden">
+                        <button @click="open = ! open"
+                                class="inline-flex items-center justify-center rounded-md p-2 text-gold-light hover:text-white hover:bg-white/10 focus:outline-none">
+                            <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
+                                <path :class="{'hidden': open, 'inline-flex': ! open }" class="inline-flex" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 6h16M4 12h16M4 18h16" />
+                                <path :class="{'hidden': ! open, 'inline-flex': open }" class="hidden" stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M6 18L18 6M6 6l12 12" />
+                            </svg>
+                        </button>
+                    </div>
+                </div>
+            </div>
+
+            <!-- Menu responsivo -->
+            <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t border-white/10 sm:hidden">
+                <div class="space-y-1 pb-3 pt-2">
+                    <a href="/dashboard"
+                       class="bg-white/10 text-white border-gold block w-full border-l-4 px-4 py-3 text-base font-medium transition">
+                        Inicio
+                    </a>
+                </div>
+
+                <?php if ($user !== null): ?>
+                    <div class="space-y-1 border-t border-white/10 pb-3 pt-4">
+                        <div class="px-4">
+                            <div class="text-base font-medium text-white"><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></div>
+                            <div class="text-sm text-gold-light"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></div>
+                        </div>
+
+                        <div class="mt-3 space-y-1">
+                            <button type="button"
+                                    x-data="{ dark: document.documentElement.classList.contains('dark') }"
+                                    @click="dark = !dark; document.documentElement.classList.toggle('dark', dark); localStorage.setItem('dentalfs-theme', dark ? 'dark' : 'light')"
+                                    class="flex w-full items-center gap-2 px-4 py-3 text-base text-gold-light transition hover:bg-white/10 hover:text-white">
+                                <svg x-show="!dark" class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M12 3v1.5M12 19.5V21M4.5 12H3m18 0h-1.5M6.14 6.14l-1.06-1.06M18.92 18.92l-1.06-1.06M6.14 17.86l-1.06 1.06M18.92 5.08l-1.06 1.06M16 12a4 4 0 11-8 0 4 4 0 018 0z"/>
+                                </svg>
+                                <svg x-show="dark" x-cloak class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.5">
+                                    <path stroke-linecap="round" stroke-linejoin="round" d="M21.752 15.002A9.718 9.718 0 0118 15.75c-5.385 0-9.75-4.365-9.75-9.75 0-1.33.266-2.597.748-3.752A9.753 9.753 0 003 11.25C3 16.635 7.365 21 12.75 21a9.753 9.753 0 009.002-5.998z"/>
+                                </svg>
+                                <span x-text="dark ? 'Modo claro' : 'Modo oscuro'"></span>
+                            </button>
+
+                            <form method="post" action="/logout">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit"
+                                        class="block w-full px-4 py-3 text-start text-base text-gold-light transition hover:text-white">
+                                    Cerrar sesión
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+                <?php endif; ?>
+            </div>
+        </nav>
+
+        <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
+            <?= $content ?>
+        </main>
+    </div>
 </body>
 </html>
