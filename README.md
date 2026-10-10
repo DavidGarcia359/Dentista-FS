@@ -82,6 +82,8 @@ docs/                   Requerimientos, decisiones pendientes
 
 ## Pendientes
 
+> Mapeo completo tarjeta por tarjeta (Trello ↔ repo) en `docs/ESTADO_TRELLO.md`.
+
 ### Hecho
 - ✅ Fase 0, semana 1: núcleo (router, PDO, migraciones, auth+roles, CSRF),
   layout con el sistema de diseño navy/gold + modo oscuro, 31 tests PHPUnit
