@@ -29,6 +29,9 @@ return [
         'view.reports',
         'manage.users',
         'manage.settings',
+        'manage.providers',
+        'manage.chairs',
+        'manage.procedures',
     ],
 
     'roles' => [

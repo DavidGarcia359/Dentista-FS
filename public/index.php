@@ -8,7 +8,12 @@ declare(strict_types=1);
  */
 
 use Dental\Controllers\AuthController;
+use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
+use Dental\Controllers\PatientController;
+use Dental\Controllers\ProcedureController;
+use Dental\Controllers\ProviderController;
+use Dental\Controllers\UserController;
 use Dental\Core\Auth;
 use Dental\Core\Database;
 use Dental\Core\Env;
@@ -20,6 +25,10 @@ use Dental\Core\Response;
 use Dental\Core\Router;
 use Dental\Core\Session;
 use Dental\Core\View;
+use Dental\Repositories\ChairRepository;
+use Dental\Repositories\PatientRepository;
+use Dental\Repositories\ProcedureRepository;
+use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\UserRepository;
 
 $root = dirname(__DIR__);
@@ -86,6 +95,63 @@ $router->get(
     static fn (Request $request): Response => (new DashboardController($makeAuth()))->index($request),
     'dashboard',
 );
+
+// Fábricas perezosas de controladores CRUD (conexión PDO diferida).
+$makePatients = static fn (): PatientController => new PatientController(
+    $makeAuth(),
+    new PatientRepository(Database::instance()),
+);
+$makeProviders = static fn (): ProviderController => new ProviderController(
+    $makeAuth(),
+    new ProviderRepository(Database::instance()),
+);
+$makeChairs = static fn (): ChairController => new ChairController(
+    $makeAuth(),
+    new ChairRepository(Database::instance()),
+);
+$makeProcedures = static fn (): ProcedureController => new ProcedureController(
+    $makeAuth(),
+    new ProcedureRepository(Database::instance()),
+);
+$makeUsers = static fn (): UserController => new UserController(
+    $makeAuth(),
+    new UserRepository(Database::instance()),
+);
+
+$router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
+$router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
+$router->post('/pacientes', static fn (Request $r): Response => $makePatients()->store($r));
+$router->get('/pacientes/{id}/editar', static fn (Request $r, array $p): Response => $makePatients()->edit($r, $p));
+$router->post('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->update($r, $p));
+$router->post('/pacientes/{id}/eliminar', static fn (Request $r, array $p): Response => $makePatients()->destroy($r, $p));
+
+$router->get('/dentistas', static fn (Request $r): Response => $makeProviders()->index($r));
+$router->get('/dentistas/nuevo', static fn (Request $r): Response => $makeProviders()->create($r));
+$router->post('/dentistas', static fn (Request $r): Response => $makeProviders()->store($r));
+$router->get('/dentistas/{id}/editar', static fn (Request $r, array $p): Response => $makeProviders()->edit($r, $p));
+$router->post('/dentistas/{id}', static fn (Request $r, array $p): Response => $makeProviders()->update($r, $p));
+$router->post('/dentistas/{id}/toggle', static fn (Request $r, array $p): Response => $makeProviders()->toggle($r, $p));
+
+$router->get('/sillones', static fn (Request $r): Response => $makeChairs()->index($r));
+$router->get('/sillones/nuevo', static fn (Request $r): Response => $makeChairs()->create($r));
+$router->post('/sillones', static fn (Request $r): Response => $makeChairs()->store($r));
+$router->get('/sillones/{id}/editar', static fn (Request $r, array $p): Response => $makeChairs()->edit($r, $p));
+$router->post('/sillones/{id}', static fn (Request $r, array $p): Response => $makeChairs()->update($r, $p));
+$router->post('/sillones/{id}/eliminar', static fn (Request $r, array $p): Response => $makeChairs()->destroy($r, $p));
+
+$router->get('/procedimientos', static fn (Request $r): Response => $makeProcedures()->index($r));
+$router->get('/procedimientos/nuevo', static fn (Request $r): Response => $makeProcedures()->create($r));
+$router->post('/procedimientos', static fn (Request $r): Response => $makeProcedures()->store($r));
+$router->get('/procedimientos/{id}/editar', static fn (Request $r, array $p): Response => $makeProcedures()->edit($r, $p));
+$router->post('/procedimientos/{id}', static fn (Request $r, array $p): Response => $makeProcedures()->update($r, $p));
+$router->post('/procedimientos/{id}/toggle', static fn (Request $r, array $p): Response => $makeProcedures()->toggle($r, $p));
+
+$router->get('/usuarios', static fn (Request $r): Response => $makeUsers()->index($r));
+$router->get('/usuarios/nuevo', static fn (Request $r): Response => $makeUsers()->create($r));
+$router->post('/usuarios', static fn (Request $r): Response => $makeUsers()->store($r));
+$router->get('/usuarios/{id}/editar', static fn (Request $r, array $p): Response => $makeUsers()->edit($r, $p));
+$router->post('/usuarios/{id}', static fn (Request $r, array $p): Response => $makeUsers()->update($r, $p));
+$router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Response => $makeUsers()->toggle($r, $p));
 
 $request = Request::fromGlobals();
 

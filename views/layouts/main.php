@@ -21,12 +21,7 @@ $user = $user ?? null;
                         </a>
 
                         <!-- Enlaces escritorio -->
-                        <nav class="hidden space-x-1 sm:ms-10 sm:flex" aria-label="Principal">
-                            <a href="/dashboard"
-                               class="text-white border-gold inline-flex items-center px-3 pt-1 border-b-2 text-sm font-medium focus:outline-none transition">
-                                Inicio
-                            </a>
-                        </nav>
+                        <?= \Dental\Core\View::partial('components/navlinks', ['nav' => $nav ?? []]) ?>
                     </div>
 
                     <!-- Usuario (escritorio) -->
@@ -88,11 +83,16 @@ $user = $user ?? null;
 
             <!-- Menu responsivo -->
             <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t border-white/10 sm:hidden">
+                <?php $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); ?>
                 <div class="space-y-1 pb-3 pt-2">
-                    <a href="/dashboard"
-                       class="bg-white/10 text-white border-gold block w-full border-l-4 px-4 py-3 text-base font-medium transition">
-                        Inicio
-                    </a>
+                    <?php foreach ($nav ?? [] as $item): $active = $item['href'] === $path; ?>
+                        <a href="<?= htmlspecialchars($item['href'], ENT_QUOTES) ?>"
+                           class="<?= $active
+                               ? 'bg-white/10 text-white border-gold block w-full border-l-4 px-4 py-3 text-base font-medium transition'
+                               : 'text-gold-light hover:bg-white/10 hover:text-white block w-full border-l-4 border-transparent px-4 py-3 text-base font-medium transition' ?>">
+                            <?= htmlspecialchars($item['label'], ENT_QUOTES) ?>
+                        </a>
+                    <?php endforeach; ?>
                 </div>
 
                 <?php if ($user !== null): ?>

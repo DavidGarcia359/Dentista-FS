@@ -1,0 +1,75 @@
+<?php
+$e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
+$editing = $procedure !== null;
+$old = $old ?? null;
+$val = static fn (string $key, mixed $default = '') => $old[$key] ?? $procedure[$key] ?? $default;
+?>
+<h1 class="section-title mb-4"><?= $editing ? 'Editar procedimiento' : 'Nuevo procedimiento' ?></h1>
+
+<?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
+
+<div class="card p-6">
+    <form method="post" action="<?= $editing ? '/procedimientos/' . (int) $procedure['id'] : '/procedimientos' ?>" class="space-y-4">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Nombre *</span>
+                <input type="text" name="name" required value="<?= $e($val('name')) ?>" placeholder="Ej. Limpieza"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['name'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['name']) ?></span>
+                <?php endif; ?>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Categoría *</span>
+                <input type="text" name="category" required value="<?= $e($val('category')) ?>" placeholder="Ej. Prevención"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['category'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['category']) ?></span>
+                <?php endif; ?>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Duración por defecto (min) *</span>
+                <input type="number" name="default_duration_minutes" min="5" step="5" required
+                       value="<?= $e($val('default_duration_minutes', 30)) ?>"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['default_duration_minutes'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['default_duration_minutes']) ?></span>
+                <?php endif; ?>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio base (MXN)</span>
+                <input type="number" name="base_price" min="0" step="0.01" value="<?= $e($val('base_price', '0.00')) ?>"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+            </label>
+        </div>
+
+        <div class="grid gap-4 sm:grid-cols-2">
+            <label class="flex items-center gap-2">
+                <input type="checkbox" name="requires_deposit" value="1" <?= $val('requires_deposit') ? 'checked' : '' ?>
+                       class="h-5 w-5 rounded border-gray-300 text-navy focus:border-navy">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Requiere anticipo (trabajos grandes)</span>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Porcentaje de anticipo</span>
+                <input type="number" name="deposit_percent" min="0" max="100" value="<?= $e($val('deposit_percent', 50)) ?>"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['deposit_percent'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['deposit_percent']) ?></span>
+                <?php endif; ?>
+            </label>
+        </div>
+
+        <div class="flex gap-3">
+            <button type="submit" class="btn-touch btn-touch-primary">
+                <?= $editing ? 'Guardar cambios' : 'Registrar procedimiento' ?>
+            </button>
+            <a href="/procedimientos" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        </div>
+    </form>
+</div>

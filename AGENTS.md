@@ -42,8 +42,13 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 - `src/Core/` — `Env` (.env propio), `Database` (PDO), `Router`, `Request`/`Response`,
   `Session` (flash de 1 request), `Csrf`, `Auth`, `Gate`, `View` (render con layout),
   `Migrator` (aplica `.sql` y registra en `schema_migrations`).
-- `src/Controllers/` — `AuthController` (login/logout), `DashboardController`.
-- `src/Repositories/UserRepository.php` — PDO + preparadas; el resto llega con cada fase.
+- `src/Controllers/` — `AuthController`, `DashboardController`, `PatientController`,
+  `ProviderController`, `ChairController`, `ProcedureController`, `UserController`
+  (todos extienden `Core\Controller`: guard de permisos, CSRF y render con nav).
+- `src/Core/Controller.php` y `src/Core/Nav.php` — base de controladores y
+  navegación filtrada por permisos.
+- `src/Repositories/` — PDO + preparadas por entidad: `User`, `Patient`,
+  `Provider`, `Chair`, `Procedure` (sin ORM).
 - `config/permissions.php` — ÚNICA fuente de la matriz de roles/permisos (portada de `jb`).
   Roles: `admin` (acceso total, implícito), `dentist`, `assistant`.
 - `views/` — `layouts/main.php` (topbar navy, toggle de modo oscuro, dropdown de usuario
@@ -72,12 +77,13 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 
 ## Estado de fases
 
-- **Reescritura PHP puro (rama `feature/nucleo-php` desde `dev`) — Fase 0, semana 1:**
-  núcleo listo (router, PDO, migraciones, auth+roles, vistas base) y layout con el
-  sistema de diseño de `jb` aplicado (navy/gold, modo oscuro con `dentalfs-theme`,
-  componentes táctiles, Figtree). 31 tests verdes + humo E2E 12/12 + marcadores de
-  diseño 15/15. Falta Fase 0 semana 2: CRUDs base (pacientes, dentistas, sillones,
-  procedimientos, usuarios).
+- **Reescritura PHP puro (rama `feature/nucleo-php` desde `dev`) — Fase 0 completa:**
+  núcleo (router, PDO, migraciones, auth+roles), sistema de diseño de `jb` aplicado
+  (navy/gold, modo oscuro, componentes táctiles) y CRUDs base (pacientes con búsqueda
+  y soft delete, dentistas, sillones, procedimientos, usuarios con protecciones).
+  Seeders de catálogo en `migrate.php --seed`. 31 tests + humo auth 12/12 +
+  humo CRUD 24/24. Falta solo validar precios/horario con el cliente y arrancar
+  la Fase 1 (agenda).
 - **Rama `jb` (histórico Laravel):** Fases 0-3 construidas (agenda, expediente,
   presupuestos, pagos, reportes, usuarios, modo oscuro). 54 tests verdes. Sirve de
   referencia; se porta funcionalidad de aquí hacia el núcleo PHP puro por fase.

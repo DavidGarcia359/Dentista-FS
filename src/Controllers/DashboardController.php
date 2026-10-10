@@ -5,29 +5,25 @@ declare(strict_types=1);
 namespace Dental\Controllers;
 
 use Dental\Core\Auth;
+use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
-use Dental\Core\View;
 
-final class DashboardController
+final class DashboardController extends Controller
 {
-    public function __construct(private Auth $auth)
+    public function __construct(Auth $auth)
     {
+        parent::__construct($auth);
     }
 
     public function index(Request $request): Response
     {
-        if (!$this->auth->check()) {
-            return Response::redirect('/login');
+        if ($deny = $this->guard('view.dashboard')) {
+            return $deny;
         }
 
-        if (!$this->auth->can('view.dashboard')) {
-            return Response::html('403 — No tienes permiso para esta sección.', 403);
-        }
-
-        return Response::html(View::render('dashboard', [
+        return $this->render('dashboard', [
             'title' => 'Dashboard',
-            'user' => $this->auth->user(),
-        ]));
+        ]);
     }
 }

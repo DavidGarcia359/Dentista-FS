@@ -86,12 +86,14 @@ docs/                   Requerimientos, decisiones pendientes
 - ✅ Fase 0, semana 1: núcleo (router, PDO, migraciones, auth+roles, CSRF),
   layout con el sistema de diseño navy/gold + modo oscuro, 31 tests PHPUnit
   y prueba de humo E2E 12/12.
+- ✅ Fase 0, semana 2: migraciones del modelo inicial (patients, providers,
+  chairs, procedures) y CRUDs base completos — pacientes (búsqueda y borrado
+  lógico), dentistas (interno/invitado, activar/desactivar), sillones,
+  procedimientos (anticipo 50%) y usuarios (activar/desactivar con
+  protecciones). Seeders de catálogo en `migrate.php --seed`. Humo CRUD 24/24.
 
 ### Inmediato — Fase 0, semana 2
-- [ ] Migraciones del modelo inicial: `patients`, `providers`, `chairs`,
-      `procedures` (el resto llega con cada fase).
-- [ ] CRUDs base: pacientes (alta rápida), dentistas, sillones, procedimientos, usuarios.
-- [ ] Dashboard con navegación de módulos (hoy solo "Inicio").
+- [ ] Validar con el cliente precios, duraciones y horario real (reunión).
 
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Motor de citas + validación de empalmes en backend (TDD).

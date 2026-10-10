@@ -5,22 +5,30 @@
     has iniciado sesión con el rol <strong class="text-navy dark:text-white"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></strong>.
 </p>
 
-<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-4">
-    <div class="card p-4">
-        <p class="text-sm text-gray-500 dark:text-night-muted">Agenda</p>
-        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 1)</p>
-    </div>
-    <div class="card p-4">
+<div class="mt-6 grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
+    <a href="/pacientes" class="card p-4 transition hover:bg-gold/10">
         <p class="text-sm text-gray-500 dark:text-night-muted">Expediente</p>
-        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 2)</p>
-    </div>
+        <p class="font-semibold text-navy dark:text-white">Pacientes</p>
+    </a>
+    <a href="/dentistas" class="card p-4 transition hover:bg-gold/10">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Equipo</p>
+        <p class="font-semibold text-navy dark:text-white">Dentistas</p>
+    </a>
+    <a href="/sillones" class="card p-4 transition hover:bg-gold/10">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Consultorio</p>
+        <p class="font-semibold text-navy dark:text-white">Sillones</p>
+    </a>
+    <a href="/procedimientos" class="card p-4 transition hover:bg-gold/10">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Catálogo</p>
+        <p class="font-semibold text-navy dark:text-white">Procedimientos</p>
+    </a>
+    <a href="/usuarios" class="card p-4 transition hover:bg-gold/10">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Administración</p>
+        <p class="font-semibold text-navy dark:text-white">Usuarios</p>
+    </a>
     <div class="card p-4">
-        <p class="text-sm text-gray-500 dark:text-night-muted">Reportes</p>
-        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 2)</p>
-    </div>
-    <div class="card p-4">
-        <p class="text-sm text-gray-500 dark:text-night-muted">Usuarios</p>
-        <p class="font-semibold text-navy dark:text-white">Próximamente (Fase 0, sem. 2)</p>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Fase 1</p>
+        <p class="font-semibold text-navy dark:text-white">Agenda — próximamente</p>
     </div>
 </div>
 

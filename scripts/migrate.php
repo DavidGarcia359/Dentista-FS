@@ -38,17 +38,19 @@ echo $ran === []
     : 'Migraciones aplicadas: ' . implode(', ', $ran) . "\n";
 
 if (in_array('--seed', $argv, true)) {
+    $now = date('Y-m-d H:i:s');
+
+    // --- Usuarios (solo si la tabla está vacía) ---
     $count = (int) $pdo->query('SELECT COUNT(*) FROM users')->fetchColumn();
 
     if ($count > 0) {
-        echo "La tabla users ya tiene datos; seed omitido.\n";
+        echo "La tabla users ya tiene datos; seed de usuarios omitido.\n";
     } else {
         $stmt = $pdo->prepare(
             'INSERT INTO users (name, email, password, role, is_active, created_at, updated_at)
              VALUES (?, ?, ?, ?, 1, ?, ?)'
         );
 
-        $now = date('Y-m-d H:i:s');
         $demo = [
             ['Administrador', Env::get('SEED_ADMIN_EMAIL', 'admin@demo.test'), 'admin'],
             ['Dentista Demo', 'dentista@demo.test', 'dentist'],
@@ -65,5 +67,47 @@ if (in_array('--seed', $argv, true)) {
 
         echo "Usuarios de ejemplo creados (contraseña: password; admin: "
             . Env::get('SEED_ADMIN_EMAIL', 'admin@demo.test') . ").\n";
+    }
+
+    // --- Sillones (catálogo) ---
+    if ((int) $pdo->query('SELECT COUNT(*) FROM chairs')->fetchColumn() === 0) {
+        $stmt = $pdo->prepare('INSERT INTO chairs (name, is_active, sort, created_at, updated_at) VALUES (?, 1, ?, ?, ?)');
+        $stmt->execute(['Sillón 1', 1, $now, $now]);
+        $stmt->execute(['Sillón 2', 2, $now, $now]);
+        echo "Sillones de ejemplo creados.\n";
+    }
+
+    // --- Dentistas (catálogo) ---
+    if ((int) $pdo->query('SELECT COUNT(*) FROM providers')->fetchColumn() === 0) {
+        $stmt = $pdo->prepare(
+            'INSERT INTO providers (name, type, specialty, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, 1, ?, ?)'
+        );
+        $stmt->execute(['Dra. Ejemplo', 'internal', null, $now, $now]);
+        $stmt->execute(['Especialista Invitado', 'guest', 'Endodoncia', $now, $now]);
+        echo "Dentistas de ejemplo creados.\n";
+    }
+
+    // --- Procedimientos (catálogo) ---
+    if ((int) $pdo->query('SELECT COUNT(*) FROM procedures')->fetchColumn() === 0) {
+        $stmt = $pdo->prepare(
+            'INSERT INTO procedures (name, category, default_duration_minutes, base_price, requires_deposit, deposit_percent, is_active, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)'
+        );
+
+        $catalogo = [
+            ['Consulta', 'Diagnóstico', 30, '300.00', 0, 50],
+            ['Limpieza', 'Prevención', 45, '500.00', 0, 50],
+            ['Extracción', 'Cirugía', 30, '600.00', 0, 50],
+            ['Resina', 'Restauración', 30, '400.00', 0, 50],
+            ['Radiografía periapical', 'Imagen', 15, '150.00', 0, 50],
+            ['Placa dental', 'Prótesis', 60, '2500.00', 1, 50],
+        ];
+
+        foreach ($catalogo as [$name, $category, $minutes, $price, $deposit, $percent]) {
+            $stmt->execute([$name, $category, $minutes, $price, $deposit, $percent, $now, $now]);
+        }
+
+        echo "Procedimientos de ejemplo creados.\n";
     }
 }
