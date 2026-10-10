@@ -14,16 +14,48 @@ de acceso por roles.
 - Composer solo para autoload/PSR-4 y PHPUnit (opcional en desarrollo: el
   proyecto trae su propio autoload en `public/index.php` y `tests/bootstrap.php`)
 
-## Instalación
+## Cómo ejecutar el proyecto
+
+**1. Arrancar MySQL (XAMPP):**
 
 ```bat
-copy .env.example .env            &:: ajustar credenciales de BD
+Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'
+```
+
+**2. Configurar el entorno (primera vez):**
+
+```bat
+copy .env.example .env    &:: ajustar credenciales de BD si es necesario
+```
+
+**3. Migrar y sembrar datos de ejemplo (primera vez):**
+
+```bat
 C:\xampp\php\php.exe scripts\migrate.php --seed
+```
+
+El `--seed` crea usuarios, sillones, dentistas y catálogo de procedimientos
+**solo si las tablas están vacías** (es seguro re-ejecutarlo).
+
+**4. Arrancar el servidor de desarrollo:**
+
+```bat
 C:\xampp\php\php.exe -S localhost:8000 -t public
 ```
 
-Abrir `http://localhost:8000` (usuarios de ejemplo con `--seed`:
-`admin@demo.test` / `password`, y variantes `dentista@` / `asistente@`).
+**5. Abrir** `http://localhost:8000` (redirige a `/login`).
+
+**Cuentas:**
+
+- Instalación nueva (con `--seed`): `admin@demo.test` / `password`
+  (y variantes `dentista@demo.test`, `asistente@demo.test`, misma clave).
+- Base de datos de desarrollo ya poblada: `admin@dentalfs.test` / `password`
+  (roles `dentist` y `assistant` con el mismo patrón de correo).
+
+> Nota: en Windows `php` no está en el PATH; usa siempre la ruta completa
+> `C:\xampp\php\php.exe`. Para correr una sola migración o ver el estado,
+> no hay comando aparte: `scripts/migrate.php` aplica todo lo pendiente y
+> registra cada archivo en la tabla `schema_migrations`.
 
 ## Pruebas
 
@@ -40,15 +72,17 @@ requieren ese rigor.
 ```
 public/index.php        Punto de entrada único (rutas → controladores → Response)
 src/Core/               Env, Database (PDO), Router, Request/Response, Session,
-                        Csrf, Auth, Gate, View, Migrator
-src/Controllers/        AuthController, DashboardController (más por fase)
-src/Repositories/       PDO + sentencias preparadas por entidad (sin ORM)
+                        Csrf, Auth, Gate, View, Migrator, Controller, Nav
+src/Controllers/        Auth, Dashboard, Patient, Provider, Chair, Procedure, User
+src/Repositories/       User, Patient, Provider, Chair, Procedure (PDO, sin ORM)
 config/permissions.php  ÚNICA fuente de la matriz de roles/permisos
-views/                  Plantillas PHP nativas (includes/partials) + layout
-database/migrations/    .sql numerados aplicados por scripts/migrate.php
+views/                  Plantillas PHP nativas: layouts, partials, components,
+                        y carpetas por módulo (patients, providers, chairs,
+                        procedures, users, auth, errors)
+database/migrations/    .sql numerados (001-005) aplicados por scripts/migrate.php
 scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
 tests/                  PHPUnit (router, gate, csrf, migrator, auth)
-docs/                   Requerimientos, decisiones pendientes
+docs/                   Requerimientos, decisiones, estado del Trello
 ```
 
 > **Nota sobre la estructura.** El árbol es intencional y sigue el Plan de
@@ -68,13 +102,23 @@ docs/                   Requerimientos, decisiones pendientes
 
 - `main` — integraciones aprobadas (no tocar directamente).
 - `dev` — base de las fases; las funciones salen como `feature/*` desde `dev`.
-- `feature/nucleo-php` — Fase 0 del núcleo PHP puro (este trabajo).
+- `feature/nucleo-php` — Fase 0 completa del núcleo PHP puro (este trabajo).
 - `jb` — versión histórica en Laravel 12 (referencia de reglas de negocio y
   tests; conservada hasta que la reconstrucción la alcance).
 
+## Funcionalidad actual (Fase 0 ✅)
+
+- Login/logout con CSRF, sesión y rate de roles (`admin`, `dentist`, `assistant`).
+- Modo oscuro con persistencia (`dentalfs-theme`) y confort visual.
+- Pacientes: alta, edición, búsqueda y borrado lógico (con "referido por").
+- Dentistas: interno/invitado, activar/desactivar (no se eliminan).
+- Sillones y catálogo de procedimientos (duración, precio, anticipo 50%).
+- Usuarios: CRUD solo admin, con protecciones (no autodesactivación ni auto-cambio de rol).
+- Navegación por permisos y páginas 403/404 propias.
+
 ## Fases (Plan de Acción)
 
-- **Fase 0** — núcleo propio (router, PDO, migraciones, auth, roles) + CRUDs base.
+- **Fase 0** ✅ — núcleo propio (router, PDO, migraciones, auth, roles) + CRUDs base.
 - **Fase 1** — agenda: motor de citas, validación de empalmes, vistas día/semana,
   buscador de disponibilidad, reprogramación, recordatorios WhatsApp.
 - **Fase 2** — expediente, presupuestos, pagos y reportes.
@@ -117,4 +161,3 @@ docs/                   Requerimientos, decisiones pendientes
 ### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
 - [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,
       soporte post-entrega.
-- [ ] Confirmar columna huérfana `patients.dentist_id` (sin migración ni uso) para eliminarla.
