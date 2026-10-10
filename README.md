@@ -55,6 +55,7 @@ C:\xampp\php\php.exe vendor\bin\pint   # estilo de código (si php no está en P
 1- Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'
 2- cd "C:ruta del repositorio\dentistaFS"
 3- C:\xampp\php\php.exe -S localhost:8000 -t public
+4- En el navegador: http://localhost:8000/
 ```
 
 ## Estructura relevante
