@@ -1,0 +1,108 @@
+# Estado de tarjetas — Trello "Proyecto Dental-FS"
+
+Mapeo de las tarjetas del tablero (https://trello.com/b/eh0BuKJ5/proyecto-dental-fs)
+contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
+
+## ✅ Hechas (mover a la columna Terminado)
+
+### De "🎯 Por Hacer (Semana Actual)" — 7 de 9
+- [x] Configurar estructura del proyecto y Composer (autoload PSR-4)
+- [x] Construir enrutador propio (front controller)
+- [x] Capa de acceso a datos con PDO + clase Repository base
+- [x] Sistema de migraciones propio (.sql numerados + tabla de control)
+- [x] Autenticación por sesión (login/logout, password_hash)
+- [x] Control de acceso por roles (funciones de verificación)
+- [x] Layout base + tokens de color (azul/dorado) con Tailwind
+
+### De "🗄 Backlog General" — 8
+- [x] Tokens CSRF y protecciones básicas
+- [x] CRUD Pacientes (alta rápida: nombre y teléfono) — con búsqueda y borrado lógico
+- [x] CRUD Dentistas (interno/invitado) — activar/desactivar, no se eliminan
+- [x] CRUD Sillones
+- [x] CRUD Procedimientos (duración, precio, requires_deposit)
+- [x] Seeders de datos de ejemplo (sillones, dentistas, usuarios, catálogo)
+- [x] Campo "referido por" en pacientes
+- [x] README interno del núcleo propio (router, datos, migraciones)
+
+### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
+- CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
+- Modo oscuro con persistencia `dentalfs-theme` y confort visual (night mode)
+
+## ❌ Pendientes
+
+### "🎯 Por Hacer (Semana Actual)" — 2 que siguen abiertas
+- [ ] Reglamento del consultorio como texto editable (Fase 1 — recordatorios)
+- [ ] Manifest e iconos (Fase 3 — PWA)
+
+### Fase 1 — Agenda (prioridad máxima)
+- [ ] Modelo de datos: appointments + historial de estatus (2)
+- [ ] Crear cita (paciente, dentista, sillón, procedimiento, horario) (2)
+- [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
+- [ ] Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias) (1)
+- [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
+- [ ] Vista de agenda por día (columnas por dentista)
+- [ ] Vista de agenda por semana
+- [ ] Bloqueo optimista contra choques de edición simultánea
+- [ ] Reprogramar cita
+- [ ] Historial de cambios por cita (1)
+- [ ] Alta rápida de paciente desde la pantalla de cita
+- [ ] Acción "Agendar siguiente" tras cerrar una cita
+- [ ] Series de citas mensuales (ortodoncia, N visitas editables)
+- [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
+- [ ] Agendar en 1-2 toques desde el buscador de disponibilidad
+- [ ] Reglas de recordatorio (antes de las 12:00 / desde las 12:00)
+- [ ] Plantillas de mensajes editables con variables
+- [ ] Pantalla "Recordatorios pendientes de hoy"
+- [ ] Botón wa.me con mensaje precargado + normalización de teléfono
+- [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
+- [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
+- [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios)
+- [ ] UAT de agenda con dueño, esposa y asistente
+
+### Fase 2 — Expediente, presupuestos, pagos y reportes
+- [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo)
+- [ ] Notas de evolución por cita
+- [ ] Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME
+- [ ] Miniaturas de imágenes (GD/Imagick)
+- [ ] Almacenamiento de adjuntos fuera de /public con autorización
+- [ ] Presupuestos: partidas con procedimiento, pieza y precio editable
+- [ ] Estatus y fecha de aceptación del presupuesto
+- [ ] Tratamientos multi-cita: seguimiento cita por cita (2)
+- [ ] Registro de pagos (efectivo/transferencia/tarjeta) (2)
+- [ ] Anticipos del 50% en trabajos grandes (requires_deposit) (1)
+- [ ] Saldo pendiente por tratamiento + recibo simple (1)
+- [ ] Reporte de ingresos por periodo, método de pago y dentista
+- [ ] Reporte de pacientes nuevos por fuente
+- [ ] Reporte de tratamientos más solicitados
+- [ ] Reporte de asistencia y no-shows
+- [ ] Exportar reportes a CSV
+
+### Fase 3 — Cierre
+- [ ] Aviso de privacidad y consentimiento registrado por paciente
+- [ ] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas)
+- [ ] Service Worker: cache de assets estáticos (manifest e iconos)
+- [ ] Rate limiting de login + expiración de sesión por inactividad
+- [ ] Respaldos automáticos (mysqldump + archivos) + cron (2)
+- [ ] Comando de restauración de respaldo, documentado (2)
+- [ ] Capacitación: dueño, esposa y asistente
+- [ ] Despliegue a producción (hosting o mini-PC)
+- [ ] Corrección de errores con datos reales (buffer)
+- [ ] Entrega final y cierre de proyecto
+
+### Validación con el cliente (no es código)
+- [ ] Validar precios, duraciones y horario real
+
+## ⚠️ Tarjetas a revisar / cancelar
+
+- **"HTMX: refresco parcial de agenda sin recargar"** — el Plan de Acción define
+  CSS Grid + Alpine, sin HTMX. Recomendación: cancelar, salvo que el cliente lo pida.
+- **"Compilar y purgar Tailwind para producción"** — contradice la decisión de
+  "sin build complejo" (Tailwind CDN). Recomendación: cancelar.
+
+## Conteo
+
+| Columna Trello | Tarjetas | Estado real |
+|---|---|---|
+| 🎯 Por Hacer (Semana Actual) | 9 | 7 hechas, 2 pendientes |
+| 🗄 Backlog General | 61 | 11 hechas, ~48 pendientes, 2 a cancelar |
+| ✅ Terminado (en Trello) | 0 | desactualizado: debe reflejar 17 hechas |
