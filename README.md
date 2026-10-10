@@ -37,11 +37,15 @@ C:\xampp\php\php.exe scripts\migrate.php --seed
 El `--seed` crea usuarios, sillones, dentistas y catálogo de procedimientos
 **solo si las tablas están vacías** (es seguro re-ejecutarlo).
 
-**4. Arrancar el servidor de desarrollo:**
+**4. Arrancar el servidor de desarrollo (desde la carpeta del proyecto):**
 
 ```bat
+cd "C:\Users\USER\Downloads\dentistaFS"
 C:\xampp\php\php.exe -S localhost:8000 -t public
 ```
+
+> La carpeta `public` es relativa: si ejecutas desde otro directorio (por ejemplo
+> `C:\WINDOWS\system32`) el servidor fallará con "Directory public does not exist".
 
 **5. Abrir** `http://localhost:8000` (redirige a `/login`).
 
