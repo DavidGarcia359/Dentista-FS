@@ -51,6 +51,19 @@ tests/                  PHPUnit (router, gate, csrf, migrator, auth)
 docs/                   Requerimientos, decisiones pendientes
 ```
 
+> **Nota sobre la estructura.** El árbol es intencional y sigue el Plan de
+> Acción: MVC propio sin framework, sin build (Tailwind/Alpine por CDN) y con
+> una carpeta por responsabilidad. `views/` vive en la raíz porque las
+> plantillas no son clases PHP con namespace; `src/` solo contiene código con
+> namespace `Dental\`. Las carpetas que faltan **se crean cuando su fase las
+> necesita** (no se dejan vacías): `src/Services/` con la interfaz
+> `ReminderSender` (Fase 1), `storage/` para adjuntos fuera de `public/` ya
+> reservado en `.gitignore` (Fase 2), `public/manifest.json` + SW y
+> `scripts/backup.php` (Fase 3). El sistema de diseño de las vistas está en
+> `.opencode/skills/dental-design/SKILL.md`. `node_modules/` y las cachés de
+> PHPUnit que puedan verse en disco son sobras locales de la versión Laravel,
+> están ignoradas por git y no forman parte de la estructura.
+
 ## Ramas
 
 - `main` — integraciones aprobadas (no tocar directamente).
