@@ -61,6 +61,15 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 > no hay comando aparte: `scripts/migrate.php` aplica todo lo pendiente y
 > registra cada archivo en la tabla `schema_migrations`.
 
+## Cómo ejecutarlo:
+```bash
+1- Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'
+2- cd "C:ruta del repositorio\dentistaFS"
+3- C:\xampp\php\php.exe -S localhost:8000 -t public
+4- En el navegador: http://localhost:8000/
+```
+
+
 ## Pruebas
 
 ```bat
