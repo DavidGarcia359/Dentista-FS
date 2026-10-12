@@ -24,6 +24,12 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [x] Campo "referido por" en pacientes
 - [x] README interno del núcleo propio (router, datos, migraciones)
 
+### Actualización 11-oct (ronda "modelo de citas")
+- [x] Modelo de datos: appointments + historial de estatus — **hecha** (el tablero
+      la tenía en 🎯 Por Hacer). Entregada con su pivot `appointment_procedure`:
+      migraciones 006, 007 y 008 (espejo del esquema existente, índices de
+      empalmes incluidos; 7 estatus con etiquetas en español).
+
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
 - Modo oscuro con persistencia `dentalfs-theme` y confort visual (night mode)
@@ -35,7 +41,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Manifest e iconos (Fase 3 — PWA)
 
 ### Fase 1 — Agenda (prioridad máxima)
-- [ ] Modelo de datos: appointments + historial de estatus (2)
 - [ ] Crear cita (paciente, dentista, sillón, procedimiento, horario) (2)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
 - [ ] Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias) (1)
@@ -103,6 +108,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 | Columna Trello | Tarjetas | Estado real |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 9 | 7 hechas, 2 pendientes |
-| 🗄 Backlog General | 61 | 11 hechas, ~48 pendientes, 2 a cancelar |
-| ✅ Terminado (en Trello) | 0 | desactualizado: debe reflejar 17 hechas |
+| 🎯 Por Hacer (Semana Actual) | 7 | 1 hecha (modelo de datos), 6 pendientes |
+| 🗄 Backlog General | 51 | ~10 hechas todavía ahí (seeders, README interno, referido por…), resto pendiente |
+| ✅ Terminado (en Trello) | 12 | faltan mover ~6 que ya están hechas: seeders, README interno, referido por, CRUD usuarios, modo oscuro, modelo de datos |

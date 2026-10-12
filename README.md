@@ -92,7 +92,7 @@ config/permissions.php  ÚNICA fuente de la matriz de roles/permisos
 views/                  Plantillas PHP nativas: layouts, partials, components,
                         y carpetas por módulo (patients, providers, chairs,
                         procedures, users, auth, errors)
-database/migrations/    .sql numerados (001-005) aplicados por scripts/migrate.php
+database/migrations/    .sql numerados (001-008) aplicados por scripts/migrate.php
 scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
 tests/                  PHPUnit (router, gate, csrf, migrator, auth)
 docs/                   Requerimientos, decisiones, estado del Trello
@@ -150,6 +150,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
   lógico), dentistas (interno/invitado, activar/desactivar), sillones,
   procedimientos (anticipo 50%) y usuarios (activar/desactivar con
   protecciones). Seeders de catálogo en `migrate.php --seed`. Humo CRUD 24/24.
+- ✅ Fase 1 (arranque): modelo de datos de citas — migraciones 006-008
+  (`appointments`, `appointment_procedure`, `appointment_status_history`)
+  con índices de empalmes y los 7 estatus de cita.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
