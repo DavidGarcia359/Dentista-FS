@@ -41,6 +41,10 @@ final class Nav
             $items[] = ['label' => 'Usuarios', 'href' => '/usuarios'];
         }
 
+        if ($auth->can('manage.settings')) {
+            $items[] = ['label' => 'Configuración', 'href' => '/configuracion'];
+        }
+
         return $items;
     }
 }

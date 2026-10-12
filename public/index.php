@@ -13,6 +13,7 @@ use Dental\Controllers\DashboardController;
 use Dental\Controllers\PatientController;
 use Dental\Controllers\ProcedureController;
 use Dental\Controllers\ProviderController;
+use Dental\Controllers\SettingsController;
 use Dental\Controllers\UserController;
 use Dental\Core\Auth;
 use Dental\Core\Database;
@@ -28,7 +29,9 @@ use Dental\Core\View;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
+use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
+use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
 
 $root = dirname(__DIR__);
@@ -117,6 +120,12 @@ $makeUsers = static fn (): UserController => new UserController(
     $makeAuth(),
     new UserRepository(Database::instance()),
 );
+$makeSettings = static fn (): SettingsController => new SettingsController(
+    $makeAuth(),
+    new SettingRepository(Database::instance()),
+    new ProviderBlockRepository(Database::instance()),
+    new ProviderRepository(Database::instance()),
+);
 
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
@@ -152,6 +161,11 @@ $router->post('/usuarios', static fn (Request $r): Response => $makeUsers()->sto
 $router->get('/usuarios/{id}/editar', static fn (Request $r, array $p): Response => $makeUsers()->edit($r, $p));
 $router->post('/usuarios/{id}', static fn (Request $r, array $p): Response => $makeUsers()->update($r, $p));
 $router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Response => $makeUsers()->toggle($r, $p));
+
+$router->get('/configuracion', static fn (Request $r): Response => $makeSettings()->index($r));
+$router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
+$router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
+$router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
 
 $request = Request::fromGlobals();
 

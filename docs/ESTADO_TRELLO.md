@@ -29,6 +29,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       la tenía en 🎯 Por Hacer). Entregada con su pivot `appointment_procedure`:
       migraciones 006, 007 y 008 (espejo del esquema existente, índices de
       empalmes incluidos; 7 estatus con etiquetas en español).
+- [x] Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias) —
+      migraciones 009 (`settings`, horario semanal JSON por defecto) y 010
+      (`provider_blocks`, global o por dentista). Página `/configuracion`
+      (solo admin): editar horario por día, crear/eliminar bloqueos con
+      validación de fechas. Humo E2E 15/15.
 
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
@@ -43,7 +48,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Crear cita (paciente, dentista, sillón, procedimiento, horario) (2)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
-- [ ] Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias) (1)
 - [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
 - [ ] Vista de agenda por día (columnas por dentista)
 - [ ] Vista de agenda por semana
@@ -108,6 +112,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 | Columna Trello | Tarjetas | Estado real |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 7 | 1 hecha (modelo de datos), 6 pendientes |
+| 🎯 Por Hacer (Semana Actual) | 7 | 2 hechas (modelo de datos, horario y bloqueos), 5 pendientes |
 | 🗄 Backlog General | 51 | ~10 hechas todavía ahí (seeders, README interno, referido por…), resto pendiente |
 | ✅ Terminado (en Trello) | 12 | faltan mover ~6 que ya están hechas: seeders, README interno, referido por, CRUD usuarios, modo oscuro, modelo de datos |
