@@ -29,6 +29,32 @@ spl_autoload_register(static function (string $class) use ($root): void {
 Env::load($root . '/.env');
 date_default_timezone_set(Env::get('APP_TIMEZONE', 'America/Hermosillo'));
 
+// Crea la base de datos si no existe (primera vez en otra PC).
+$dbName = Env::get('DB_DATABASE', 'dentista_fs');
+
+if (preg_match('/^[A-Za-z0-9_]+$/', $dbName) !== 1) {
+    fwrite(STDERR, "DB_DATABASE inválido: '$dbName' (solo letras, números y guion bajo).\n");
+    exit(1);
+}
+
+$boot = new PDO(
+    sprintf(
+        'mysql:host=%s;port=%s;charset=utf8mb4',
+        Env::get('DB_HOST', '127.0.0.1'),
+        Env::get('DB_PORT', '3306'),
+    ),
+    Env::get('DB_USERNAME', 'root'),
+    Env::get('DB_PASSWORD') ?? '',
+    [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
+);
+
+$exists = $boot->query("SHOW DATABASES LIKE " . $boot->quote($dbName))->fetch() !== false;
+
+if (! $exists) {
+    $boot->exec("CREATE DATABASE `$dbName` CHARACTER SET utf8mb4 COLLATE utf8mb4_unicode_ci");
+    echo "Base de datos `$dbName` creada.\n";
+}
+
 $pdo = Database::instance();
 
 $ran = (new Migrator($pdo, $root . '/database/migrations'))->migrate();

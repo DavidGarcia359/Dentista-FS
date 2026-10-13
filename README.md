@@ -69,6 +69,32 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 4- En el navegador: http://localhost:8000/
 ```
 
+## En otra PC (equipo de compañeros)
+
+Los usuarios **no están en el repo**: se crean en el MySQL de cada equipo.
+Checklist de primera vez (además de instalar XAMPP y clonar el repo):
+
+```bat
+copy .env.example .env
+C:\xampp\php\php.exe scripts\migrate.php --seed
+C:\xampp\php\php.exe -S localhost:8000 -t public
+```
+
+- `migrate.php` **crea la base `dentista_fs` automáticamente** si no existe
+  y aplica las 10 migraciones; `--seed` crea los usuarios solo si `users`
+  está vacía.
+- Después del seed, entrar con: `admin@demo.test` / `password`
+  (o `dentista@demo.test` / `asistente@demo.test`, misma clave).
+
+**Si no deja entrar (usuarios inválidos):**
+
+1. MySQL apagado → arrancarlo (paso 1 de arriba).
+2. No corrieron `migrate.php --seed` en esa PC → ejecutarlo (es seguro
+   re-ejecutarlo; no duplica datos).
+3. Error *"Unknown database"* → ya no debería ocurrir (la crea el script);
+   si aparece, revisar `DB_DATABASE` en `.env`.
+4. Contraseña equivocada → recordar que es `password`, no la del correo real.
+
 
 ## Pruebas
 
