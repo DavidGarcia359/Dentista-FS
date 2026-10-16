@@ -71,21 +71,25 @@ final class AppointmentRepository
         }
     }
 
-    /** @return list<array<string, mixed>> citas activas de una fecha, con datos de paciente/dentista/sillón */
+    /** @return list<array<string, mixed>> citas activas de una fecha, con datos de paciente/dentista/sillón y procedimientos */
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes,
+            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
-                    ch.name AS chair_name
+                    ch.name AS chair_name,
+                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
              FROM appointments a
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
+             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
+             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
              WHERE DATE(a.starts_at) = ?
                AND a.status NOT IN (\'cancelled\', \'no_show\')
+             GROUP BY a.id
              ORDER BY a.starts_at'
         );
         $stmt->execute([$date]);

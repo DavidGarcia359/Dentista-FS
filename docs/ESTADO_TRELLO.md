@@ -43,6 +43,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `appointment_policy` (máx. 2000) con textarea en `/configuracion`;
       será la variable `{reglamento}` de los recordatorios. Sin migración
       nueva. Humo E2E 10/10.
+- [x] Vista de agenda por día (columnas por dentista) — grid tipo jb:
+      regla de horas del horario de atención, columna por dentista activo,
+      citas posicionadas por inicio/duración con color por estatus,
+      día cerrado con aviso, preselección fecha/hora/dentista en el alta.
+      Humo E2E 16/16.
 
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
@@ -59,7 +64,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
 - [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
-- [ ] Vista de agenda por día (columnas por dentista)
 - [ ] Vista de agenda por semana
 - [ ] Bloqueo optimista contra choques de edición simultánea
 - [ ] Reprogramar cita

@@ -190,6 +190,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: reglamento editable — texto de política de cancelación en
   `/configuracion` (settings `appointment_policy`, máx. 2000), listo como
   variable `{reglamento}` para los recordatorios.
+- ✅ Fase 1: vista de agenda por día — grid con columna por dentista y
+  regla de horas (posición = hora de la cita, color = estatus), día cerrado
+  con aviso y preselección de fecha/hora/dentista al agendar desde un hueco.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

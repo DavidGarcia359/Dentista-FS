@@ -14,6 +14,7 @@ use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\ScheduleService;
 
 /**
  * Agenda: vista del día (lista) y alta de citas.
@@ -36,6 +37,7 @@ final class AppointmentController extends Controller
         Auth $auth,
         private AppointmentService $service,
         private AppointmentRepository $appointments,
+        private ScheduleService $schedule,
         private PatientRepository $patients,
         private ProviderRepository $providers,
         private ChairRepository $chairs,
@@ -56,10 +58,20 @@ final class AppointmentController extends Controller
             $date = date('Y-m-d');
         }
 
+        $open = $this->schedule->openIntervalFor($date);
+        $byProvider = [];
+
+        foreach ($this->appointments->byDate($date) as $row) {
+            $byProvider[(int) $row['provider_id']][] = $row;
+        }
+
         return $this->render('agenda/day', [
-            'title' => 'Agenda',
+            'title' => 'Agenda del día',
             'date' => $date,
-            'appointments' => $this->appointments->byDate($date),
+            'open' => $open,
+            'closed' => $open === null,
+            'providers' => $this->activeProviders(),
+            'byProvider' => $byProvider,
             'statuses' => self::STATUS_LABELS,
         ]);
     }
@@ -70,6 +82,18 @@ final class AppointmentController extends Controller
             return $deny;
         }
 
+        $fecha = (string) $request->query('fecha', date('Y-m-d'));
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+            $fecha = date('Y-m-d');
+        }
+
+        $hora = (string) $request->query('hora', '09:00');
+
+        if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora) !== 1) {
+            $hora = '09:00';
+        }
+
         return $this->render('agenda/form', [
             'title' => 'Nueva cita',
             'appointment' => null,
@@ -78,7 +102,11 @@ final class AppointmentController extends Controller
             'chairs' => $this->activeChairs(),
             'procedures' => $this->activeProcedures(),
             'selectedProcedures' => [],
-            'presets' => ['fecha' => date('Y-m-d'), 'hora' => '09:00'],
+            'presets' => [
+                'fecha' => $fecha,
+                'hora' => $hora,
+                'provider_id' => (int) $request->query('dentista', 0),
+            ],
             'errors' => [],
         ]);
     }

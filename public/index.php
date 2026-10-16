@@ -130,21 +130,24 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
     new ProviderBlockRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
 );
-$makeAppointments = static fn (): AppointmentController => new AppointmentController(
-    $makeAuth(),
-    new AppointmentService(
-        new AppointmentRepository(Database::instance()),
-        new ScheduleService(
-            new SettingRepository(Database::instance()),
-            new ProviderBlockRepository(Database::instance()),
-        ),
-    ),
-    new AppointmentRepository(Database::instance()),
-    new PatientRepository(Database::instance()),
-    new ProviderRepository(Database::instance()),
-    new ChairRepository(Database::instance()),
-    new ProcedureRepository(Database::instance()),
-);
+$makeAppointments = static function () use ($makeAuth): AppointmentController {
+    $repo = new AppointmentRepository(Database::instance());
+    $schedule = new ScheduleService(
+        new SettingRepository(Database::instance()),
+        new ProviderBlockRepository(Database::instance()),
+    );
+
+    return new AppointmentController(
+        $makeAuth(),
+        new AppointmentService($repo, $schedule),
+        $repo,
+        $schedule,
+        new PatientRepository(Database::instance()),
+        new ProviderRepository(Database::instance()),
+        new ChairRepository(Database::instance()),
+        new ProcedureRepository(Database::instance()),
+    );
+};
 
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
