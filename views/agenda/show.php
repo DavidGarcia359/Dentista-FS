@@ -1,0 +1,87 @@
+<?php
+$e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
+$appt = $appointment;
+$label = $statuses[(string) $appt['status']] ?? (string) $appt['status'];
+$colorFor = static function (string $status): string {
+    return match ($status) {
+        'completed' => 'border-green-400 bg-green-50 text-green-900 dark:bg-green-500/15 dark:text-green-200',
+        'in_attention' => 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
+        'confirmed' => 'border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-500/15 dark:text-blue-200',
+        'rescheduled' => 'border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-500/15 dark:text-purple-200',
+        default => 'border-gold bg-navy text-white',
+    };
+};
+?>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="section-title">Cita de <?= $e($appt['patient_name']) ?></h1>
+        <p class="text-sm text-gray-500 dark:text-night-muted">
+            <?= $e(date('d/m/Y', strtotime($appt['starts_at']))) ?> ·
+            <?= $e(date('H:i', strtotime($appt['starts_at']))) ?>–<?= $e(date('H:i', strtotime($appt['ends_at']))) ?>
+        </p>
+    </div>
+    <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver a la agenda</a>
+</div>
+
+<?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
+
+<div class="grid gap-4 md:grid-cols-2">
+    <!-- Datos de la cita -->
+    <div class="card p-4">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Datos de la cita</h3>
+            <span class="rounded bg-black/5 px-2 py-1 text-xs font-semibold uppercase dark:bg-white/10 <?= $colorFor((string) $appt['status']) ?>"><?= $e($label) ?></span>
+        </div>
+        <dl class="space-y-2 text-sm">
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Paciente</dt>
+                <dd class="text-right font-medium"><?= $e($appt['patient_name']) ?><?= $appt['patient_phone'] ? ' · ' . $e($appt['patient_phone']) : '' ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Dentista</dt>
+                <dd class="text-right font-medium"><?= $e($appt['provider_name']) ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Sillón</dt>
+                <dd class="text-right font-medium"><?= $e($appt['chair_name']) ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Duración</dt>
+                <dd class="text-right font-medium"><?= (int) $appt['duration_minutes'] ?> min</dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Procedimientos</dt>
+                <dd class="text-right font-medium"><?= $e($appt['procedures'] ?? '—') ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Notas</dt>
+                <dd class="text-right font-medium"><?= $e($appt['notes'] ?? '—') ?></dd>
+            </div>
+        </dl>
+    </div>
+
+    <!-- Cambio de estatus -->
+    <div class="card p-4">
+        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Estatus</h3>
+        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/estatus" class="space-y-3">
+            <?= \Dental\Core\Csrf::field() ?>
+            <input type="hidden" name="desde" value="<?= $e($desde) ?>">
+            <select name="new_status"
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+                <?php foreach ($changable as $value): ?>
+                    <option value="<?= $e($value) ?>" <?= $value === (string) $appt['status'] ? 'selected' : '' ?>>
+                        <?= $e($statuses[$value] ?? $value) ?>
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <input type="text" name="notes" maxlength="200" placeholder="Motivo (opcional)"
+                   class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+            <button type="submit" class="w-full rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
+                Aplicar estatus
+            </button>
+        </form>
+        <p class="mt-3 text-xs text-gray-500 dark:text-night-muted">
+            El cambio queda registrado con fecha, usuario y motivo.
+        </p>
+    </div>
+</div>

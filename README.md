@@ -196,6 +196,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: vista de agenda por semana — 7 columnas (lunes→domingo) con
   tarjetas compactas, hoy resaltado, navegación de semanas y enlace a la
   vista de día por columna (`/agenda/semana`).
+- ✅ Fase 1: estatus de cita — ficha de la cita (`/agenda/citas/{id}`) con
+  cambio rápido de estatus (confirmada / en atención / completada /
+  cancelada / no asistió + motivo), guarda optimista y historial con
+  usuario; las tarjetas de la agenda enlazan a la ficha.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

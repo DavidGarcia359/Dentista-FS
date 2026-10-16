@@ -194,6 +194,9 @@ $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()-
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
+// {id} después de las rutas estáticas: el router toma la primera coincidencia.
+$router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
+$router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
 
 $request = Request::fromGlobals();
 

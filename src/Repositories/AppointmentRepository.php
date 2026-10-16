@@ -128,6 +128,75 @@ final class AppointmentRepository
     }
 
     /**
+     * Una cita con sus datos completos para la ficha (aunque esté cancelada).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function find(int $id): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at,
+                    a.duration_minutes, a.status, a.notes,
+                    CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
+                    p.phone AS patient_phone,
+                    pv.name AS provider_name,
+                    ch.name AS chair_name,
+                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
+             FROM appointments a
+             JOIN patients p ON p.id = a.patient_id
+             JOIN providers pv ON pv.id = a.provider_id
+             JOIN chairs ch ON ch.id = a.chair_id
+             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
+             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
+             WHERE a.id = ?
+             GROUP BY a.id'
+        );
+        $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    /**
+     * Cambio de estatus atómico: solo actualiza si el estatus actual sigue
+     * siendo $expected (guarda optimista) y registra el movimiento en el
+     * historial en la misma transacción.
+     *
+     * @return bool false = la cita cambió mientras tanto (no se hizo nada)
+     */
+    public function changeStatus(int $id, string $expected, string $to, ?string $notes, int $userId): bool
+    {
+        $now = date('Y-m-d H:i:s');
+        $this->pdo->beginTransaction();
+
+        try {
+            $update = $this->pdo->prepare(
+                'UPDATE appointments SET status = ?, updated_at = ? WHERE id = ? AND status = ?'
+            );
+            $update->execute([$to, $now, $id, $expected]);
+
+            if ($update->rowCount() === 0) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $history = $this->pdo->prepare(
+                'INSERT INTO appointment_status_history
+                    (appointment_id, from_status, to_status, user_id, notes, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, ?)'
+            );
+            $history->execute([$id, $expected, $to, $userId, $notes, $now, $now]);
+
+            $this->pdo->commit();
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
+    }
+
+    /**
      * Citas activas que se solapan con [startsAt, endsAt).
      *
      * @return list<array{provider_id: int, chair_id: int}>

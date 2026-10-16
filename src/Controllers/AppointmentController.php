@@ -33,6 +33,9 @@ final class AppointmentController extends Controller
         'rescheduled' => 'Reprogramada',
     ];
 
+    /** @var list<string> estatus alcanzables desde el formulario de la ficha */
+    public const CHANGABLE = ['confirmed', 'in_attention', 'completed', 'cancelled', 'no_show'];
+
     public function __construct(
         Auth $auth,
         private AppointmentService $service,
@@ -111,6 +114,85 @@ final class AppointmentController extends Controller
             'byDate' => $byDate,
             'statuses' => self::STATUS_LABELS,
         ]);
+    }
+
+    public function show(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('view.appointments')) {
+            return $deny;
+        }
+
+        $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
+
+        if ($appointment === null) {
+            return Response::html('Cita no encontrada.', 404);
+        }
+
+        return $this->render('agenda/show', [
+            'title' => 'Cita de ' . $appointment['patient_name'],
+            'appointment' => $appointment,
+            'statuses' => self::STATUS_LABELS,
+            'changable' => self::CHANGABLE,
+            'desde' => $this->backTo($request),
+        ]);
+    }
+
+    public function status(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.appointments')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $back = $this->backTo($request);
+        $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
+
+        if ($appointment === null) {
+            return Response::html('Cita no encontrada.', 404);
+        }
+
+        $new = (string) $request->input('new_status', '');
+
+        if (! in_array($new, self::CHANGABLE, true)) {
+            return $this->flashTo($back, 'Estatus no válido.', 'error');
+        }
+
+        $label = self::STATUS_LABELS[$new] ?? $new;
+
+        if ($new === (string) $appointment['status']) {
+            return $this->flashTo($back, 'La cita ya está en ' . $label . '.');
+        }
+
+        $notes = trim((string) $request->input('notes', '')) ?: null;
+
+        if ($notes !== null && mb_strlen($notes) > 200) {
+            return $this->flashTo($back, 'El motivo no puede pasar de 200 caracteres.', 'error');
+        }
+
+        $changed = $this->appointments->changeStatus(
+            (int) $appointment['id'],
+            (string) $appointment['status'],
+            $new,
+            $notes,
+            (int) $this->auth->id(),
+        );
+
+        if (! $changed) {
+            return $this->flashTo($back, 'La cita cambió con otro usuario; recarga la página.', 'error');
+        }
+
+        return $this->flashTo($back, 'Estatus actualizado a ' . $label . '.');
+    }
+
+    /** URL de vuelta a la agenda: solo rutas internas que empiezan con /agenda. */
+    private function backTo(Request $request): string
+    {
+        $desde = (string) $request->input('desde', '');
+
+        return str_starts_with($desde, '/agenda') ? $desde : '/agenda';
     }
 
     public function create(Request $request): Response

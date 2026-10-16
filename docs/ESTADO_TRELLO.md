@@ -68,7 +68,13 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
-- [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
+- [x] Estatus de cita (programada / confirmada / atendida / cancelada / no
+      asistió) — ficha de la cita en `GET /agenda/citas/{id}` con cambio
+      `POST /agenda/citas/{id}/estatus` (5 estatus alcanzables + motivo
+      opcional ≤200, guarda optimista, historial from/to/usuario/motivo en
+      `appointment_status_history`); las tarjetas de día y semana ahora
+      enlazan a la ficha; permiso `manage.appointments`. Humo E2E 26/26.
+      (Mostrar el historial en pantalla es la tarjeta aparte.)
 - [ ] Bloqueo optimista contra choques de edición simultánea
 - [ ] Reprogramar cita
 - [ ] Historial de cambios por cita (1)

@@ -54,12 +54,13 @@ $colorFor = static function (string $status): string {
                     <?php foreach ($dayAppointments as $a):
                         $label = $statuses[(string) $a['status']] ?? (string) $a['status'];
                     ?>
-                        <div class="rounded-md border-l-4 px-2 py-2 shadow-sm <?= $colorFor((string) $a['status']) ?>"
-                             title="<?= $e($a['patient_phone']) ?>">
+                        <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/agenda/semana?fecha=' . $weekStart) ?>"
+                           class="block rounded-md border-l-4 px-2 py-2 shadow-sm transition hover:brightness-95 <?= $colorFor((string) $a['status']) ?>"
+                           title="<?= $e($a['patient_phone']) ?>">
                             <p class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></p>
                             <p class="truncate text-[11px] opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?> · <?= $e($a['provider_name']) ?></p>
                             <p class="truncate text-[10px] opacity-70"><?= $e($label) ?> · <?= $e($a['chair_name']) ?></p>
-                        </div>
+                        </a>
                     <?php endforeach; ?>
                 </div>
             </div>

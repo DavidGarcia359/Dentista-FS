@@ -97,9 +97,10 @@ $colorFor = static function (string $status): string {
                                 $height = max(40, $duration * $pxPerMin);
                                 $label = $statuses[(string) $a['status']] ?? (string) $a['status'];
                             ?>
-                                <div class="absolute left-1 right-1 z-10 flex flex-col justify-between rounded-md border-l-4 shadow-sm <?= $colorFor((string) $a['status']) ?>"
-                                     style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
-                                     title="<?= $e($a['patient_phone']) ?>">
+                                <a class="absolute left-1 right-1 z-10 flex flex-col justify-between rounded-md border-l-4 shadow-sm transition hover:brightness-95 <?= $colorFor((string) $a['status']) ?>"
+                                   href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/agenda?fecha=' . $date) ?>"
+                                   style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
+                                   title="<?= $e($a['patient_phone']) ?>">
                                     <div class="flex items-center justify-between gap-1 px-2 pt-1">
                                         <span class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></span>
                                         <span class="shrink-0 text-[10px] opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?></span>
@@ -108,7 +109,7 @@ $colorFor = static function (string $status): string {
                                         <span class="truncate text-[10px] opacity-80"><?= $e($a['procedures'] ?? 'Consulta') ?> · <?= $e($a['chair_name']) ?></span>
                                         <span class="shrink-0 rounded bg-black/5 px-1 text-[9px] font-semibold uppercase dark:bg-white/10"><?= $e($label) ?></span>
                                     </div>
-                                </div>
+                                </a>
                             <?php endforeach; ?>
                         </div>
                     <?php endforeach; ?>
