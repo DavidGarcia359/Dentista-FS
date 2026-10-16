@@ -85,3 +85,30 @@ $colorFor = static function (string $status): string {
         </p>
     </div>
 </div>
+
+<!-- Historial de cambios -->
+<div class="card mt-4 p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historial de cambios</h3>
+    <?php if ($history === []): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin cambios registrados.</p>
+    <?php else: ?>
+        <ol class="space-y-1 text-sm">
+            <?php foreach ($history as $event): ?>
+                <li class="flex flex-wrap items-baseline gap-x-2">
+                    <span class="font-medium text-navy dark:text-white">
+                        <?= $e(date('d/m H:i', strtotime((string) $event['created_at']))) ?>
+                    </span>
+                    <?php if (! empty($event['user_name'])): ?>
+                        <span class="text-xs text-gray-500 dark:text-night-muted">· <?= $e($event['user_name']) ?></span>
+                    <?php endif; ?>
+                    <span class="text-gray-700 dark:text-gray-300">
+                        → <?= $e($statuses[(string) $event['to_status']] ?? (string) $event['to_status']) ?>
+                    </span>
+                    <?php if (! empty($event['notes'])): ?>
+                        <span class="text-xs text-gray-400 dark:text-night-muted">(<?= $e($event['notes']) ?>)</span>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ol>
+    <?php endif; ?>
+</div>

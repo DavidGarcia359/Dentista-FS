@@ -133,6 +133,7 @@ final class AppointmentController extends Controller
             'appointment' => $appointment,
             'statuses' => self::STATUS_LABELS,
             'changable' => self::CHANGABLE,
+            'history' => $this->appointments->statusHistory((int) $appointment['id']),
             'desde' => $this->backTo($request),
         ]);
     }

@@ -197,6 +197,25 @@ final class AppointmentRepository
     }
 
     /**
+     * Historial de cambios de estatus de una cita, con el usuario que lo hizo.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function statusHistory(int $appointmentId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT h.from_status, h.to_status, h.notes, h.created_at, u.name AS user_name
+             FROM appointment_status_history h
+             LEFT JOIN users u ON u.id = h.user_id
+             WHERE h.appointment_id = ?
+             ORDER BY h.id'
+        );
+        $stmt->execute([$appointmentId]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Citas activas que se solapan con [startsAt, endsAt).
      *
      * @return list<array{provider_id: int, chair_id: int}>

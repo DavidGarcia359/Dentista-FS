@@ -198,8 +198,11 @@ docs/                   Requerimientos, decisiones, estado del Trello
   vista de día por columna (`/agenda/semana`).
 - ✅ Fase 1: estatus de cita — ficha de la cita (`/agenda/citas/{id}`) con
   cambio rápido de estatus (confirmada / en atención / completada /
-  cancelada / no asistió + motivo), guarda optimista y historial con
+  cancelada / no asistió + motivo), guarda optimista e historial con
   usuario; las tarjetas de la agenda enlazan a la ficha.
+- ✅ Fase 1: historial de cambios por cita — visible en la ficha
+  (fecha, usuario, estatus y motivo; "Sin cambios registrados." si está
+  vacío).
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

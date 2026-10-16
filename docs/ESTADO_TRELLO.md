@@ -77,7 +77,10 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       (Mostrar el historial en pantalla es la tarjeta aparte.)
 - [ ] Bloqueo optimista contra choques de edición simultánea
 - [ ] Reprogramar cita
-- [ ] Historial de cambios por cita (1)
+- [x] Historial de cambios por cita (1) — lista en la ficha de la cita
+      (fecha + usuario + `→ estatus` + motivo), `LEFT JOIN users`; vacío →
+      "Sin cambios registrados.". La escritura ya venía de la tarjeta de
+      estatus. Humo E2E: 4 checks nuevos (30/30 en total).
 - [ ] Alta rápida de paciente desde la pantalla de cita
 - [ ] Acción "Agendar siguiente" tras cerrar una cita
 - [ ] Series de citas mensuales (ortodoncia, N visitas editables)
