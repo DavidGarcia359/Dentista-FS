@@ -98,6 +98,36 @@ final class AppointmentRepository
     }
 
     /**
+     * Citas activas de una semana [from, to) con los mismos datos que byDate.
+     *
+     * @return list<array<string, mixed>>
+     */
+    public function byWeek(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes,
+                    CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
+                    p.phone AS patient_phone,
+                    pv.name AS provider_name,
+                    ch.name AS chair_name,
+                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
+             FROM appointments a
+             JOIN patients p ON p.id = a.patient_id
+             JOIN providers pv ON pv.id = a.provider_id
+             JOIN chairs ch ON ch.id = a.chair_id
+             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
+             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
+             WHERE a.starts_at >= ? AND a.starts_at < ?
+               AND a.status NOT IN (\'cancelled\', \'no_show\')
+             GROUP BY a.id
+             ORDER BY a.starts_at'
+        );
+        $stmt->execute([$from . ' 00:00:00', $to . ' 00:00:00']);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Citas activas que se solapan con [startsAt, endsAt).
      *
      * @return list<array{provider_id: int, chair_id: int}>

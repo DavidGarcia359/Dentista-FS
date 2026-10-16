@@ -191,6 +191,7 @@ $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $ma
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
 
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
+$router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
 

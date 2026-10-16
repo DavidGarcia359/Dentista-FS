@@ -41,6 +41,7 @@ $colorFor = static function (string $status): string {
             <button type="submit" class="rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
         </form>
         <a href="/agenda?fecha=<?= $e($next) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
+        <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Semana</a>
         <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
     </div>
 </div>

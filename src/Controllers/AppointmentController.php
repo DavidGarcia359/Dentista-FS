@@ -76,6 +76,43 @@ final class AppointmentController extends Controller
         ]);
     }
 
+    public function week(Request $request): Response
+    {
+        if ($deny = $this->guard('view.appointments')) {
+            return $deny;
+        }
+
+        $fecha = (string) $request->query('fecha', date('Y-m-d'));
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+            $fecha = date('Y-m-d');
+        }
+
+        // Lunes de la semana que contiene $fecha (0=domingo … 6=sábado).
+        $offset = ((int) date('w', strtotime($fecha)) + 6) % 7;
+        $weekStart = date('Y-m-d', strtotime($fecha) - $offset * 86400);
+        $weekEnd = date('Y-m-d', strtotime($weekStart . ' +7 days'));
+
+        $byDate = [];
+
+        foreach ($this->appointments->byWeek($weekStart, $weekEnd) as $row) {
+            $byDate[substr((string) $row['starts_at'], 0, 10)][] = $row;
+        }
+
+        $days = [];
+
+        for ($i = 0; $i < 7; $i++) {
+            $days[] = date('Y-m-d', strtotime($weekStart) + $i * 86400);
+        }
+
+        return $this->render('agenda/week', [
+            'title' => 'Agenda de la semana',
+            'days' => $days,
+            'byDate' => $byDate,
+            'statuses' => self::STATUS_LABELS,
+        ]);
+    }
+
     public function create(Request $request): Response
     {
         if ($deny = $this->guard('manage.appointments')) {

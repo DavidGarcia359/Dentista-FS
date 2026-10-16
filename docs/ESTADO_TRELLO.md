@@ -48,6 +48,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       citas posicionadas por inicio/duración con color por estatus,
       día cerrado con aviso, preselección fecha/hora/dentista en el alta.
       Humo E2E 16/16.
+- [x] Vista de agenda por semana — `GET /agenda/semana`, 7 columnas
+      lunes→domingo con hoy resaltado, tarjetas compactas (paciente, hora,
+      dentista, estatus, sillón), enlace a la vista de día por columna y
+      navegación Anterior/Esta semana/Siguiente; `?fecha=` normaliza al
+      lunes de esa semana. Humo E2E 17/17.
 
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
@@ -64,7 +69,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
 - [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
-- [ ] Vista de agenda por semana
 - [ ] Bloqueo optimista contra choques de edición simultánea
 - [ ] Reprogramar cita
 - [ ] Historial de cambios por cita (1)
