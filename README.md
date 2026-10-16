@@ -183,6 +183,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   con horario semanal JSON, `provider_blocks` con tipos vacation/holiday/
   absence). Página `/configuracion` (solo admin): editar horario por día,
   crear/eliminar bloqueos con validación de fechas.
+- ✅ Fase 1: crear citas — `AppointmentRepository` (cita + procedimientos +
+  historial de estatus en transacción), `AppointmentService` (horario de
+  atención, bloqueos y empalmes), alta en `/agenda/citas/nueva` y lista del
+  día en `/agenda`. Humo E2E 18/18.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

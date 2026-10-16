@@ -21,6 +21,10 @@ final class Nav
             ['label' => 'Inicio', 'href' => '/dashboard'],
         ];
 
+        if ($auth->can('view.appointments')) {
+            $items[] = ['label' => 'Agenda', 'href' => '/agenda'];
+        }
+
         if ($auth->can('view.patients') || $auth->can('view.patients.contact')) {
             $items[] = ['label' => 'Pacientes', 'href' => '/pacientes'];
         }

@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Rutas → controladores → Response. La BD solo se toca si una ruta la necesita.
  */
 
+use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AuthController;
 use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
@@ -26,6 +27,7 @@ use Dental\Core\Response;
 use Dental\Core\Router;
 use Dental\Core\Session;
 use Dental\Core\View;
+use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
@@ -33,6 +35,8 @@ use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
+use Dental\Services\AppointmentService;
+use Dental\Services\ScheduleService;
 
 $root = dirname(__DIR__);
 
@@ -126,6 +130,21 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
     new ProviderBlockRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
 );
+$makeAppointments = static fn (): AppointmentController => new AppointmentController(
+    $makeAuth(),
+    new AppointmentService(
+        new AppointmentRepository(Database::instance()),
+        new ScheduleService(
+            new SettingRepository(Database::instance()),
+            new ProviderBlockRepository(Database::instance()),
+        ),
+    ),
+    new AppointmentRepository(Database::instance()),
+    new PatientRepository(Database::instance()),
+    new ProviderRepository(Database::instance()),
+    new ChairRepository(Database::instance()),
+    new ProcedureRepository(Database::instance()),
+);
 
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
@@ -166,6 +185,10 @@ $router->get('/configuracion', static fn (Request $r): Response => $makeSettings
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
+
+$router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
+$router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
+$router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
 
 $request = Request::fromGlobals();
 

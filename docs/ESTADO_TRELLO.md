@@ -34,6 +34,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       (`provider_blocks`, global o por dentista). Página `/configuracion`
       (solo admin): editar horario por día, crear/eliminar bloqueos con
       validación de fechas. Humo E2E 15/15.
+- [x] Crear cita (paciente, dentista, sillón, procedimiento, horario) —
+      `AppointmentRepository` (cita + pivot + historial inicial en transacción),
+      `AppointmentService` (horario de atención, bloqueos, empalmes),
+      `/agenda/citas/nueva` + lista del día en `/agenda`, enlace "Agenda" en el
+      nav. Humo E2E 18/18.
 
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
@@ -46,7 +51,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Manifest e iconos (Fase 3 — PWA)
 
 ### Fase 1 — Agenda (prioridad máxima)
-- [ ] Crear cita (paciente, dentista, sillón, procedimiento, horario) (2)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
 - [ ] Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
 - [ ] Vista de agenda por día (columnas por dentista)
@@ -112,6 +116,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 | Columna Trello | Tarjetas | Estado real |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 7 | 2 hechas (modelo de datos, horario y bloqueos), 5 pendientes |
+| 🎯 Por Hacer (Semana Actual) | 7 | 3 hechas (modelo de datos, horario y bloqueos, crear cita), 4 pendientes |
 | 🗄 Backlog General | 51 | ~10 hechas todavía ahí (seeders, README interno, referido por…), resto pendiente |
 | ✅ Terminado (en Trello) | 12 | faltan mover ~6 que ya están hechas: seeders, README interno, referido por, CRUD usuarios, modo oscuro, modelo de datos |
