@@ -18,6 +18,8 @@ final class SettingsController extends Controller
 {
     private const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
     private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia'];
+    private const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
+    private const POLICY_MAX = 2000;
 
     public function __construct(
         Auth $auth,
@@ -34,17 +36,55 @@ final class SettingsController extends Controller
             return $deny;
         }
 
+        return $this->renderIndex();
+    }
+
+    /** Reglamento/política de cancelación del consultorio (texto libre). */
+    public function updateRules(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $text = trim((string) $request->input('appointment_policy', ''));
+
+        if (mb_strlen($text) > self::POLICY_MAX) {
+            return $this->renderIndex(
+                ['policy' => 'El reglamento no puede exceder ' . self::POLICY_MAX . ' caracteres.'],
+                ['policy' => $text],
+            );
+        }
+
+        $this->settings->set('appointment_policy', $text);
+
+        return $this->flashTo('/configuracion', 'Reglamento actualizado.');
+    }
+
+    /** Render común de la página de configuración. */
+    private function renderIndex(array $errors = [], array $old = [], array $extra = []): Response
+    {
         $service = new ScheduleService($this->settings, $this->blocks);
 
-        return $this->render('settings/index', [
+        $data = [
             'title' => 'Configuración',
             'days' => self::DAYS,
             'hours' => $service->businessHours(),
             'blocks' => $this->blocks->all(),
             'providers' => $this->providers->all(),
             'types' => self::TYPES,
-            'errors' => [],
-        ]);
+            'errors' => $errors,
+            'policy' => $old['policy'] ?? $this->settings->get('appointment_policy') ?? self::DEFAULT_POLICY,
+        ] + $extra;
+
+        if ($old !== []) {
+            $data['old'] = $old;
+        }
+
+        return $this->render('settings/index', $data);
     }
 
     public function updateHours(Request $request): Response
@@ -78,18 +118,7 @@ final class SettingsController extends Controller
         }
 
         if ($errors !== []) {
-            $service = new ScheduleService($this->settings, $this->blocks);
-
-            return $this->render('settings/index', [
-                'title' => 'Configuración',
-                'days' => self::DAYS,
-                'hours' => $service->businessHours(),
-                'blocks' => $this->blocks->all(),
-                'providers' => $this->providers->all(),
-                'types' => self::TYPES,
-                'errors' => $errors,
-                'old' => $hours,
-            ]);
+            return $this->renderIndex($errors, $hours);
         }
 
         $this->settings->set('business_hours', json_encode($hours, JSON_UNESCAPED_UNICODE));
@@ -130,18 +159,7 @@ final class SettingsController extends Controller
         }
 
         if ($errors !== []) {
-            $service = new ScheduleService($this->settings, $this->blocks);
-
-            return $this->render('settings/index', [
-                'title' => 'Configuración',
-                'days' => self::DAYS,
-                'hours' => $service->businessHours(),
-                'blocks' => $this->blocks->all(),
-                'providers' => $this->providers->all(),
-                'types' => self::TYPES,
-                'errors' => $errors,
-                'old_block' => compact('providerId', 'type', 'reason', 'startDate', 'startTime', 'endDate', 'endTime'),
-            ]);
+            return $this->renderIndex($errors, [], ['old_block' => compact('providerId', 'type', 'reason', 'startDate', 'startTime', 'endDate', 'endTime')]);
         }
 
         $startsAt = $startDate . ' ' . $startTime . ':00';

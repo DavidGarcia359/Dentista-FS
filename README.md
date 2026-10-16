@@ -187,6 +187,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
   historial de estatus en transacción), `AppointmentService` (horario de
   atención, bloqueos y empalmes), alta en `/agenda/citas/nueva` y lista del
   día en `/agenda`. Humo E2E 18/18.
+- ✅ Fase 1: reglamento editable — texto de política de cancelación en
+  `/configuracion` (settings `appointment_policy`, máx. 2000), listo como
+  variable `{reglamento}` para los recordatorios.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

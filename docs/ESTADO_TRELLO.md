@@ -39,6 +39,10 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `AppointmentService` (horario de atención, bloqueos, empalmes),
       `/agenda/citas/nueva` + lista del día en `/agenda`, enlace "Agenda" en el
       nav. Humo E2E 18/18.
+- [x] Reglamento del consultorio como texto editable — settings
+      `appointment_policy` (máx. 2000) con textarea en `/configuracion`;
+      será la variable `{reglamento}` de los recordatorios. Sin migración
+      nueva. Humo E2E 10/10.
 
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
@@ -46,9 +50,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 ## ❌ Pendientes
 
-### "🎯 Por Hacer (Semana Actual)" — 2 que siguen abiertas
-- [ ] Reglamento del consultorio como texto editable (Fase 1 — recordatorios)
+### "🎯 Por Hacer (Semana Actual)" — pendientes
 - [ ] Manifest e iconos (Fase 3 — PWA)
+- [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo) — mover a Fase 2
+- [ ] Integrar Alpine.js y HTMX — recomendar cancelar (Alpine ya está; HTMX va contra el plan)
+- [ ] Validar con el cliente precios, duraciones y horario real (reunión, no código)
 
 ### Fase 1 — Agenda (prioridad máxima)
 - [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
@@ -116,6 +122,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 | Columna Trello | Tarjetas | Estado real |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 7 | 3 hechas (modelo de datos, horario y bloqueos, crear cita), 4 pendientes |
+| 🎯 Por Hacer (Semana Actual) | 7 | 4 hechas (modelo de datos, horario/bloqueos, crear cita, reglamento), 3 pendientes + 1 reunión |
 | 🗄 Backlog General | 51 | ~10 hechas todavía ahí (seeders, README interno, referido por…), resto pendiente |
 | ✅ Terminado (en Trello) | 12 | faltan mover ~6 que ya están hechas: seeders, README interno, referido por, CRUD usuarios, modo oscuro, modelo de datos |

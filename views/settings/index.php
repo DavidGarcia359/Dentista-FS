@@ -110,6 +110,22 @@ $hours = $old ?? $hours;
     </div>
 </div>
 
+<div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Reglamento del consultorio</h2>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Texto que se agrega a los mensajes de recordatorio como <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e('{reglamento}') ?></code>.
+    </p>
+    <form method="post" action="/configuracion/reglamento" class="space-y-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <textarea name="appointment_policy" rows="4" maxlength="2000" placeholder="Ej. Por favor, avísenos con al menos 24 horas de anticipación si necesita reprogramar…"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text"><?= $e($policy ?? '') ?></textarea>
+        <span class="block text-xs text-gray-500 dark:text-night-muted">Máximo 2000 caracteres.</span>
+
+        <button type="submit" class="btn-touch btn-touch-primary">Guardar reglamento</button>
+    </form>
+</div>
+
 <div class="card mt-6 overflow-x-auto">
     <h2 class="mb-4 text-lg font-semibold text-navy dark:text-white">Bloqueos registrados</h2>
     <table class="min-w-full divide-y divide-gray-200 dark:divide-white/10">
