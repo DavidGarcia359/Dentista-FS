@@ -21,6 +21,10 @@ $colorFor = static function (string $status): string {
         </p>
     </div>
     <div class="flex flex-wrap gap-3">
+        <?php if (! empty($waLink)): ?>
+            <a href="<?= $e($waLink) ?>" target="_blank" rel="noopener noreferrer"
+               class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">WhatsApp</a>
+        <?php endif; ?>
         <?php if ((string) $appt['status'] === 'completed'): ?>
             <a href="/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
                class="btn-touch btn-touch-primary">Agendar siguiente</a>

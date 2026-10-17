@@ -121,9 +121,21 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
 - [ ] Agendar en 1-2 toques desde el buscador de disponibilidad
 - [ ] Reglas de recordatorio (antes de las 12:00 / desde las 12:00)
-- [ ] Plantillas de mensajes editables con variables
+- [x] Plantillas de mensajes editables con variables — textarea en
+      `/configuracion` (`POST /configuracion/plantilla`) con validación de
+      variables desconocidas, vacío y límite (1000); servicio puro
+      `MessageTemplate` (validate/render) con 8 tests. Soporte: las
+      plantillas cambian el mensaje del botón wa.me. Humo E2E 13/13.
+      (Bug hallado: `View::partial` usa `extract(EXTR_SKIP)` con `$template`
+      en scope — la variable de vista se renombró a `waTemplate`.)
 - [ ] Pantalla "Recordatorios pendientes de hoy"
-- [ ] Botón wa.me con mensaje precargado + normalización de teléfono
+- [x] Botón wa.me con mensaje precargado + normalización de teléfono —
+      enlace "WhatsApp" en la ficha (solo con teléfono utilizable),
+      `WhatsApp::normalize` (10 dígitos → `52…`, conserva `52…`/`521…`,
+      resto → null) y `WhatsApp::link` con `rawurlencode`; mensaje =
+      plantilla renderizada con paciente/fecha/hora/dentista/reglamento.
+      Migración 011: `patients.phone` VARCHAR(15) → 20 (el formato
+      internacional se trucaba). 7 tests + humo E2E 11/11.
 - [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —

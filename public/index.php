@@ -146,6 +146,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new ProviderRepository(Database::instance()),
         new ChairRepository(Database::instance()),
         new ProcedureRepository(Database::instance()),
+        new SettingRepository(Database::instance()),
     );
 };
 

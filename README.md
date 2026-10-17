@@ -227,6 +227,13 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: agendar siguiente — al completar una cita la ficha muestra
   "Agendar siguiente" con paciente/dentista/sillón/duración precargados
   en el formulario de nueva cita. Humo E2E 15/15.
+- ✅ Fase 1: plantilla de mensaje WhatsApp — texto editable en
+  `/configuracion` con variables `{paciente} {fecha} {hora} {dentista}
+  {reglamento}` (validación de variables, 8 tests PHPUnit). Humo E2E 13/13.
+- ✅ Fase 1: botón wa.me — enlace "WhatsApp" en la ficha con el teléfono
+  normalizado a 52+dígitos y el mensaje precargado desde la plantilla;
+  migración 011 amplía `patients.phone` a 20 caracteres (7 tests PHPUnit).
+  Humo E2E 11/11.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

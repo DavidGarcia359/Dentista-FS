@@ -13,8 +13,11 @@ use Dental\Repositories\ChairRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderRepository;
+use Dental\Repositories\SettingRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\MessageTemplate;
 use Dental\Services\ScheduleService;
+use Dental\Services\WhatsApp;
 
 /**
  * Agenda: vista del día (lista) y alta de citas.
@@ -45,6 +48,7 @@ final class AppointmentController extends Controller
         private ProviderRepository $providers,
         private ChairRepository $chairs,
         private ProcedureRepository $procedures,
+        private SettingRepository $settings,
     ) {
         parent::__construct($auth);
     }
@@ -135,7 +139,31 @@ final class AppointmentController extends Controller
             'changable' => self::CHANGABLE,
             'history' => $this->appointments->statusHistory((int) $appointment['id']),
             'desde' => $this->backTo($request),
+            'waLink' => $this->whatsappLink($appointment),
         ]);
+    }
+
+    /** Enlace wa.me con la plantilla renderizada; null sin teléfono válido. */
+    private function whatsappLink(array $appointment): ?string
+    {
+        $number = WhatsApp::normalize((string) ($appointment['patient_phone'] ?? ''));
+
+        if ($number === null) {
+            return null;
+        }
+
+        $template = $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT;
+        $startsAt = (string) $appointment['starts_at'];
+
+        $message = MessageTemplate::render($template, [
+            'paciente' => $appointment['patient_name'],
+            'fecha' => date('d/m/Y', strtotime($startsAt)),
+            'hora' => date('H:i', strtotime($startsAt)),
+            'dentista' => $appointment['provider_name'],
+            'reglamento' => $this->settings->get('appointment_policy') ?? SettingsController::DEFAULT_POLICY,
+        ]);
+
+        return WhatsApp::link($number, $message);
     }
 
     public function status(Request $request, array $params): Response
