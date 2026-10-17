@@ -238,6 +238,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   día anterior 17:00; ≥ corte → mismo día 08:00, horas configurables en
   `/configuracion`, guardadas en la llave legada `reminder_rule`); 9 tests
   PHPUnit. Humo E2E 11/11.
+- ✅ Fase 1: pantalla "Recordatorios pendientes de hoy" — `/recordatorios`
+  lista los pendientes vencidos de citas futuras activas y los marca como
+  enviados abriendo wa.me; la fila se crea sola al agendar/reprogramar
+  (migración 012 `reminders`). 8 tests PHPUnit (suite 79/79). Humo E2E 22/22.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

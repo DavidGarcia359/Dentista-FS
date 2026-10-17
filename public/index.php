@@ -14,6 +14,7 @@ use Dental\Controllers\DashboardController;
 use Dental\Controllers\PatientController;
 use Dental\Controllers\ProcedureController;
 use Dental\Controllers\ProviderController;
+use Dental\Controllers\ReminderController;
 use Dental\Controllers\SettingsController;
 use Dental\Controllers\UserController;
 use Dental\Core\Auth;
@@ -33,9 +34,11 @@ use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
+use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 
 $root = dirname(__DIR__);
@@ -147,6 +150,19 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new ChairRepository(Database::instance()),
         new ProcedureRepository(Database::instance()),
         new SettingRepository(Database::instance()),
+        new ReminderService(
+            new ReminderRepository(Database::instance()),
+            new SettingRepository(Database::instance()),
+        ),
+    );
+};
+$makeReminders = static function () use ($makeAuth): ReminderController {
+    return new ReminderController(
+        $makeAuth(),
+        new ReminderService(
+            new ReminderRepository(Database::instance()),
+            new SettingRepository(Database::instance()),
+        ),
     );
 };
 
@@ -201,6 +217,10 @@ $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointm
 $router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
 $router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
 $router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
+
+// ---- Recordatorios (Fase 1) ------------------------------------------
+$router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
+$router->post('/recordatorios/{id}/abrir', static fn (Request $r, array $p): Response => $makeReminders()->send($r, $p));
 
 $request = Request::fromGlobals();
 

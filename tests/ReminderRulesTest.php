@@ -87,4 +87,24 @@ final class ReminderRulesTest extends TestCase
         $this->assertFalse(ReminderRules::isDue('2026-10-23 14:00:00', $antes, '11:00', '16:00', '08:00'));
         $this->assertTrue(ReminderRules::isDue('2026-10-23 14:00:00', $despues, '11:00', '16:00', '08:00'));
     }
+
+    public function testFromSettingLeeElJsonLegado(): void
+    {
+        $times = ReminderRules::fromSetting(
+            '{"cutoff_time":"11:00","previous_day_send_at":"16:00","same_day_send_at":"09:00"}',
+        );
+
+        $this->assertSame(['cutoff' => '11:00', 'before' => '16:00', 'after' => '09:00'], $times);
+    }
+
+    public function testFromSettingUsaDefaultsSiFaltaOEsInvalido(): void
+    {
+        foreach ([null, '', 'no-es-json', '{"otra":"llave"}'] as $json) {
+            $times = ReminderRules::fromSetting($json);
+
+            $this->assertSame(ReminderRules::DEFAULT_CUTOFF, $times['cutoff']);
+            $this->assertSame(ReminderRules::DEFAULT_BEFORE, $times['before']);
+            $this->assertSame(ReminderRules::DEFAULT_AFTER, $times['after']);
+        }
+    }
 }

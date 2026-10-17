@@ -135,7 +135,16 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       plantillas cambian el mensaje del botón wa.me. Humo E2E 13/13.
       (Bug hallado: `View::partial` usa `extract(EXTR_SKIP)` con `$template`
       en scope — la variable de vista se renombró a `waTemplate`.)
-- [ ] Pantalla "Recordatorios pendientes de hoy"
+- [x] Pantalla "Recordatorios pendientes de hoy" — `/recordatorios`
+      (nav por permiso `view.reminders`): lista los pendientes VENCIDOS de
+      citas futuras activas (la cita cancelada/pasada no se recuerda) y
+      botón "Abrir WhatsApp y marcar enviado" (302 a wa.me con el mensaje
+      de la plantilla; fila pasa a sent con sent_at + usuario; reenvío
+      rechazado). Fila creada automáticamente al agendar y al reprogramar
+      (`AppointmentController` → `ReminderService::schedule`, teléfono
+      normalizado, regla de `reminder_rule`); los enviados se conservan.
+      Migración 012 `reminders` (espejo del esquema legado). 6 tests +
+      humo E2E 22/22 (permisos de asistente incluidos).
 - [x] Botón wa.me con mensaje precargado + normalización de teléfono —
       enlace "WhatsApp" en la ficha (solo con teléfono utilizable),
       `WhatsApp::normalize` (10 dígitos → `52…`, conserva `52…`/`521…`,
@@ -146,9 +155,9 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
-      empalmes en `AppointmentValidationTest` y recordatorios en
-      `ReminderRulesTest` (suite 71/71); falta buscador cuando esa tarjeta
-      exista
+      empalmes en `AppointmentValidationTest`, recordatorios en
+      `ReminderRulesTest` + `ReminderScheduleTest` (suite 79/79); falta
+      buscador cuando esa tarjeta exista
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes

@@ -51,6 +51,28 @@ final class ReminderRules
             && $now < $start;
     }
 
+    /**
+     * Lee la regla configurada (setting `reminder_rule`, JSON legado con
+     * cutoff_time / previous_day_send_at / same_day_send_at) y devuelve
+     * las tres horas; usa los defaults si la llave no existe o es inválida.
+     *
+     * @return array{cutoff: string, before: string, after: string}
+     */
+    public static function fromSetting(?string $json): array
+    {
+        $data = json_decode((string) $json, true);
+
+        if (! is_array($data)) {
+            $data = [];
+        }
+
+        return [
+            'cutoff' => (string) ($data['cutoff_time'] ?? self::DEFAULT_CUTOFF),
+            'before' => (string) ($data['previous_day_send_at'] ?? self::DEFAULT_BEFORE),
+            'after' => (string) ($data['same_day_send_at'] ?? self::DEFAULT_AFTER),
+        ];
+    }
+
     /** @return array{int, int} horas y minutos para DateTimeImmutable::setTime() */
     private static function hm(string $time): array
     {

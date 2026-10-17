@@ -1,0 +1,91 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Dental\Services;
+
+use Dental\Repositories\ReminderRepository;
+use Dental\Repositories\SettingRepository;
+
+/**
+ * Programación y envío manual de recordatorios (MVP WhatsApp wa.me):
+ * se genera el recordatorio al agendar/reprogramar con la regla
+ * configurable (ReminderRules), y se marca como enviado cuando el
+ * usuario abre el enlace.
+ */
+final class ReminderService
+{
+    public function __construct(
+        private ReminderRepository $reminders,
+        private SettingRepository $settings,
+    ) {
+    }
+
+    /**
+     * (Re)genera el recordatorio pendiente de una cita. Se conservan los
+     * ya enviados; sin teléfono utilizable no se crea fila.
+     *
+     * @return int|null id creado (null si no hay teléfono válido)
+     */
+    public function schedule(int $appointmentId, string $patientPhone, string $startsAt, ?int $userId = null): ?int
+    {
+        $this->reminders->deletePending($appointmentId);
+
+        $phone = WhatsApp::normalize($patientPhone);
+
+        if ($phone === null) {
+            return null;
+        }
+
+        $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
+        $due = ReminderRules::dueAt($startsAt, $times['cutoff'], $times['before'], $times['after']);
+
+        return $this->reminders->insert($appointmentId, $due->format('Y-m-d H:i:s'), $phone, $userId);
+    }
+
+    /** Pendientes vencidos con procedimientos de la cita agregados. */
+    public function due(): array
+    {
+        $rows = $this->reminders->due();
+        $procedures = $this->reminders->proceduresFor(array_map(static fn (array $r): int => (int) $r['appointment_id'], $rows));
+
+        foreach ($rows as &$row) {
+            $row['procedures'] = $procedures[(int) $row['appointment_id']] ?? '';
+        }
+        unset($row);
+
+        return $rows;
+    }
+
+    /** @return array<string, mixed>|null */
+    public function find(int $id): ?array
+    {
+        return $this->reminders->find($id);
+    }
+
+    /** Mensaje final con la plantilla de WhatsApp y el reglamento. */
+    public function message(array $reminder): string
+    {
+        $template = $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT;
+        $startsAt = (string) $reminder['starts_at'];
+
+        return MessageTemplate::render($template, [
+            'paciente' => (string) $reminder['patient_name'],
+            'fecha' => date('d/m/Y', strtotime($startsAt)),
+            'hora' => date('H:i', strtotime($startsAt)),
+            'dentista' => (string) $reminder['provider_name'],
+            'reglamento' => $this->settings->get('appointment_policy') ?? SettingsController::DEFAULT_POLICY,
+        ]);
+    }
+
+    /** Enlace wa.me del recordatorio; null si el teléfono no sirve. */
+    public function waLink(array $reminder): ?string
+    {
+        return WhatsApp::link((string) $reminder['recipient_phone'], $this->message($reminder));
+    }
+
+    public function markSent(int $reminderId, int $userId): bool
+    {
+        return $this->reminders->markSent($reminderId, $userId);
+    }
+}

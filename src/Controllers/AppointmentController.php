@@ -16,6 +16,7 @@ use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\MessageTemplate;
+use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsApp;
 
@@ -49,6 +50,7 @@ final class AppointmentController extends Controller
         private ChairRepository $chairs,
         private ProcedureRepository $procedures,
         private SettingRepository $settings,
+        private ReminderService $reminders,
     ) {
         parent::__construct($auth);
     }
@@ -286,6 +288,19 @@ final class AppointmentController extends Controller
             return $this->flashTo($ficha, 'La cita cambió con otro usuario; recarga la página.', 'error');
         }
 
+        // Regenera el recordatorio pendiente para la nueva fecha/hora
+        // (los ya enviados se conservan en la fila original).
+        $movedAppointment = $this->appointments->find((int) $appointment['id']);
+
+        if ($movedAppointment !== null) {
+            $this->reminders->schedule(
+                (int) $movedAppointment['id'],
+                (string) ($movedAppointment['patient_phone'] ?? ''),
+                (string) $movedAppointment['starts_at'],
+                (int) $this->auth->id(),
+            );
+        }
+
         return $this->flashTo(
             '/agenda?fecha=' . $fecha,
             'Cita reprogramada al ' . date('d/m/Y', strtotime($newStart)) . ' a las ' . $hora . '.',
@@ -389,7 +404,7 @@ final class AppointmentController extends Controller
             $isNewPatient = true;
         }
 
-        $this->appointments->create(
+        $appointmentId = $this->appointments->create(
             $patientId,
             $data['provider_id'],
             $data['chair_id'],
@@ -402,6 +417,15 @@ final class AppointmentController extends Controller
         );
 
         $patient = $this->patients->find($patientId);
+
+        // Recordatorio pendiente con la regla configurable (tarjeta
+        // "Recordatorios pendientes de hoy").
+        $this->reminders->schedule(
+            $appointmentId,
+            (string) ($patient['phone'] ?? ''),
+            $startsAt,
+            (int) $this->auth->id(),
+        );
         $name = $patient !== null
             ? trim($patient['first_name'] . ' ' . $patient['last_name'])
             : '';
