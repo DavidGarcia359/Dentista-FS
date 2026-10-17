@@ -66,7 +66,8 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       favicon.svg, apple-touch-icon; se omitió `favicon.ico` porque venía
       vacío) + links en `partials/head.php`. Instalable en Chrome; sin
       service worker. Humo E2E 14/14.
-- [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo) — mover a Fase 2
+- [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
+      **hecha en Fase 2** (ficha `/pacientes/{id}`, migración 016).
 - [x] Integrar Alpine.js y HTMX — **CANCELADO** (decisión acordada): Alpine
       ya está por CDN y cubre la interacción; HTMX va contra el plan de
       "sin build complejo". Solo se reconsidera si el cliente lo pide.
@@ -201,7 +202,13 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
-- [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo)
+- [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
+      tabla `medical_histories` (migración 016, 1:1 con paciente, upsert);
+      ficha nueva `/pacientes/{id}` con datos de contacto y sección clínica
+      (select sí/no/desconocido para embarazo y tabaquismo). Permisos
+      `view`/`manage medical_history`: el asistente ve la ficha de contacto
+      pero no la sección clínica. 6 tests (`MedicalHistoryTest`) + humo
+      E2E 28/28.
 - [x] Notas de evolución por cita — tabla `clinical_notes` (migración 014 +
       015 alinea el esquema vivo de producción, que venía de la era Laravel);
       textarea + lista en la ficha de la cita con autor y fecha. Permisos

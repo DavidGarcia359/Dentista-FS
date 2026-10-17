@@ -34,6 +34,7 @@ use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
+use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
@@ -117,6 +118,7 @@ $router->get(
 $makePatients = static fn (): PatientController => new PatientController(
     $makeAuth(),
     new PatientRepository(Database::instance()),
+    new MedicalHistoryRepository(Database::instance()),
 );
 $makeProviders = static fn (): ProviderController => new ProviderController(
     $makeAuth(),
@@ -220,8 +222,10 @@ $makeSeries = static function () use ($makeAuth): SeriesController {
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
 $router->post('/pacientes', static fn (Request $r): Response => $makePatients()->store($r));
+$router->get('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->show($r, $p));
 $router->get('/pacientes/{id}/editar', static fn (Request $r, array $p): Response => $makePatients()->edit($r, $p));
 $router->post('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->update($r, $p));
+$router->post('/pacientes/{id}/historia', static fn (Request $r, array $p): Response => $makePatients()->updateHistory($r, $p));
 $router->post('/pacientes/{id}/eliminar', static fn (Request $r, array $p): Response => $makePatients()->destroy($r, $p));
 
 $router->get('/dentistas', static fn (Request $r): Response => $makeProviders()->index($r));

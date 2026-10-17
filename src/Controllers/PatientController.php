@@ -7,6 +7,7 @@ namespace Dental\Controllers;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
 
 final class PatientController extends Controller
@@ -14,6 +15,7 @@ final class PatientController extends Controller
     public function __construct(
         \Dental\Core\Auth $auth,
         private PatientRepository $patients,
+        private MedicalHistoryRepository $medicalHistories,
     ) {
         parent::__construct($auth);
     }
@@ -31,6 +33,92 @@ final class PatientController extends Controller
             'patients' => $this->patients->all($search !== '' ? $search : null),
             'search' => $search,
         ]);
+    }
+
+    /** Ficha del paciente: datos de contacto + historia clínica (si el rol la ve). */
+    public function show(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('view.patients', 'view.patients.contact')) {
+            return $deny;
+        }
+
+        $patient = $this->patients->find((int) ($params['id'] ?? 0));
+
+        if ($patient === null) {
+            return Response::html('Paciente no encontrado.', 404);
+        }
+
+        $canFull = $this->auth->can('view.patients');
+        $canHistory = $this->auth->can('view.medical_history');
+
+        return $this->render('patients/show', [
+            'title' => 'Ficha de ' . $patient['first_name'] . ' ' . $patient['last_name'],
+            'patient' => $patient,
+            'canFull' => $canFull,
+            'canHistory' => $canHistory,
+            'canEditHistory' => $this->auth->can('manage.medical_history'),
+            'history' => $canHistory ? $this->medicalHistories->forPatient((int) $patient['id']) : null,
+        ]);
+    }
+
+    /** Guarda la historia clínica (upsert; permiso manage.medical_history). */
+    public function updateHistory(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.medical_history')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) ($params['id'] ?? 0);
+        $patient = $this->patients->find($id);
+
+        if ($patient === null) {
+            return Response::html('Paciente no encontrado.', 404);
+        }
+
+        $data = $this->historyData($request);
+        $errors = $this->validateHistory($data);
+        $ficha = '/pacientes/' . $id;
+
+        if ($errors !== []) {
+            return $this->flashTo($ficha, implode(' ', $errors), 'error');
+        }
+
+        $this->medicalHistories->save($id, $data);
+
+        return $this->flashTo($ficha, 'Historia clínica guardada.');
+    }
+
+    /** @return array<string, mixed> */
+    private function historyData(Request $request): array
+    {
+        return [
+            'pathological_history' => trim((string) $request->input('pathological_history', '')),
+            'allergies' => trim((string) $request->input('allergies', '')),
+            'medications' => trim((string) $request->input('medications', '')),
+            'pregnancy' => MedicalHistoryRepository::boolish($request->input('pregnancy')),
+            'smoking' => MedicalHistoryRepository::boolish($request->input('smoking')),
+            'dental_observations' => trim((string) $request->input('dental_observations', '')),
+        ];
+    }
+
+    /** @param array<string, mixed> $data @return list<string> */
+    private function validateHistory(array $data): array
+    {
+        $errors = [];
+        $max = MedicalHistoryRepository::MAX_TEXT;
+
+        foreach (['pathological_history', 'allergies', 'medications', 'dental_observations'] as $field) {
+            if (mb_strlen((string) $data[$field]) > $max) {
+                $errors[] = 'Cada campo de texto no puede superar ' . $max . ' caracteres.';
+                break;
+            }
+        }
+
+        return $errors;
     }
 
     public function create(Request $request): Response

@@ -42,7 +42,8 @@
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($p['email'] ?? '—', ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($p['referred_by'] ?? '—', ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-end text-sm">
-                        <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                        <a href="/pacientes/<?= (int) $p['id'] ?>" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Ficha</a>
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="ms-3 font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
                         <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/eliminar" class="inline"
                               onsubmit="return confirm('¿Eliminar este paciente?')">
                             <?= \Dental\Core\Csrf::field() ?>

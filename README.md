@@ -269,6 +269,11 @@ docs/                   Requerimientos, decisiones, estado del Trello
   la cita (tabla `clinical_notes`, autor y fecha). Permisos clínicos
   `view`/`manage medical_history`: el asistente no ve ni escribe notas.
   5 tests PHPUnit (suite 108/108). Humo E2E 21/21.
+- ✅ Fase 2: historia clínica — ficha del paciente `/pacientes/{id}` con
+  enfermedades, alergias, medicamentos, embarazo y tabaquismo (tabla
+  `medical_histories`, upsert 1:1, select sí/no/desconocido). El asistente
+  ve solo datos de contacto; la sección clínica requiere `medical_history`.
+  6 tests PHPUnit (suite 114/114). Humo E2E 28/28.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -280,8 +285,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - [ ] Recordatorios WhatsApp: interfaz `ReminderSender`, plantillas y pantalla de envío.
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
-- [ ] Historia clínica y adjuntos (MIME validado, fuera de `public`).
+- [x] Historia clínica y ficha del paciente (hecha, ver arriba).
 - [x] Notas de evolución por cita (hecha, ver arriba).
+- [ ] Adjuntos (MIME validado, fuera de `public`).
 - [ ] Presupuestos/planes de tratamiento; pagos y anticipos 50%.
 - [ ] Reportes con exportación CSV.
 

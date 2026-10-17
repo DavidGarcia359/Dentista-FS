@@ -1,0 +1,169 @@
+<?php
+$e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
+$p = $patient;
+$h = $history;
+$boolLabel = static function (mixed $v): string {
+    return match (true) {
+        $v === null || $v === '' => 'Desconocido',
+        filter_var($v, FILTER_VALIDATE_BOOLEAN) => 'Sí',
+        default => 'No',
+    };
+};
+$sel = static function (mixed $v, string $want): string {
+    if ($want === '') {
+        return ($v === null || $v === '') ? 'selected' : '';
+    }
+    if ($v === null || $v === '') {
+        return '';
+    }
+
+    return filter_var($v, FILTER_VALIDATE_BOOLEAN) === ($want === '1') ? 'selected' : '';
+};
+$val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
+?>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="section-title">Ficha de <?= $e($p['first_name'] . ' ' . $p['last_name']) ?></h1>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Teléfono: <?= $e($p['phone']) ?></p>
+    </div>
+    <div class="flex flex-wrap gap-3">
+        <?php if (! empty($canFull) && $user !== null): ?>
+            <a href="/pacientes/<?= (int) $p['id'] ?>/editar"
+               class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Editar datos</a>
+        <?php endif; ?>
+        <a href="/pacientes" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver</a>
+    </div>
+</div>
+
+<?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
+
+<!-- Datos de contacto -->
+<div class="card p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Datos del paciente</h3>
+    <dl class="space-y-2 text-sm">
+        <div class="flex justify-between gap-3">
+            <dt class="text-gray-500 dark:text-night-muted">Nombre completo</dt>
+            <dd class="text-right font-medium"><?= $e($p['first_name'] . ' ' . $p['last_name']) ?></dd>
+        </div>
+        <div class="flex justify-between gap-3">
+            <dt class="text-gray-500 dark:text-night-muted">Teléfono</dt>
+            <dd class="text-right font-medium"><?= $e($p['phone']) ?></dd>
+        </div>
+        <?php if (! empty($canFull)): ?>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Correo</dt>
+                <dd class="text-right font-medium"><?= $e($p['email'] ?? '—') ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Fecha de nacimiento</dt>
+                <dd class="text-right font-medium"><?= $e($p['birth_date'] ?? '—') ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Referido por</dt>
+                <dd class="text-right font-medium"><?= $e($p['referred_by'] ?? '—') ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Notas</dt>
+                <dd class="text-right font-medium"><?= $e($p['notes'] ?? '—') ?></dd>
+            </div>
+        <?php endif; ?>
+    </dl>
+</div>
+
+<?php if (! empty($canHistory)): ?>
+<div class="card mt-4 p-4">
+    <h3 class="mb-1 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historia clínica</h3>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Enfermedades, alergias, medicamentos y hábitos. Un solo registro por paciente.
+    </p>
+
+    <?php if ($history === null && empty($canEditHistory)): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin historia clínica registrada.</p>
+    <?php endif; ?>
+
+    <?php if (! empty($canEditHistory)): ?>
+        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/historia" class="space-y-4">
+            <?= \Dental\Core\Csrf::field() ?>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Enfermedades / antecedentes patológicos</span>
+                <textarea name="pathological_history" rows="2" maxlength="2000"
+                          class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"><?= $e($val('pathological_history')) ?></textarea>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Alergias</span>
+                <textarea name="allergies" rows="2" maxlength="2000"
+                          class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"><?= $e($val('allergies')) ?></textarea>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Medicamentos que toma</span>
+                <textarea name="medications" rows="2" maxlength="2000"
+                          class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"><?= $e($val('medications')) ?></textarea>
+            </label>
+
+            <div class="grid gap-4 sm:grid-cols-2">
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700 dark:text-night-text">¿Embarazada?</span>
+                    <select name="pregnancy"
+                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+                        <option value="" <?= $sel($h['pregnancy'] ?? null, '') ?>>Desconocido</option>
+                        <option value="1" <?= $sel($h['pregnancy'] ?? null, '1') ?>>Sí</option>
+                        <option value="0" <?= $sel($h['pregnancy'] ?? null, '0') ?>>No</option>
+                    </select>
+                </label>
+
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700 dark:text-night-text">¿Fuma?</span>
+                    <select name="smoking"
+                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+                        <option value="" <?= $sel($h['smoking'] ?? null, '') ?>>Desconocido</option>
+                        <option value="1" <?= $sel($h['smoking'] ?? null, '1') ?>>Sí</option>
+                        <option value="0" <?= $sel($h['smoking'] ?? null, '0') ?>>No</option>
+                    </select>
+                </label>
+            </div>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Observaciones dentales</span>
+                <textarea name="dental_observations" rows="2" maxlength="2000"
+                          class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"><?= $e($val('dental_observations')) ?></textarea>
+            </label>
+
+            <button type="submit" class="btn-touch btn-touch-primary">Guardar historia clínica</button>
+        </form>
+    <?php else: ?>
+        <?php if ($history === null): ?>
+            <p class="text-sm text-gray-500 dark:text-night-muted">Sin historia clínica registrada.</p>
+        <?php else: ?>
+            <dl class="space-y-2 text-sm">
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Enfermedades</dt>
+                    <dd class="text-right font-medium"><?= $e($history['pathological_history'] ?? '—') ?></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Alergias</dt>
+                    <dd class="text-right font-medium"><?= $e($history['allergies'] ?? '—') ?></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Medicamentos</dt>
+                    <dd class="text-right font-medium"><?= $e($history['medications'] ?? '—') ?></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Embarazada</dt>
+                    <dd class="text-right font-medium"><?= $e($boolLabel($history['pregnancy'] ?? null)) ?></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Fuma</dt>
+                    <dd class="text-right font-medium"><?= $e($boolLabel($history['smoking'] ?? null)) ?></dd>
+                </div>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Observaciones dentales</dt>
+                    <dd class="text-right font-medium"><?= $e($history['dental_observations'] ?? '—') ?></dd>
+                </div>
+            </dl>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
