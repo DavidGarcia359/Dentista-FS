@@ -8,18 +8,21 @@ use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\AppointmentRepository;
 use Dental\Services\ReminderService;
 
 /**
  * Casilla "Recordatorios pendientes de hoy": lista los pendientes
- * vencidos y abre WhatsApp (wa.me) marcando el recordatorio como enviado.
- * La contestación del paciente es la tarjeta "Registrar respuesta".
+ * vencidos, abre WhatsApp (wa.me) marcando el recordatorio como enviado
+ * y registra la contestación del paciente (confirmó / reprogramó /
+ * no asistirá, que cancela la cita).
  */
 final class ReminderController extends Controller
 {
     public function __construct(
         Auth $auth,
         private ReminderService $reminders,
+        private AppointmentRepository $appointments,
     ) {
         parent::__construct($auth);
     }
@@ -69,5 +72,60 @@ final class ReminderController extends Controller
         $this->reminders->markSent((int) $reminder['id'], (int) $this->auth->id());
 
         return Response::redirect($link);
+    }
+
+    /**
+     * Registra la contestación del paciente. "No asistirá" cancela la
+     * cita con la guarda optimista habitual (estatus obsoleto = se queda
+     * como estaba; la respuesta ya quedó registrada).
+     */
+    public function respond(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.reminders')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $reminder = $this->reminders->find((int) ($params['id'] ?? 0));
+
+        if ($reminder === null) {
+            return Response::html('Recordatorio no encontrado.', 404);
+        }
+
+        $response = (string) $request->input('response', '');
+
+        if (! isset(ReminderService::RESPONSES[$response])) {
+            return $this->flashTo('/recordatorios', 'Respuesta no válida.', 'error');
+        }
+
+        $notes = (string) $request->input('notes', '');
+
+        if (mb_strlen($notes) > 500) {
+            return $this->flashTo('/recordatorios', 'Las notas no pueden pasar de 500 caracteres.', 'error');
+        }
+
+        $this->reminders->recordResponse((int) $reminder['id'], $response, $notes, (int) $this->auth->id());
+
+        if ($response === 'cannot_attend') {
+            $this->appointments->changeStatus(
+                (int) $reminder['appointment_id'],
+                (string) $reminder['appointment_status'],
+                'cancelled',
+                'El paciente indicó en el recordatorio que no asistirá.',
+                (int) $this->auth->id(),
+            );
+        }
+
+        $label = ReminderService::RESPONSES[$response];
+
+        return $this->flashTo(
+            '/recordatorios',
+            $response === 'cannot_attend'
+                ? 'Respuesta registrada: ' . $label . ' (la cita se canceló).'
+                : 'Respuesta registrada: ' . $label . '.',
+        );
     }
 }

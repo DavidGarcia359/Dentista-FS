@@ -152,11 +152,19 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       plantilla renderizada con paciente/fecha/hora/dentista/reglamento.
       Migración 011: `patients.phone` VARCHAR(15) → 20 (el formato
       internacional se trucaba). 7 tests + humo E2E 11/11.
-- [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
+- [x] Registrar respuesta del paciente (confirmó / canceló / reprogramó) —
+      botones en cada recordatorio (`POST /recordatorios/{id}/responder`)
+      con validación de valor y notas (≤500, se recortan); "no asistirá"
+      cancela la cita con la guarda optimista (estatus obsoleto → la
+      respuesta queda registrada y la cita no se toca). La respuesta se
+      muestra en la tarjeta con etiqueta en español. Bug hallado y
+      corregido en la tarjeta anterior: `due()` excluía las citas en
+      estatus `rescheduled` (siguen activas y necesitan recordatorio).
+      2 tests + humo E2E 32/32.
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
       empalmes en `AppointmentValidationTest`, recordatorios en
-      `ReminderRulesTest` + `ReminderScheduleTest` (suite 79/79); falta
+      `ReminderRulesTest` + `ReminderScheduleTest` (suite 81/81); falta
       buscador cuando esa tarjeta exista
 - [ ] UAT de agenda con dueño, esposa y asistente
 

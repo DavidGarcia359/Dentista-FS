@@ -15,6 +15,13 @@ use Dental\Repositories\SettingRepository;
  */
 final class ReminderService
 {
+    /** Respuestas válidas del paciente (valor de la BD => etiqueta). */
+    public const RESPONSES = [
+        'confirmed' => 'Confirmó',
+        'rescheduled' => 'Reprogramó',
+        'cannot_attend' => 'No asistirá',
+    ];
+
     public function __construct(
         private ReminderRepository $reminders,
         private SettingRepository $settings,
@@ -87,5 +94,13 @@ final class ReminderService
     public function markSent(int $reminderId, int $userId): bool
     {
         return $this->reminders->markSent($reminderId, $userId);
+    }
+
+    /** Guarda la contestación del paciente (notas opciones, hasta 500). */
+    public function recordResponse(int $reminderId, string $response, ?string $notes, int $userId): bool
+    {
+        $notes = $notes !== null ? trim($notes) : null;
+
+        return $this->reminders->recordResponse($reminderId, $response, $notes !== '' ? $notes : null, $userId);
     }
 }

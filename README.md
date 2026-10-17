@@ -241,7 +241,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: pantalla "Recordatorios pendientes de hoy" — `/recordatorios`
   lista los pendientes vencidos de citas futuras activas y los marca como
   enviados abriendo wa.me; la fila se crea sola al agendar/reprogramar
-  (migración 012 `reminders`). 8 tests PHPUnit (suite 79/79). Humo E2E 22/22.
+  (migración 012 `reminders`). 8 tests PHPUnit (suite 79/79). Humo E2E 32/32.
+- ✅ Fase 1: respuestas del paciente — botones Confirmó / Reprogramó /
+  No asistirá (cancela la cita) en cada recordatorio, con nota opcional;
+  2 tests PHPUnit (suite 81/81). Humo E2E 32/32.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

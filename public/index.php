@@ -163,6 +163,7 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
             new ReminderRepository(Database::instance()),
             new SettingRepository(Database::instance()),
         ),
+        new AppointmentRepository(Database::instance()),
     );
 };
 
@@ -221,6 +222,7 @@ $router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p)
 // ---- Recordatorios (Fase 1) ------------------------------------------
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
 $router->post('/recordatorios/{id}/abrir', static fn (Request $r, array $p): Response => $makeReminders()->send($r, $p));
+$router->post('/recordatorios/{id}/responder', static fn (Request $r, array $p): Response => $makeReminders()->respond($r, $p));
 
 $request = Request::fromGlobals();
 

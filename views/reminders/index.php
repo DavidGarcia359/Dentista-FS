@@ -44,13 +44,44 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
                 </p>
             </div>
 
-            <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/abrir">
-                <?= \Dental\Core\Csrf::field() ?>
-                <button type="submit" class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
-                    Abrir WhatsApp y marcar enviado
-                </button>
-            </form>
+            <div class="flex flex-wrap items-center gap-2">
+                <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/abrir">
+                    <?= \Dental\Core\Csrf::field() ?>
+                    <button type="submit" class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
+                        Abrir WhatsApp y marcar enviado
+                    </button>
+                </form>
+
+                <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/responder">
+                    <?= \Dental\Core\Csrf::field() ?>
+                    <input type="hidden" name="response" value="confirmed">
+                    <button type="submit" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Confirmó</button>
+                </form>
+
+                <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/responder">
+                    <?= \Dental\Core\Csrf::field() ?>
+                    <input type="hidden" name="response" value="rescheduled">
+                    <button type="submit" class="btn-touch border border-blue-300 bg-blue-50 text-blue-800 hover:border-blue-500 dark:border-blue-500/30 dark:bg-blue-500/10 dark:text-blue-300">Reprogramó</button>
+                </form>
+
+                <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/responder">
+                    <?= \Dental\Core\Csrf::field() ?>
+                    <input type="hidden" name="response" value="cannot_attend">
+                    <button type="submit" class="btn-touch border border-red-300 bg-red-50 text-red-700 hover:border-red-500 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">No asistirá (cancela cita)</button>
+                </form>
+            </div>
         </div>
+
+        <?php if (! empty($r['response'])): ?>
+            <div class="mt-3 rounded-lg border border-gray-200 bg-gray-50 px-3 py-2 text-sm dark:border-white/10 dark:bg-night-elevated">
+                <span class="font-medium text-navy dark:text-white">
+                    <?= $e(\Dental\Services\ReminderService::RESPONSES[(string) $r['response']] ?? $r['response']) ?>
+                </span>
+                <?php if (! empty($r['notes'])): ?>
+                    <span class="text-gray-500 dark:text-night-muted">&middot; <?= $e($r['notes']) ?></span>
+                <?php endif; ?>
+            </div>
+        <?php endif; ?>
     </div>
 <?php endforeach; ?>
 

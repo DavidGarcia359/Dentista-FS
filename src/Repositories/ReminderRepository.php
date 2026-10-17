@@ -47,7 +47,7 @@ final class ReminderRepository
     {
         $now = date('Y-m-d H:i:s');
         $stmt = $this->pdo->prepare(
-            'SELECT r.id, r.appointment_id, r.scheduled_at, r.sent_at, r.status, r.recipient_phone,
+            'SELECT r.id, r.appointment_id, r.scheduled_at, r.sent_at, r.status, r.recipient_phone, r.response, r.notes,
                     a.starts_at,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     pv.name AS provider_name
@@ -57,7 +57,7 @@ final class ReminderRepository
              JOIN providers pv ON pv.id = a.provider_id
              WHERE r.status = \'pending\'
                AND r.scheduled_at <= ?
-               AND a.status IN (\'scheduled\', \'confirmed\')
+               AND a.status IN (\'scheduled\', \'confirmed\', \'rescheduled\')
                AND a.starts_at > ?
              ORDER BY r.scheduled_at ASC, a.starts_at ASC'
         );
@@ -121,6 +121,17 @@ final class ReminderRepository
              WHERE id = ? AND status = 'pending'"
         );
         $stmt->execute([$now, $userId, $now, $id]);
+
+        return $stmt->rowCount() > 0;
+    }
+
+    /** Registra la contestación del paciente (confirmó / reprogramó / no asistirá). */
+    public function recordResponse(int $id, string $response, ?string $notes, int $userId): bool
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE reminders SET response = ?, notes = ?, user_id = ?, updated_at = ? WHERE id = ?'
+        );
+        $stmt->execute([$response, $notes, $userId, date('Y-m-d H:i:s'), $id]);
 
         return $stmt->rowCount() > 0;
     }

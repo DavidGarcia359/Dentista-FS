@@ -172,10 +172,59 @@ final class ReminderScheduleTest extends TestCase
         self::$service->schedule($past, '6441234567', '2020-01-06 10:00:00');
         $this->makeDue((int) self::$pdo->query("SELECT id FROM reminders WHERE appointment_id = $past")->fetchColumn());
 
+        // Reprogramada: sigue activa en el futuro => sí se muestra.
+        $rescheduled = $this->makeAppointment('2026-12-31 10:00:00', '6441234567');
+        self::$service->schedule($rescheduled, '6441234567', '2026-12-31 10:00:00');
+        $this->makeDue((int) self::$pdo->query("SELECT id FROM reminders WHERE appointment_id = $rescheduled")->fetchColumn());
+        self::$pdo->exec("UPDATE appointments SET status = 'rescheduled' WHERE id = $rescheduled");
+
         $due = self::$service->due();
 
-        $this->assertCount(1, $due);
-        $this->assertSame($visible, (int) $due[0]['appointment_id']);
+        $this->assertCount(2, $due);
+        $dueIds = array_map(static fn (array $r): int => (int) $r['appointment_id'], $due);
+        $this->assertContains($visible, $dueIds);
+        $this->assertContains($rescheduled, $dueIds);
+    }
+
+    public function testRespuestaNoAsistirCancelaLaCita(): void
+    {
+        $appointment = $this->makeAppointment('2026-12-31 10:00:00', '6441234567');
+        self::$service->schedule($appointment, '6441234567', '2026-12-31 10:00:00');
+        $reminder = $this->reminderFor($appointment);
+
+        self::$service->recordResponse((int) $reminder['id'], 'cannot_attend', null, self::$user);
+
+        $repo = new AppointmentRepository(self::$pdo);
+        $cancelled = $repo->changeStatus(
+            $appointment,
+            'scheduled',
+            'cancelled',
+            'El paciente indicó en el recordatorio que no asistirá.',
+            self::$user,
+        );
+
+        $this->assertTrue($cancelled);
+        $this->assertSame('cancelled', self::$pdo->query("SELECT status FROM appointments WHERE id = $appointment")->fetchColumn());
+        $this->assertSame('cannot_attend', $this->reminderFor($appointment)['response']);
+
+        // Con la cita cancelada, su recordatorio desaparece de la pantalla.
+        $dueIds = array_map(static fn (array $r): int => (int) $r['appointment_id'], self::$service->due());
+        $this->assertNotContains($appointment, $dueIds);
+    }
+
+    public function testRespuestaConfirmadaConservaLaCitaYLasNotas(): void
+    {
+        $appointment = $this->makeAppointment('2027-01-05 10:00:00', '6441234567');
+        self::$service->schedule($appointment, '6441234567', '2027-01-05 10:00:00');
+        $reminder = $this->reminderFor($appointment);
+
+        self::$service->recordResponse((int) $reminder['id'], 'confirmed', "  Llamada a las 9  \n", self::$user);
+
+        $this->assertSame('scheduled', self::$pdo->query("SELECT status FROM appointments WHERE id = $appointment")->fetchColumn());
+        $stored = $this->reminderFor($appointment);
+        $this->assertSame('confirmed', $stored['response']);
+        $this->assertSame('Llamada a las 9', $stored['notes']);
+        $this->assertSame(self::$user, (int) $stored['user_id']);
     }
 
     /** Crea paciente con teléfono y cita (status por defecto scheduled). */
