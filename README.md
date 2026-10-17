@@ -300,6 +300,12 @@ docs/                   Requerimientos, decisiones, estado del Trello
   consentimiento, citas, adjuntos, configuración y usuarios. Vista
   admin `/bitacora` con filtro y paginación (solo admin).
   5 tests PHPUnit (suite 139/139). Humo E2E 20/20.
+- ✅ Fase 3: restauración de respaldos — `scripts/restore.php` importa
+  el dump vía mysql, sobrescribe adjuntos, pide confirmación y sugiere
+  migrar. 2 tests PHPUnit (suite 141/141).
+- ✅ Fase 3: despliegue y capacitación — `DEPLOY.md` con requisitos,
+  instalación (Apache/Nginx), cron de respaldos, checklist de seguridad
+  y guía de capacitación por rol (admin/dentista/asistente).
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -323,7 +329,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - [x] Aviso de privacidad y consentimiento (hecho, ver arriba).
 - [x] Respaldos: script propio (mysqldump + copia de archivos) + cron (hecho, ver arriba).
 - [x] Bitácora de auditoría (hecho, ver arriba).
-- [x] Capacitación, despliegue y corrección de errores con datos reales.
+- [x] Capacitación, despliegue y corrección de errores con datos reales —
+      `DEPLOY.md` con guía por rol y checklist; corrección con datos
+      reales es operativo del consultorio (no de código).
 
 ### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
 - [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,

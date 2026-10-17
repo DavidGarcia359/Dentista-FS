@@ -1,0 +1,191 @@
+# Despliegue y capacitación — Dental FS
+
+Guía para llevar Dental FS de desarrollo a producción y capacitar al
+consultorio. Cada paso es verificable; no avanzar si uno falla.
+
+---
+
+## 1. Requisitos del servidor
+
+| Componente | Mínimo | Recomendado |
+|---|---|---|
+| PHP | 8.2 (con extensiones: pdo_mysql, fileinfo, mbstring, openssl) | 8.2+ |
+| MySQL/MariaDB | 8.0 / 10.4 | La versión de XAMPP |
+| Disco | 1 GB | 10 GB (adjuntos crecen) |
+| RAM | 512 MB | 1 GB |
+| SO | Windows 10/11 o Linux | Mini-PC o VPS |
+
+**Hosting compartido:** solo sirve si permite PHP CLI y MySQL propio
+(No shared sin shell). Si no, usar mini-PC en el consultorio.
+
+---
+
+## 2. Instalación en producción
+
+```bash
+# 1. Clona la rama de producción (o copia el proyecto)
+git clone -b feature/nucleo-php https://github.com/DavidGarcia359/Dentista-FS.git dentista-fs
+cd dentista-fs
+
+# 2. Copia y edita .env
+cp .env.example .env
+#   - DB_DATABASE=dentista_fs_prod
+#   - DB_USERNAME y DB_PASSWORD de MySQL de producción
+#   - APP_DEBUG=false
+#   - APP_URL=https://tu-dominio.com
+
+# 3. Crea la BD y aplica migraciones
+php scripts/migrate.php --seed
+
+# 4. Crea storage/ y permisos (Linux)
+mkdir -p storage/attachments storage/backups
+chmod -R 775 storage
+
+# 5. Sirve con el PHP embebido (desarrollo/uso interno)
+php -S 0.0.0.0:8080 -t public
+
+# 6. O despliega detrás de Apache/Nginx apuntando a public/
+```
+
+### Apache (`.htaccess` ya incluido en `public/`)
+```apache
+DocumentRoot /var/www/dentista-fs/public
+<Directory /var/www/dentista-fs/public>
+    AllowOverride All
+    Require all granted
+</Directory>
+```
+
+### Nginx
+```nginx
+server {
+    listen 80;
+    server_name tu-dominio.com;
+    root /var/www/dentista-fs/public;
+    index index.php;
+
+    location / { try_files $uri $uri/ /index.php?$query_string; }
+    location ~ \.php$ {
+        fastcgi_pass unix:/run/php/php8.2-fpm.sock;
+        include fastcgi_params;
+        fastcgi_param SCRIPT_FILENAME $document_root$fastcgi_script_name;
+    }
+    location ~ ^/(storage|database|src|tests|vendor|scripts|config) {
+        deny all;
+    }
+}
+```
+
+---
+
+## 3. Tareas automáticas (cron / tarea de Windows)
+
+### Respaldo diario (Linux cron)
+```cron
+# Cada día a las 2:00 AM
+0 2 * * *  cd /var/www/dentista-fs && php scripts/backup.php >> storage/backups/backup.log 2>&1
+```
+
+### Respaldo diario (Windows Task Scheduler)
+```powershell
+schtasks /create /tn "DentalFS-Backup" /sc daily /st 02:00 ^
+  /tr "C:\xampp\php\php.exe C:\ruta\dentista-fs\scripts\backup.php"
+```
+
+### Variables `.env` de respaldo
+```
+MYSQLDUMP_PATH=C:/xampp/mysql/bin/mysqldump.exe   # o la ruta en Linux
+BACKUP_DIR=C:/ruta/dentista-fs/storage/backups    # por defecto: storage/backups
+BACKUP_KEEP=30                                     # respaldos a conservar
+```
+
+---
+
+## 4. Restauración desde respaldo
+
+```bash
+# Lista los respaldos disponibles
+ls storage/backups/
+
+# Restaura (pide confirmación; --yes para automatizar)
+php scripts/restore.php storage/backups/2026-10-17_020000
+
+# Después de restaurar, aplica migraciones por si el respaldo es viejo
+php scripts/migrate.php
+```
+
+**Verificación post-restauración:**
+1. Inicia sesión con un usuario existente.
+2. Abre la agenda del día: deben verse las citas.
+3. Abre un paciente: historia clínica y adjuntos presentes.
+4. Revisa `/bitacora`: debe tener eventos anteriores.
+
+---
+
+## 5. Checklist de seguridad producción
+
+- [ ] `APP_DEBUG=false` en `.env`
+- [ ] Contraseña de MySQL fuerte y distinta de la de desarrollo
+- [ ] `public/` es el único directorio expuesto por el web server
+- [ ] HTTPS activo (certificado Let's Encrypt o del hosting)
+- [ ] `storage/`, `database/`, `src/`, `tests/`, `vendor/`, `scripts/`, `config/` fuera del web root o denegados
+- [ ] `php scripts/backup.php` programado y probado al menos una vez
+- [ ] Usuarios semilla cambiados de contraseña (`admin@`, `dentista@`, `asistente@`)
+- [ ] `.env` no versionado en git (ya está en `.gitignore`)
+
+---
+
+## 6. Capacitación — Guía por rol
+
+### Administrador (dueño/a)
+| Tema | Dónde | Tiempo |
+|---|---|---|
+| Crear/editar usuarios y roles | `/usuarios` | 10 min |
+| Configurar horario y bloqueos | `/configuracion` | 15 min |
+| Editar reglamento y aviso de privacidad | `/configuracion` | 10 min |
+| Revisar bitácora de auditoría | `/bitacora` | 5 min |
+| Ejecutar/programar respaldos | `scripts/backup.php` + cron | 15 min |
+
+### Dentista
+| Tema | Dónde | Tiempo |
+|---|---|---|
+| Ver agenda del día y semana | `/agenda`, `/agenda/semana` | 10 min |
+| Crear cita y cambiar estatus | `/agenda/citas/nueva` | 10 min |
+| Buscar huecos disponibles | `/agenda/buscador` | 10 min |
+| Ver ficha, historia clínica y adjuntos | `/pacientes/{id}` | 15 min |
+| Registrar nota de evolución | Ficha de la cita | 5 min |
+| Marcar consentimiento del paciente | Ficha del paciente | 5 min |
+| Enviar recordatorio por WhatsApp | `/recordatorios` | 5 min |
+
+### Asistente
+| Tema | Dónde | Tiempo |
+|---|---|---|
+| Ver agenda y cambiar estatus | `/agenda` | 10 min |
+| Registrar paciente nuevo | `/pacientes/nuevo` | 5 min |
+| Subir fotos/radiografías | Ficha del paciente | 5 min |
+| Enviar recordatorios | `/recordatorios` | 5 min |
+| Marcar consentimiento | Ficha del paciente | 5 min |
+
+**No incluido para asistente:** historia clínica, presupuestos, pagos,
+configuración, usuarios, bitácora (el sistema lo bloquea solo).
+
+---
+
+## 7. Corrección de errores con datos reales (primeras 2 semanas)
+
+Durante los primeros 14 días de uso real:
+
+1. **Diario:** revisar `/bitacora` para detectar errores repetidos.
+2. **Diario:** verificar que el respaldo del día anterior se creó.
+3. **Semana 1:** validar con el dentista que la agenda refleja la realidad.
+4. **Semana 2:** ajustar textos de reglamento/aviso según comentarios.
+5. **Al final:** archivar incidencias y decidir si hay ajustes mayores.
+
+---
+
+## 8. Contacto y soporte
+
+- **Código fuente:** https://github.com/DavidGarcia359/Dentista-FS
+- **Rama estable:** `feature/nucleo-php`
+- **Estado del proyecto:** `docs/ESTADO_TRELLO.md`
+- **Decisiones pendientes de negocio:** `docs/DECISIONES_PENDIENTES.md`

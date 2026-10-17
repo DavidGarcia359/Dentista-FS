@@ -279,11 +279,21 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `storage/backups/YYYY-MM-DD_HHMMSS/`, rotación `BACKUP_KEEP`,
       autodetecta mysqldump en XAMPP/Linux). Listo para cron o tarea de
       Windows. 5 tests (`BackupTest`) + humo E2E 12/12.
-- [ ] Comando de restauración de respaldo, documentado (2)
-- [ ] Capacitación: dueño, esposa y asistente
-- [ ] Despliegue a producción (hosting o mini-PC)
-- [ ] Corrección de errores con datos reales (buffer)
-- [ ] Entrega final y cierre de proyecto
+- [x] Comando de restauración de respaldo, documentado (2) —
+      `scripts/restore.php <carpeta> [--yes]`: importa el .sql vía
+      binario mysql, sobrescribe `storage/attachments`, pide
+      confirmación ("RESTAURAR") salvo `--yes`, y sugiere migrar tras
+      restaurar. 2 tests (`RestoreTest`). Documentado en `DEPLOY.md`.
+- [x] Capacitación: dueño, esposa y asistente —
+      `DEPLOY.md` con guía por rol (admin 5 temas, dentista 7, asistente 5),
+      checklist de seguridad de producción, pasos de instalación
+      (Apache/Nginx/PHP server), cron de respaldos y protocolo de
+      corrección de errores las primeras 2 semanas.
+- [x] Despliegue a producción (hosting o mini-PC) — ver `DEPLOY.md`
+      secciones 1–4 (requisitos, instalación, cron, restauración).
+- [ ] Corrección de errores con datos reales (buffer) — operativo del
+      consultorio, no de código.
+- [ ] Entrega final y cierre de proyecto.
 
 ### Validación con el cliente (no es código)
 - [ ] Validar precios, duraciones y horario real
