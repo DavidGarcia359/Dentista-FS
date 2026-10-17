@@ -24,15 +24,15 @@ final class ReminderRepository
     }
 
     /** @return int id del recordatorio creado */
-    public function insert(int $appointmentId, string $scheduledAt, string $phone, ?int $userId): int
+    public function insert(int $appointmentId, string $scheduledAt, string $phone, ?int $userId, string $channel = 'whatsapp'): int
     {
         $now = date('Y-m-d H:i:s');
         $stmt = $this->pdo->prepare(
             'INSERT INTO reminders
                 (appointment_id, scheduled_at, status, channel, recipient_phone, user_id, created_at, updated_at)
-             VALUES (?, ?, \'pending\', \'whatsapp\', ?, ?, ?, ?)'
+             VALUES (?, ?, \'pending\', ?, ?, ?, ?, ?)'
         );
-        $stmt->execute([$appointmentId, $scheduledAt, $phone, $userId, $now, $now]);
+        $stmt->execute([$appointmentId, $scheduledAt, $channel, $phone, $userId, $now, $now]);
 
         return (int) $this->pdo->lastInsertId();
     }

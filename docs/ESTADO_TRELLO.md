@@ -161,11 +161,17 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       corregido en la tarjeta anterior: `due()` excluía las citas en
       estatus `rescheduled` (siguen activas y necesitan recordatorio).
       2 tests + humo E2E 32/32.
-- [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
+- [x] Interfaz ReminderSender (abstracción para proveedor futuro) —
+      `Contracts\ReminderSender` (channel/link/send) con el MVP manual
+      `WhatsAppManualSender`: canal "whatsapp", link que normaliza el
+      teléfono y arma wa.me, send() siempre false (lo abre la persona).
+      `ReminderService` ya no llama WhatsApp::link directo; el canal se
+      guarda en `reminders.channel` desde el proveedor. Un futuro Cloud
+      API implementa la misma interfaz. 4 tests + humo E2E 32/32.
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
       empalmes en `AppointmentValidationTest`, recordatorios en
-      `ReminderRulesTest` + `ReminderScheduleTest` (suite 81/81); falta
-      buscador cuando esa tarjeta exista
+      `ReminderRulesTest` + `ReminderScheduleTest` + `WhatsAppSenderTest`
+      (suite 85/85); falta buscador cuando esa tarjeta exista
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes

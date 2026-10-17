@@ -245,6 +245,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: respuestas del paciente — botones Confirmó / Reprogramó /
   No asistirá (cancela la cita) en cada recordatorio, con nota opcional;
   2 tests PHPUnit (suite 81/81). Humo E2E 32/32.
+- ✅ Fase 1: interfaz `ReminderSender` — abstracción de proveedor con el
+  MVP manual `WhatsAppManualSender` (enlace wa.me, sin envío automático);
+  futuro Cloud API implementa la misma interfaz. 4 tests PHPUnit
+  (suite 85/85).
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

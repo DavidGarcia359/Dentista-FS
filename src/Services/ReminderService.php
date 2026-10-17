@@ -4,14 +4,15 @@ declare(strict_types=1);
 
 namespace Dental\Services;
 
+use Dental\Contracts\ReminderSender;
 use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
 
 /**
- * Programación y envío manual de recordatorios (MVP WhatsApp wa.me):
- * se genera el recordatorio al agendar/reprogramar con la regla
- * configurable (ReminderRules), y se marca como enviado cuando el
- * usuario abre el enlace.
+ * Programación y envío manual de recordatorios (MVP WhatsApp wa.me, ver
+ * WhatsAppManualSender / Contracts\ReminderSender): se genera el
+ * recordatorio al agendar/reprogramar con la regla configurable
+ * (ReminderRules) y se marca como enviado cuando el usuario abre el enlace.
  */
 final class ReminderService
 {
@@ -25,6 +26,7 @@ final class ReminderService
     public function __construct(
         private ReminderRepository $reminders,
         private SettingRepository $settings,
+        private ReminderSender $sender,
     ) {
     }
 
@@ -47,7 +49,7 @@ final class ReminderService
         $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
         $due = ReminderRules::dueAt($startsAt, $times['cutoff'], $times['before'], $times['after']);
 
-        return $this->reminders->insert($appointmentId, $due->format('Y-m-d H:i:s'), $phone, $userId);
+        return $this->reminders->insert($appointmentId, $due->format('Y-m-d H:i:s'), $phone, $userId, $this->sender->channel());
     }
 
     /** Pendientes vencidos con procedimientos de la cita agregados. */
@@ -85,10 +87,10 @@ final class ReminderService
         ]);
     }
 
-    /** Enlace wa.me del recordatorio; null si el teléfono no sirve. */
+    /** Enlace del proveedor (wa.me en el MVP); null si el teléfono no sirve. */
     public function waLink(array $reminder): ?string
     {
-        return WhatsApp::link((string) $reminder['recipient_phone'], $this->message($reminder));
+        return $this->sender->link((string) $reminder['recipient_phone'], $this->message($reminder));
     }
 
     public function markSent(int $reminderId, int $userId): bool

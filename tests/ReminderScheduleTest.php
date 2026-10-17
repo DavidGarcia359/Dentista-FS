@@ -11,6 +11,7 @@ use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Services\ReminderRules;
 use Dental\Services\ReminderService;
+use Dental\Services\WhatsAppManualSender;
 use PDO;
 use PHPUnit\Framework\TestCase;
 
@@ -69,7 +70,7 @@ final class ReminderScheduleTest extends TestCase
                     VALUES ('Tester Recordatorios', 'reminder@phpunit.test', 'x', 'admin', 1, NOW(), NOW())");
         self::$user = (int) $pdo->lastInsertId();
 
-        self::$service = new ReminderService(new ReminderRepository($pdo), new SettingRepository($pdo));
+        self::$service = new ReminderService(new ReminderRepository($pdo), new SettingRepository($pdo), new WhatsAppManualSender());
     }
 
     public function testCitaDeLaMananaSeRecuerdaLaTardeAnterior(): void

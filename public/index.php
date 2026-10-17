@@ -40,6 +40,7 @@ use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
+use Dental\Services\WhatsAppManualSender;
 
 $root = dirname(__DIR__);
 
@@ -153,6 +154,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new ReminderService(
             new ReminderRepository(Database::instance()),
             new SettingRepository(Database::instance()),
+            new WhatsAppManualSender(),
         ),
     );
 };
@@ -162,6 +164,7 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         new ReminderService(
             new ReminderRepository(Database::instance()),
             new SettingRepository(Database::instance()),
+            new WhatsAppManualSender(),
         ),
         new AppointmentRepository(Database::instance()),
     );
