@@ -1,6 +1,8 @@
 <?php
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
-$hours = $old ?? $hours;
+// $old solo trae valores del horario cuando incluye los días (no cuando
+// vuelve de un error de reglamento o plantilla).
+$hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $hours;
 ?>
 <h1 class="section-title mb-4">Configuración del consultorio</h1>
 
@@ -123,6 +125,27 @@ $hours = $old ?? $hours;
         <span class="block text-xs text-gray-500 dark:text-night-muted">Máximo 2000 caracteres.</span>
 
         <button type="submit" class="btn-touch btn-touch-primary">Guardar reglamento</button>
+    </form>
+</div>
+
+<div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Plantilla de mensaje (WhatsApp)</h2>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Mensaje con el que se contacta al paciente desde la ficha de la cita.
+        Variables disponibles:
+        <?php foreach ($templateVars as $i => $var): ?>
+            <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e('{' . $var . '}') ?></code><?= $i < count($templateVars) - 1 ? ',' : '' ?>
+        <?php endforeach; ?>
+    </p>
+    <form method="post" action="/configuracion/plantilla" class="space-y-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <textarea name="whatsapp_template" rows="5" maxlength="1000"
+                  placeholder="Ej. Hola {paciente}, te recordamos tu cita…"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text"><?= $e($waTemplate ?? '') ?></textarea>
+        <span class="block text-xs text-gray-500 dark:text-night-muted">Máximo 1000 caracteres.</span>
+
+        <button type="submit" class="btn-touch btn-touch-primary">Guardar plantilla</button>
     </form>
 </div>
 

@@ -11,6 +11,7 @@ use Dental\Core\Response;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Services\MessageTemplate;
 use Dental\Services\ScheduleService;
 
 /** Configuración del consultorio: horario de atención y bloqueos de agenda. */
@@ -18,7 +19,7 @@ final class SettingsController extends Controller
 {
     private const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
     private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia'];
-    private const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
+    public const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
     private const POLICY_MAX = 2000;
 
     public function __construct(
@@ -64,6 +65,28 @@ final class SettingsController extends Controller
         return $this->flashTo('/configuracion', 'Reglamento actualizado.');
     }
 
+    /** Plantilla del mensaje de WhatsApp (variables {paciente}, {fecha}…). */
+    public function updateTemplate(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $text = trim((string) $request->input('whatsapp_template', ''));
+
+        if ($error = MessageTemplate::validate($text)) {
+            return $this->renderIndex(['waTemplate' => $error], ['waTemplate' => $text]);
+        }
+
+        $this->settings->set('whatsapp_template', $text);
+
+        return $this->flashTo('/configuracion', 'Plantilla de mensaje actualizada.');
+    }
+
     /** Render común de la página de configuración. */
     private function renderIndex(array $errors = [], array $old = [], array $extra = []): Response
     {
@@ -78,6 +101,8 @@ final class SettingsController extends Controller
             'types' => self::TYPES,
             'errors' => $errors,
             'policy' => $old['policy'] ?? $this->settings->get('appointment_policy') ?? self::DEFAULT_POLICY,
+            'waTemplate' => $old['waTemplate'] ?? $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT,
+            'templateVars' => MessageTemplate::VARIABLES,
         ] + $extra;
 
         if ($old !== []) {

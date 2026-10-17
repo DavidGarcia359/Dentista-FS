@@ -187,6 +187,7 @@ $router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Respons
 $router->get('/configuracion', static fn (Request $r): Response => $makeSettings()->index($r));
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/reglamento', static fn (Request $r): Response => $makeSettings()->updateRules($r));
+$router->post('/configuracion/plantilla', static fn (Request $r): Response => $makeSettings()->updateTemplate($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
 
