@@ -33,6 +33,7 @@ final class AppointmentRepository
         array $procedureIds,
         int $userId,
         ?int $seriesId = null,
+        ?int $treatmentPlanId = null,
     ): int {
         $now = date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();
@@ -40,10 +41,10 @@ final class AppointmentRepository
         try {
             $stmt = $this->pdo->prepare(
                 'INSERT INTO appointments
-                    (patient_id, provider_id, chair_id, starts_at, ends_at, duration_minutes, status, notes, series_id, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?)'
+                    (patient_id, provider_id, chair_id, starts_at, ends_at, duration_minutes, status, notes, series_id, treatment_plan_id, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?, ?)'
             );
-            $stmt->execute([$patientId, $providerId, $chairId, $startsAt, $endsAt, $duration, $notes, $seriesId, $now, $now]);
+            $stmt->execute([$patientId, $providerId, $chairId, $startsAt, $endsAt, $duration, $notes, $seriesId, $treatmentPlanId, $now, $now]);
             $appointmentId = (int) $this->pdo->lastInsertId();
 
             if ($procedureIds !== []) {
@@ -76,7 +77,7 @@ final class AppointmentRepository
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes,
+            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -106,7 +107,7 @@ final class AppointmentRepository
     public function byWeek(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes,
+            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -137,7 +138,7 @@ final class AppointmentRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at,
-                    a.duration_minutes, a.status, a.notes, a.series_id,
+                    a.duration_minutes, a.status, a.notes, a.series_id, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -156,6 +157,24 @@ final class AppointmentRepository
         $row = $stmt->fetch();
 
         return $row === false ? null : $row;
+    }
+
+    /** Citas (activas o no) vinculadas a un presupuesto, por fecha. */
+    public function forPlan(int $planId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.id, a.starts_at, a.ends_at, a.status, a.duration_minutes,
+                    CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
+                    pv.name AS provider_name
+             FROM appointments a
+             JOIN patients p ON p.id = a.patient_id
+             JOIN providers pv ON pv.id = a.provider_id
+             WHERE a.treatment_plan_id = ? AND a.deleted_at IS NULL
+             ORDER BY a.starts_at'
+        );
+        $stmt->execute([$planId]);
+
+        return $stmt->fetchAll();
     }
 
     /** Borra la cita (el pivot e historial caen en cascada). */

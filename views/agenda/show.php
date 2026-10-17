@@ -66,6 +66,16 @@ $colorFor = static function (string $status): string {
                 <dt class="text-gray-500 dark:text-night-muted">Procedimientos</dt>
                 <dd class="text-right font-medium"><?= $e($appt['procedures'] ?? '—') ?></dd>
             </div>
+            <?php if (! empty($appt['treatment_plan_id'])): ?>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Presupuesto</dt>
+                    <dd class="text-right font-medium">
+                        <a href="/pacientes/<?= (int) $appt['patient_id'] ?>/presupuestos" class="text-navy underline hover:text-gold dark:text-gold-light">
+                            #<?= (int) $appt['treatment_plan_id'] ?>
+                        </a>
+                    </dd>
+                </div>
+            <?php endif; ?>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Notas</dt>
                 <dd class="text-right font-medium"><?= $e($appt['notes'] ?? '—') ?></dd>

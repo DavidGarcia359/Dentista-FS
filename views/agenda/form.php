@@ -129,6 +129,24 @@ $oldProcedures = $selectedProcedures;
         </div>
     </fieldset>
 
+    <?php if (! empty($plans)): ?>
+        <label class="block">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Presupuesto (opcional)</span>
+            <select name="treatment_plan_id"
+                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <option value="">— Sin presupuesto —</option>
+                <?php foreach ($plans as $pl): ?>
+                    <option value="<?= (int) $pl['id'] ?>" data-patient="<?= (int) $pl['patient_id'] ?>"
+                            <?= (int) $val('treatment_plan_id') === (int) $pl['id'] ? 'selected' : '' ?>>
+                        #<?= (int) $pl['id'] ?> — <?= $e($pl['patient_name'] ?? 'Sin paciente') ?>
+                        (<?= $e($pl['description'] ?? 'Sin descripción') ?>, $<?= number_format((float) $pl['total'], 2) ?>)
+                    </option>
+                <?php endforeach; ?>
+            </select>
+            <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Vincula esta cita a un presupuesto (tratamiento multi-visita).</span>
+        </label>
+    <?php endif; ?>
+
     <label class="block">
         <span class="text-sm font-medium text-gray-700 dark:text-night-text">Notas</span>
         <textarea name="notes" rows="2" maxlength="1000"

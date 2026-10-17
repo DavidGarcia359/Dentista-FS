@@ -209,6 +209,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
             new WhatsAppManualSender(),
         ),
         new ClinicalNoteRepository(Database::instance()),
+        new TreatmentPlanRepository(Database::instance()),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {

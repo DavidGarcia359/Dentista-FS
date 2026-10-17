@@ -118,6 +118,22 @@ final class TreatmentPlanRepository
         return $stmt->fetchAll();
     }
 
+    /** Todos los presupuestos activos (no borrados), con paciente y dentista. */
+    public function allActive(): array
+    {
+        $stmt = $this->pdo->query(
+            'SELECT tp.*, CONCAT(pt.first_name, " ", pt.last_name) AS patient_name,
+                    pv.name AS provider_name
+             FROM treatment_plans tp
+             LEFT JOIN patients pt ON pt.id = tp.patient_id
+             LEFT JOIN providers pv ON pv.id = tp.provider_id
+             WHERE tp.deleted_at IS NULL
+             ORDER BY tp.id DESC'
+        );
+
+        return $stmt->fetchAll();
+    }
+
     /** Borra las partidas de un presupuesto (para reemplazar al editar). */
     public function clearItems(int $planId): void
     {

@@ -16,6 +16,7 @@ use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\MessageTemplate;
 use Dental\Services\ReminderService;
@@ -54,6 +55,7 @@ final class AppointmentController extends Controller
         private SettingRepository $settings,
         private ReminderService $reminders,
         private ClinicalNoteRepository $clinicalNotes,
+        private TreatmentPlanRepository $plans,
     ) {
         parent::__construct($auth);
     }
@@ -432,6 +434,7 @@ final class AppointmentController extends Controller
             'chairs' => $this->activeChairs(),
             'procedures' => $procedures,
             'selectedProcedures' => $selectedProcedures,
+            'plans' => $this->activePlans(),
             'presets' => [
                 'fecha' => $fecha,
                 'hora' => $hora,
@@ -439,6 +442,7 @@ final class AppointmentController extends Controller
                 'provider_id' => (int) $request->query('dentista', 0),
                 'chair_id' => (int) $request->query('sillon', 0),
                 'duration' => $duracion >= 15 && $duracion <= 600 ? (string) $duracion : '',
+                'treatment_plan_id' => (int) $request->query('presupuesto', 0),
             ],
             'errors' => [],
         ]);
@@ -501,6 +505,8 @@ final class AppointmentController extends Controller
             $data['notes'],
             $data['procedures'],
             (int) $this->auth->id(),
+            null,
+            $data['treatment_plan_id'] > 0 ? $data['treatment_plan_id'] : null,
         );
 
         Audit::log('appointment_create', 'appointment', $appointmentId, [
@@ -558,9 +564,19 @@ final class AppointmentController extends Controller
             'chairs' => $this->activeChairs(),
             'procedures' => $this->activeProcedures(),
             'selectedProcedures' => $data['procedures'],
+            'plans' => $this->activePlans(),
             'presets' => $data,
             'errors' => $errors,
         ]);
+    }
+
+    /** Presupuestos activos (borrador/aceptado) con nombre de paciente. */
+    private function activePlans(): array
+    {
+        return array_values(array_filter(
+            $this->plans->allActive(),
+            static fn (array $p): bool => in_array($p['status'], ['draft', 'accepted'], true),
+        ));
     }
 
     /** @return array<string, mixed> */
@@ -581,6 +597,7 @@ final class AppointmentController extends Controller
             'duration' => max(0, (int) $request->input('duration', 0)),
             'notes' => trim((string) $request->input('notes', '')) ?: null,
             'procedures' => $procedures,
+            'treatment_plan_id' => (int) $request->input('treatment_plan_id', 0),
         ];
     }
 
