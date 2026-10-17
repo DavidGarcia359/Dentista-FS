@@ -1,8 +1,10 @@
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Pacientes</h1>
-    <a href="/pacientes/nuevo" class="btn-touch btn-touch-primary">
-        + Nuevo paciente
-    </a>
+    <?php if (! empty($canManage)): ?>
+        <a href="/pacientes/nuevo" class="btn-touch btn-touch-primary">
+            + Nuevo paciente
+        </a>
+    <?php endif; ?>
 </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
@@ -43,12 +45,14 @@
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($p['referred_by'] ?? '—', ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-end text-sm">
                         <a href="/pacientes/<?= (int) $p['id'] ?>" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Ficha</a>
-                        <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="ms-3 font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
-                        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/eliminar" class="inline"
-                              onsubmit="return confirm('¿Eliminar este paciente?')">
-                            <?= \Dental\Core\Csrf::field() ?>
-                            <button type="submit" class="ms-3 font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
-                        </form>
+                        <?php if (! empty($canManage)): ?>
+                            <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="ms-3 font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                            <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/eliminar" class="inline"
+                                  onsubmit="return confirm('¿Eliminar este paciente?')">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit" class="ms-3 font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                            </form>
+                        <?php endif; ?>
                     </td>
                 </tr>
             <?php endforeach; ?>

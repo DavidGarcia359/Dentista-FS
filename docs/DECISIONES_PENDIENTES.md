@@ -36,7 +36,7 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
 
 ## Decisiones tomadas (Fase 1 y 2 — agenda, expediente, presupuestos, pagos y reportes)
 
-- **Recordatorios WhatsApp: MVP manual sin API de pago**. Se implementó la interfaz `App\Contracts\ReminderSender`
+- **Recordatorios WhatsApp: MVP manual sin API de pago**. Se implementó la interfaz `Dental\Contracts\ReminderSender`
   con `WhatsAppManualSender` que genera enlaces `https://wa.me/5264XXXXXXXX?text=...`. La columna "pendientes de hoy"
   se libra a toque y se registra la respuesta (confirmó / reprogramar / cancelar). Migrar a WhatsApp Cloud API queda como backlog.
 - **Regla de recordatorio confirmada**: cita antes de las 12:00 → recordatorio el día anterior a las 17:00;
@@ -45,15 +45,16 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
   `null` = cerrado). Pendiente the horario real del cliente.
 - **Ocupación de sillones**: máximo 2 citas simultáneas (constante `AppointmentService::CHAIR_COUNT`). El mensaje
   "el sillón seleccionado estará ocupado" tiene prioridad sobre "ambos sillones ocupados" (2 sillones ⇒ ambos quedan ocupados).
-- **Adjuntos**: se guardan en el disco `local` (`storage/app/private`), FUERA de `public/`. Se sirven con autorización
-  (`AttachmentController::stream`) y control de MIME (images, pdf) y tamaño máximo (10 MB). Miniaturas no implementadas (revisar si se necesitan).
+- **Adjuntos**: se guardan en `storage/attachments/{id}/` FUERA de `public/`, con nombre aleatorio (128 hex).
+  Se sirven con autorización (`AttachmentController::download`) y control de MIME real (finfo: images, pdf)
+  y tamaño máximo (10 MB). Miniaturas no implementadas (revisar si se necesitan).
 - **Blast/empalmes**: la validación vive en `AppointmentService::validate` y se aplica al crear y al editar una cita (backend),
   con sugerencias de alternativas (`AvailabilityService::nextSlots`, huecos de 30 min).
-- **Teléfonos normalizados a 52 + 10 dígitos** (`App\Support\Phones`); sin extensión ni "Número 52-1" duplicado (se elimina el 1 extra).
+- **Teléfonos normalizados a 52 + 10 dígitos** (`Dental\Services\WhatsApp::normalize`); sin extensión ni "Número 52-1" duplicado (se elimina el 1 extra).
 - **`chairs` no tiene `number`**: solo `name`, `is_active`, `sort`. El orden en agenda es por `sort`.
 - **Reglas de validación**: en Laravel el pipe `|` parte las reglas (aun dentro de regex); se usa `date_format:H:i` para horas.
-- **Demo data**: `DemoDataSeeder` (idempotente) crea 5 pacientes con historia clínica, 10 citas (pasadas y futuras),
-  recordatorios, 1 plan con partidas y 1 anticipo. No se ejecuta en `DatabaseSeeder` (sigue opcional por CLI).
+- **Demo data**: `migrate.php --seed` (idempotente) crea usuarios, sillones, dentistas y catálogo de
+  procedimientos solo si las tablas están vacías. Es seguro re-ejecutarlo.
 - **Fase 3 (usuarios) implementada**: CRUD solo admin (`UserController`), listado con búsqueda, formulario crear/editar
   (contraseña opcional al editar), y activar/desactivar desde el listado. No se eliminan usuarios (se desactivan) para
   conservar auditoría. Un usuario desactivado no puede iniciar sesión (`LoginRequest` verifica `is_active`). No se permite
@@ -102,10 +103,11 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
 
 - `php` NO está en el PATH: usar `C:\xampp\php\php.exe` (Composer: `C:\Tools\composer\composer.phar`).
 - Para dejar MariaDB levantada: `Start-Process C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini`.
-- Backups (requerido en seguridad): crear comando artisan `php artisan backup:run` (dump de BD + archivos con rotación)
-  y documentar restauración. No implementado aún.
-- Fase 1 y 2 implementadas: validación de empalmes en `AppointmentService`, disponibilidad en `AvailabilityService`,
-  recordatorios con `ReminderService` + `WhatsAppManualSender`, migraciones de `provider_blocks` y de Fase 2 (`medical_histories`,
-  `clinical_notes`, `attachments`, `treatment_plans`, `treatment_plan_items`, `payments`). Tests: `php artisan test` (verde).
+- Backups: `scripts/backup.php` (dump mysqldump + `storage/attachments` con rotación `BACKUP_KEEP`);
+  restauración con `scripts/restore.php <carpeta> [--yes]`. Documentado en `DEPLOY.md`.
+- Fase 1 y 2 implementadas: validación de empalmes en `AppointmentService`, disponibilidad en
+  `AvailabilityService`, recordatorios con `ReminderService` + `WhatsAppManualSender`, migraciones de
+  `provider_blocks` y de Fase 2 (`medical_histories`, `clinical_notes`, `attachments`, `treatment_plans`,
+  `treatment_plan_items`, `payments`). Tests: `vendor\bin\phpunit` (verde).
 - Fase 3 (usuarios) implementada: `UserController` + migración `is_active`, protección de auto-desactivación,
   login bloqueado para inactivos y sync con `Provider.is_active`.

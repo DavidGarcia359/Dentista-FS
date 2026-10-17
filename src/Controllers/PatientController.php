@@ -42,6 +42,7 @@ final class PatientController extends Controller
             'title' => 'Pacientes',
             'patients' => $this->patients->all($search !== '' ? $search : null),
             'search' => $search,
+            'canManage' => $this->auth->can('manage.patients'),
         ]);
     }
 
@@ -86,6 +87,7 @@ final class PatientController extends Controller
             'title' => 'Ficha de ' . $patient['first_name'] . ' ' . $patient['last_name'],
             'patient' => $patient,
             'canFull' => $canFull,
+            'canManagePatients' => $this->auth->can('manage.patients'),
             'canHistory' => $canHistory,
             'canEditHistory' => $this->auth->can('manage.medical_history'),
             'history' => $history,

@@ -61,14 +61,6 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 > no hay comando aparte: `scripts/migrate.php` aplica todo lo pendiente y
 > registra cada archivo en la tabla `schema_migrations`.
 
-## Cómo ejecutarlo:
-```bash
-1- Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'
-2- cd "C:ruta del repositorio\dentistaFS"
-3- C:\xampp\php\php.exe -S localhost:8000 -t public
-4- En el navegador: http://localhost:8000/
-```
-
 ## En otra PC (equipo de compañeros)
 
 Los usuarios **no están en el repo**: se crean en el MySQL de cada equipo.
@@ -81,7 +73,7 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 ```
 
 - `migrate.php` **crea la base `dentista_fs` automáticamente** si no existe
-  y aplica las 10 migraciones; `--seed` crea los usuarios solo si `users`
+  y aplica las 22 migraciones; `--seed` crea los usuarios solo si `users`
   está vacía.
 - Después del seed, entrar con: `admin@demo.test` / `password`
   (o `dentista@demo.test` / `asistente@demo.test`, misma clave).
@@ -102,32 +94,44 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 C:\xampp\php\php.exe vendor\bin\phpunit
 ```
 
-PHPUnit 11: tests unitarios puros (router, gate, csrf, migrator, auth) más
-`AppointmentValidationTest` con las reglas críticas (horario de atención,
-bloqueos y empalmes de dentista/sillón). Ese test crea su propia BD
-`dentista_fs_phpunit` con las migraciones y la borra al terminar: requiere
-XAMPP MySQL corriendo; si no responde, la clase se omite (skip) y el resto
-de la suite pasa igual. TDD obligatorio para las reglas críticas
-(empalmes, disponibilidad, regla de recordatorios); los CRUDs simples no
-requieren ese rigor.
+PHPUnit 11: 23 archivos de test, 151 métodos, 704 aserciones. Incluye tests
+unitarios puros (router, gate, csrf, migrator, auth), reglas críticas
+(empalmes, disponibilidad, series, recordatorios, presupuestos/pagos,
+reportes) y BD de prueba `dentista_fs_phpunit` creada con las migraciones
+y borrada al terminar: requiere XAMPP MySQL corriendo; si no responde, las
+clases que la usan se omiten (skip) y el resto de la suite pasa igual.
 
 ## Estructura
 
 ```
 public/index.php        Punto de entrada único (rutas → controladores → Response)
 src/Core/               Env, Database (PDO), Router, Request/Response, Session,
-                        Csrf, Auth, Gate, View, Migrator, Controller, Nav
-src/Controllers/        Auth, Dashboard, Patient, Provider, Chair, Procedure, User
-src/Repositories/       User, Patient, Provider, Chair, Procedure (PDO, sin ORM)
+                        Csrf, Auth, Gate, View, Migrator, Controller, Nav, Audit
+src/Controllers/        Auth, Dashboard, Patient, Appointment, Provider, Chair,
+                        Procedure, User, Settings, Availability, Reminder,
+                        Series, TreatmentPlan, Payment, Report, Attachment,
+                        AuditLog
+src/Repositories/       User, Patient, MedicalHistory, Provider, Chair,
+                        Procedure, Appointment, AppointmentStatusHistory,
+                        ProviderBlock, Setting, Reminder, AppointmentSeries,
+                        ClinicalNote, Attachment, LoginAttempt, AuditLog,
+                        Payment, TreatmentPlan (PDO, sin ORM)
+src/Services/           AppointmentService, AppointmentSeriesService,
+                        AvailabilityService, ReminderRules, ReminderService,
+                        AttachmentService, WhatsApp
+src/Contracts/          ReminderSender (interfaz)
 config/permissions.php  ÚNICA fuente de la matriz de roles/permisos
 views/                  Plantillas PHP nativas: layouts, partials, components,
                         y carpetas por módulo (patients, providers, chairs,
-                        procedures, users, auth, errors)
-database/migrations/    .sql numerados (001-010) aplicados por scripts/migrate.php
+                        procedures, users, auth, errors, agenda, reminders,
+                        series, plans, payments, reports, attachments,
+                        settings, bitacora)
+database/migrations/    .sql numerados (001-022) aplicados por scripts/migrate.php
 scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
-tests/                  PHPUnit (router, gate, csrf, migrator, auth,
-                        validación de empalmes con BD de prueba)
-docs/                   Requerimientos, decisiones, estado del Trello
+scripts/backup.php      Respaldos: mysqldump + storage/attachments + rotación
+scripts/restore.php     Restauración de respaldo con confirmación
+tests/                  PHPUnit (23 archivos, 151 tests, 704 aserciones)
+docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
 ```
 
 > **Nota sobre la estructura.** El árbol es intencional y sigue el Plan de
@@ -151,7 +155,7 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - `jb` — versión histórica en Laravel 12 (referencia de reglas de negocio y
   tests; conservada hasta que la reconstrucción la alcance).
 
-## Funcionalidad actual (Fase 0 ✅)
+## Funcionalidad actual (Fase 2 ✅)
 
 - Login/logout con CSRF, sesión y rate de roles (`admin`, `dentist`, `assistant`).
 - Modo oscuro con persistencia (`dentalfs-theme`) y confort visual.
@@ -160,14 +164,23 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - Sillones y catálogo de procedimientos (duración, precio, anticipo 50%).
 - Usuarios: CRUD solo admin, con protecciones (no autodesactivación ni auto-cambio de rol).
 - Navegación por permisos y páginas 403/404 propias.
+- Agenda: citas con validación de empalmes, vistas día/semana, buscador de disponibilidad.
+- Recordatorios WhatsApp: plantillas editables, pantalla de pendientes, respuestas.
+- Series de citas mensuales (ortodoncia).
+- Historia clínica, notas de evolución, adjuntos con MIME real.
+- Presupuestos con partidas, estatus y anticipos 50%.
+- Pagos (efectivo/transferencia/tarjeta) con recibo imprimible.
+- Reportes: ingresos, pacientes por fuente, tratamientos, asistencia. Exportación CSV.
+- Auditoría, consentimiento, PWA, respaldos y restauración.
 
 ## Fases (Plan de Acción)
 
 - **Fase 0** ✅ — núcleo propio (router, PDO, migraciones, auth, roles) + CRUDs base.
-- **Fase 1** — agenda: motor de citas, validación de empalmes, vistas día/semana,
+- **Fase 1** ✅ — agenda: motor de citas, validación de empalmes, vistas día/semana,
   buscador de disponibilidad, reprogramación, recordatorios WhatsApp.
-- **Fase 2** — expediente, presupuestos, pagos y reportes.
-- **Fase 3** — cierre: PWA, auditoría/consentimiento, capacitación, despliegue.
+- **Fase 2** ✅ — expediente, presupuestos, pagos y reportes.
+- **Fase 3** — cierre: PWA, auditoría/consentimiento, capacitación, despliegue
+  (todo hecho, pendiente merge a main y entrega final).
 
 ## Pendientes
 
@@ -307,21 +320,18 @@ docs/                   Requerimientos, decisiones, estado del Trello
   instalación (Apache/Nginx), cron de respaldos, checklist de seguridad
   y guía de capacitación por rol (admin/dentista/asistente).
 
-### Inmediato — Fase 0, semana 2
+### Inmediato
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
-
-### Fase 1 — Agenda (prioridad máxima)
-- [ ] Motor de citas + validación de empalmes en backend (TDD).
-- [ ] Vistas de día/semana por dentista (CSS Grid + Alpine).
-- [ ] Buscador de disponibilidad; reprogramación y seguimientos ("agendar siguiente").
-- [ ] Recordatorios WhatsApp: interfaz `ReminderSender`, plantillas y pantalla de envío.
+- [ ] UAT de agenda con dueño, esposa y asistente.
+- [ ] Corrección de errores con datos reales (operativo del consultorio).
+- [ ] Merge de `feature/nucleo-php` a `main` y entrega final.
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
 - [x] Historia clínica y ficha del paciente (hecha, ver arriba).
 - [x] Notas de evolución por cita (hecha, ver arriba).
 - [x] Adjuntos con MIME real fuera de `public` (hechos, ver arriba).
-- [ ] Presupuestos/planes de tratamiento; pagos y anticipos 50%.
-- [ ] Reportes con exportación CSV.
+- [x] Presupuestos/planes de tratamiento; pagos y anticipos 50% (hechos, ver arriba).
+- [x] Reportes con exportación CSV (hechos, ver arriba).
 
 ### Fase 3 — Cierre
 - [x] PWA: manifest + service worker de assets estáticos (hecho, ver arriba).

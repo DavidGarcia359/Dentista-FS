@@ -27,7 +27,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
         <p class="text-sm text-gray-500 dark:text-night-muted">Teléfono: <?= $e($p['phone']) ?></p>
     </div>
     <div class="flex flex-wrap gap-3">
-        <?php if (! empty($canFull) && $user !== null): ?>
+        <?php if (! empty($canManagePatients) && $user !== null): ?>
             <a href="/pacientes/<?= (int) $p['id'] ?>/editar"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Editar datos</a>
         <?php endif; ?>

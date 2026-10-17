@@ -30,8 +30,8 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 - Composer (`C:\Tools\composer\composer.phar`): SOLO autoload PSR-4 + PHPUnit.
   La red del entorno local puede fallar; el repo incluye autoload propio en
   `public/index.php` y `tests/bootstrap.php` como respaldo.
-- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit` (PHPUnit 11; tests
-  unitarios + `AppointmentValidationTest` que crea la BD MySQL temporal
+- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit` (PHPUnit 11; 23 archivos,
+  151 tests, 704 aserciones; varias clases crean la BD MySQL temporal
   `dentista_fs_phpunit` — auto-skip si XAMPP MySQL no corre).
 - El histórico en **Laravel 12 vive en la rama `jb`** como referencia de reglas de
   negocio, esquema y tests; NO usarlo como base de código nuevo.
@@ -43,14 +43,22 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
   `MethodNotAllowedException` (405) y errores internos (500 con `error_log`).
 - `src/Core/` — `Env` (.env propio), `Database` (PDO), `Router`, `Request`/`Response`,
   `Session` (flash de 1 request), `Csrf`, `Auth`, `Gate`, `View` (render con layout),
-  `Migrator` (aplica `.sql` y registra en `schema_migrations`).
-- `src/Controllers/` — `AuthController`, `DashboardController`, `PatientController`,
-  `ProviderController`, `ChairController`, `ProcedureController`, `UserController`
+  `Migrator` (aplica `.sql` y registra en `schema_migrations`), `Nav` (menú por permiso),
+  `Audit` (bitácora estática), `Controller` (base con guard/CSRF/render).
+- `src/Controllers/` — `Auth`, `Dashboard`, `Patient`, `Appointment`, `Provider`,
+  `Chair`, `Procedure`, `User`, `Settings`, `Availability`, `Reminder`, `Series`,
+  `TreatmentPlan`, `Payment`, `Report`, `Attachment`, `AuditLog`
   (todos extienden `Core\Controller`: guard de permisos, CSRF y render con nav).
-- `src/Core/Controller.php` y `src/Core/Nav.php` — base de controladores y
-  navegación filtrada por permisos.
 - `src/Repositories/` — PDO + preparadas por entidad: `User`, `Patient`,
-  `Provider`, `Chair`, `Procedure` (sin ORM).
+  `MedicalHistory`, `Provider`, `Chair`, `Procedure`, `Appointment`,
+  `AppointmentStatusHistory`, `ProviderBlock`, `Setting`, `Reminder`,
+  `AppointmentSeries`, `ClinicalNote`, `Attachment`, `LoginAttempt`,
+  `AuditLog`, `Payment`, `TreatmentPlan` (sin ORM).
+- `src/Services/` — `AppointmentService` (horario/bloqueos/empalmes),
+  `AppointmentSeriesService`, `AvailabilityService` (buscador de huecos),
+  `ReminderRules`, `ReminderService`, `AttachmentService` (MIME real),
+  `WhatsApp` (normalización de teléfonos + links wa.me).
+- `src/Contracts/` — `ReminderSender` (interfaz; MVP manual, futuro Cloud API).
 - `config/permissions.php` — ÚNICA fuente de la matriz de roles/permisos (portada de `jb`).
   Roles: `admin` (acceso total, implícito), `dentist`, `assistant`.
 - `views/` — `layouts/main.php` (topbar navy, toggle de modo oscuro, dropdown de usuario
@@ -79,17 +87,22 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 
 ## Estado de fases
 
-- **Reescritura PHP puro (rama `feature/nucleo-php` desde `dev`) — Fase 0 completa:**
-  núcleo (router, PDO, migraciones, auth+roles), sistema de diseño de `jb` aplicado
-  (navy/gold, modo oscuro, componentes táctiles) y CRUDs base (pacientes con búsqueda
-  y soft delete, dentistas, sillones, procedimientos, usuarios con protecciones).
-  Seeders de catálogo en `migrate.php --seed`. 44 tests (empalmes con BD de
-  prueba) + humo auth 12/12 +
-  humo CRUD 24/24. Falta solo validar precios/horario con el cliente y arrancar
-  la Fase 1 (agenda).
+- **Reescritura PHP puro (rama `feature/nucleo-php`) — Fases 0-2 completas + Fase 3 hecha:**
+  - Fase 0: núcleo (router, PDO, migraciones, auth+roles), sistema de diseño (navy/gold,
+    modo oscuro) y CRUDs base.
+  - Fase 1: agenda completa (citas con validación de empalmes, vistas día/semana,
+    buscador de disponibilidad, series mensuales, recordatorios WhatsApp con plantillas
+    y respuestas).
+  - Fase 2: expediente (historia clínica, notas de evolución, adjuntos con MIME real),
+    presupuestos con partidas/estatus/anticipos 50%, pagos con recibo imprimible,
+    reportes (ingresos, pacientes por fuente, tratamientos, asistencia) con exportación CSV.
+  - Fase 3: PWA (manifest + service worker), aviso de privacidad/consentimiento,
+    bitácora de auditoría, rate limiting + sesión por inactividad, respaldos/restauración,
+    capacitación (`DEPLOY.md`).
+  - Tests: 151 (704 aserciones) + humos E2E.
+  - Pendiente operativo: UAT, corrección post-despliegue, merge a main, entrega final.
 - **Rama `jb` (histórico Laravel):** Fases 0-3 construidas (agenda, expediente,
   presupuestos, pagos, reportes, usuarios, modo oscuro). 54 tests verdes. Sirve de
-  referencia; se porta funcionalidad de aquí hacia el núcleo PHP puro por fase.
-- Recordatorios: MVP manual con enlaces `wa.me` (interfaz `ReminderSender` pendiente de portar).
+  referencia; NO usar como base de código nuevo.
 - Pendiente de confirmar con el cliente: ver `docs/DECISIONES_PENDIENTES.md`
   (precios reales, horario, firma digital, odontograma, hosting, soporte post-entrega).

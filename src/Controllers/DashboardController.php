@@ -24,6 +24,7 @@ final class DashboardController extends Controller
 
         return $this->render('dashboard', [
             'title' => 'Dashboard',
+            'can' => fn (string $ability): bool => $this->auth->can($ability),
         ]);
     }
 }

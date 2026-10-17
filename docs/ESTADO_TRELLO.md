@@ -1,7 +1,7 @@
 # Estado de tarjetas — Trello "Proyecto Dental-FS"
 
 Mapeo de las tarjetas del tablero (https://trello.com/b/eh0BuKJ5/proyecto-dental-fs)
-contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
+contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
 
 ## ✅ Hechas (mover a la columna Terminado)
 
@@ -118,7 +118,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       dentista, sillón y duración precargados (GET acepta `paciente`,
       `dentista`, `sillon`, `duracion`; duración fuera de 15-600 se
       ignora). Humo E2E 15/15.
-- [ ] Series de citas mensuales (ortodoncia, N visitas editables)
+- [x] Series de citas mensuales (ortodoncia, N visitas editables) — ver línea 190.
 - [x] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
       — `AvailabilityService` (grid cada 30 min desde apertura hasta cierre,
       duración del procedimiento o manual, bloqueos global/dentista, empalme
@@ -199,7 +199,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       visita i de N". Formulario `/agenda/series/nueva` (botón "Nueva
       serie" en la vista día), recordatorio automático por visita.
       8 tests (`AppointmentSeriesTest`) + humo E2E 21/21.
-- [ ] UAT de agenda con dueño, esposa y asistente
+- [ ] UAT de agenda con dueño, esposa y asistente (operativo, no código)
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
 - [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
@@ -231,17 +231,37 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [x] Almacenamiento de adjuntos fuera de /public con autorización —
       cubierto por el punto de adjuntos (`storage/`, guard por permisos,
       nombre aleatorio, path traversal bloqueado).
-- [ ] Presupuestos: partidas con procedimiento, pieza y precio editable
-- [ ] Estatus y fecha de aceptación del presupuesto
-- [ ] Tratamientos multi-cita: seguimiento cita por cita (2)
-- [ ] Registro de pagos (efectivo/transferencia/tarjeta) (2)
-- [ ] Anticipos del 50% en trabajos grandes (requires_deposit) (1)
-- [ ] Saldo pendiente por tratamiento + recibo simple (1)
-- [ ] Reporte de ingresos por periodo, método de pago y dentista
-- [ ] Reporte de pacientes nuevos por fuente
-- [ ] Reporte de tratamientos más solicitados
-- [ ] Reporte de asistencia y no-shows
-- [ ] Exportar reportes a CSV
+- [x] Presupuestos: partidas con procedimiento, pieza y precio editable —
+      `treatment_plans` + `treatment_plan_items` (migración 021),
+      `TreatmentPlanController` (CRUD `/pacientes/{id}/presupuestos*`),
+      partidas con procedimiento, pieza y precio editable. 7 tests
+      (`PaymentPlanTest`) + humo E2E.
+- [x] Estatus y fecha de aceptación del presupuesto —
+      `TreatmentPlanRepository::STATUSES` (borrador/aceptado/en_progreso/
+      completado/cancelado), `status()` con fecha de aceptación.
+- [x] Tratamientos multi-cita: seguimiento cita por cita (2) —
+      `appointments.treatment_plan_id` (migración 022, FK nullable),
+      select "Presupuesto" en el alta de cita, fila en la ficha de la cita.
+- [x] Registro de pagos (efectivo/transferencia/tarjeta) (2) —
+      `PaymentController` (store/destroy), `PaymentRepository::METHODS`,
+      tabla de pagos en la ficha del paciente.
+- [x] Anticipos del 50% en trabajos grandes (requires_deposit) (1) —
+      `depositInfo()` (MAX deposit_percent de partidas con requires_deposit),
+      badge "Anticipo requerido" + botón "Cobrar anticipo" en presupuestos.
+- [x] Saldo pendiente por tratamiento + recibo simple (1) —
+      `sumForPlan`/`balance`, recibo imprimible `GET /pagos/{id}/recibo`
+      (vista print-friendly con auto window.print).
+- [x] Reporte de ingresos por periodo, método de pago y dentista —
+      `ReportController::income` con tabla por dentista; CSV incluye
+      sección "Por dentista".
+- [x] Reporte de pacientes nuevos por fuente —
+      `ReportController::patients` con tabla "Por fuente" (referred_by
+      agrupado); CSV incluye la sección.
+- [x] Reporte de tratamientos más solicitados —
+      `ReportController::treatments`.
+- [x] Reporte de asistencia y no-shows —
+      `ReportController::attendance`.
+- [x] Exportar reportes a CSV — `?format=csv` en los 4 reportes.
 
 ### Fase 3 — Cierre
 - [x] Aviso de privacidad y consentimiento registrado por paciente —
@@ -295,9 +315,6 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       consultorio, no de código.
 - [ ] Entrega final y cierre de proyecto.
 
-### Validación con el cliente (no es código)
-- [ ] Validar precios, duraciones y horario real
-
 ## ⚠️ Tarjetas a revisar / cancelar
 
 - **"HTMX: refresco parcial de agenda sin recargar"** — el Plan de Acción define
@@ -309,6 +326,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 | Columna Trello | Tarjetas | Estado real |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 7 | 4 hechas (modelo de datos, horario/bloqueos, crear cita, reglamento), 3 pendientes + 1 reunión |
-| 🗄 Backlog General | 51 | ~10 hechas todavía ahí (seeders, README interno, referido por…), resto pendiente |
-| ✅ Terminado (en Trello) | 12 | faltan mover ~6 que ya están hechas: seeders, README interno, referido por, CRUD usuarios, modo oscuro, modelo de datos |
+| 🎯 Por Hacer (Semana Actual) | 9 | 8 hechas, 1 pendiente (validar precios/horario con cliente) |
+| 🗄 Backlog General | 51 | ~18 hechas todavía ahí, resto pendiente |
+| ✅ Terminado (en Trello) | 12 | mover las tarjetas de Fase 1 y 2 que ya están hechas |
+| 📋 Pendientes reales | — | UAT, corrección post-despliegue, entrega final, merge a main |
