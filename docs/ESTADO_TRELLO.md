@@ -264,7 +264,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `Session::enforceIdle()` expira la sesión a los 60 min sin actividad
       y deja flash "Tu sesión expiró por inactividad". 8 tests
       (`SecurityHardeningTest`) + humo E2E 12/12.
-- [ ] Respaldos automáticos (mysqldump + archivos) + cron (2)
+- [x] Respaldos automáticos (mysqldump + archivos) + cron (2) —
+      `scripts/backup.php` (dump BD + `storage/attachments` a
+      `storage/backups/YYYY-MM-DD_HHMMSS/`, rotación `BACKUP_KEEP`,
+      autodetecta mysqldump en XAMPP/Linux). Listo para cron o tarea de
+      Windows. 5 tests (`BackupTest`) + humo E2E 12/12.
 - [ ] Comando de restauración de respaldo, documentado (2)
 - [ ] Capacitación: dueño, esposa y asistente
 - [ ] Despliegue a producción (hosting o mini-PC)
