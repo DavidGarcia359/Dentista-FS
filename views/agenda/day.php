@@ -43,6 +43,7 @@ $colorFor = static function (string $status): string {
         <a href="/agenda?fecha=<?= $e($next) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
         <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Semana</a>
         <a href="/agenda/buscador?desde=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Buscar hueco</a>
+        <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Nueva serie</a>
         <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
     </div>
 </div>

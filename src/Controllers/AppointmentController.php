@@ -142,7 +142,26 @@ final class AppointmentController extends Controller
             'history' => $this->appointments->statusHistory((int) $appointment['id']),
             'desde' => $this->backTo($request),
             'waLink' => $this->whatsappLink($appointment),
+            'series' => $this->seriesInfo($appointment),
         ]);
+    }
+
+    /** Etiqueta de la serie a la que pertenece la cita, o null si es suelta. */
+    private function seriesInfo(array $appointment): ?string
+    {
+        $seriesId = (int) ($appointment['series_id'] ?? 0);
+
+        if ($seriesId <= 0) {
+            return null;
+        }
+
+        $row = $this->appointments->seriesVisit($seriesId, (int) $appointment['id']);
+
+        if ($row === null) {
+            return null;
+        }
+
+        return 'Serie #' . $seriesId . ' · visita ' . (int) $row['position'] . ' de ' . (int) $row['total'];
     }
 
     /** Enlace wa.me con la plantilla renderizada; null sin teléfono válido. */

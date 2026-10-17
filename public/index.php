@@ -16,6 +16,7 @@ use Dental\Controllers\PatientController;
 use Dental\Controllers\ProcedureController;
 use Dental\Controllers\ProviderController;
 use Dental\Controllers\ReminderController;
+use Dental\Controllers\SeriesController;
 use Dental\Controllers\SettingsController;
 use Dental\Controllers\UserController;
 use Dental\Core\Auth;
@@ -30,6 +31,7 @@ use Dental\Core\Router;
 use Dental\Core\Session;
 use Dental\Core\View;
 use Dental\Repositories\AppointmentRepository;
+use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
@@ -39,6 +41,7 @@ use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\AppointmentSeriesService;
 use Dental\Services\AvailabilityService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
@@ -186,6 +189,31 @@ $makeAvailability = static fn (): AvailabilityController => new AvailabilityCont
     new ProcedureRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
 );
+$makeSeries = static function () use ($makeAuth): SeriesController {
+    $repo = new AppointmentRepository(Database::instance());
+    $schedule = new ScheduleService(
+        new SettingRepository(Database::instance()),
+        new ProviderBlockRepository(Database::instance()),
+    );
+
+    return new SeriesController(
+        $makeAuth(),
+        new AppointmentSeriesService(
+            new AppointmentSeriesRepository(Database::instance()),
+            $repo,
+            new AppointmentService($repo, $schedule),
+        ),
+        new PatientRepository(Database::instance()),
+        new ProviderRepository(Database::instance()),
+        new ChairRepository(Database::instance()),
+        new ProcedureRepository(Database::instance()),
+        new ReminderService(
+            new ReminderRepository(Database::instance()),
+            new SettingRepository(Database::instance()),
+            new WhatsAppManualSender(),
+        ),
+    );
+};
 
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
@@ -233,6 +261,8 @@ $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, ar
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
 $router->get('/agenda/buscador', static fn (Request $r): Response => $makeAvailability()->index($r));
+$router->get('/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
+$router->post('/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.

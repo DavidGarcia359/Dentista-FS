@@ -259,6 +259,12 @@ docs/                   Requerimientos, decisiones, estado del Trello
   formulario de nueva cita con fecha, hora, dentista, sillón, duración
   y procedimiento prellenados; solo falta elegir o crear el paciente y
   guardar. Humo E2E 28/28.
+- ✅ Fase 1: series de citas mensuales — `/agenda/series/nueva` genera
+  N visitas mensuales (ortodoncia) del mismo dentista/sillón/procedimiento
+  en modo todo-o-nada (si una visita choca, no se crea ninguna y el error
+  nombra la visita); el día se ajusta al fin de mes (31 → feb). Cada
+  visita es una cita normal editable por su ficha con badge "Serie #N ·
+  visita i de N". 8 tests PHPUnit (suite 103/103). Humo E2E 21/21.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

@@ -181,11 +181,23 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `ReminderService` ya no llama WhatsApp::link directo; el canal se
       guarda en `reminders.channel` desde el proveedor. Un futuro Cloud
       API implementa la misma interfaz. 4 tests + humo E2E 32/32.
-- [x] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
+- [x] Pruebas PHPUnit de reglas críticas (empalmes, buscador, series, recordatorios) —
       empalmes en `AppointmentValidationTest` (47), buscador en
-      `AvailabilityServiceTest` (10), recordatorios en
-      `ReminderRulesTest` + `ReminderScheduleTest` + `WhatsAppSenderTest`
-      (11+8+4). Suite 95/95 (492 aserciones).
+      `AvailabilityServiceTest` (10), series en `AppointmentSeriesTest` (8),
+      recordatorios en `ReminderRulesTest` + `ReminderScheduleTest` +
+      `WhatsAppSenderTest` (11+8+4). Suite 103/103 (539 aserciones).
+- [x] Series de citas mensuales (ortodoncia, N visitas editables) —
+      migración 013 `appointment_series` + `appointments.series_id`
+      (ON DELETE SET NULL). `AppointmentSeriesService` genera N visitas
+      mensuales (máx. 36) con el mismo dentista/sillón/procedimiento,
+      **todo-o-nada**: valida horario, bloqueos y empalmes de TODAS las
+      visitas antes de crear CUALQUIERA (error nombrando la visita
+      conflictiva); el día se ajusta al fin de mes (31 → 29-feb bisiesto).
+      Cada visita es una cita normal (reprogramable/cancelable por su
+      ficha sin tocar el resto); la ficha muestra el badge "Serie #N ·
+      visita i de N". Formulario `/agenda/series/nueva` (botón "Nueva
+      serie" en la vista día), recordatorio automático por visita.
+      8 tests (`AppointmentSeriesTest`) + humo E2E 21/21.
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes

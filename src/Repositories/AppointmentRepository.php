@@ -32,6 +32,7 @@ final class AppointmentRepository
         ?string $notes,
         array $procedureIds,
         int $userId,
+        ?int $seriesId = null,
     ): int {
         $now = date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();
@@ -39,10 +40,10 @@ final class AppointmentRepository
         try {
             $stmt = $this->pdo->prepare(
                 'INSERT INTO appointments
-                    (patient_id, provider_id, chair_id, starts_at, ends_at, duration_minutes, status, notes, created_at, updated_at)
-                 VALUES (?, ?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?)'
+                    (patient_id, provider_id, chair_id, starts_at, ends_at, duration_minutes, status, notes, series_id, created_at, updated_at)
+                 VALUES (?, ?, ?, ?, ?, ?, \'scheduled\', ?, ?, ?, ?)'
             );
-            $stmt->execute([$patientId, $providerId, $chairId, $startsAt, $endsAt, $duration, $notes, $now, $now]);
+            $stmt->execute([$patientId, $providerId, $chairId, $startsAt, $endsAt, $duration, $notes, $seriesId, $now, $now]);
             $appointmentId = (int) $this->pdo->lastInsertId();
 
             if ($procedureIds !== []) {
@@ -136,7 +137,7 @@ final class AppointmentRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at,
-                    a.duration_minutes, a.status, a.notes,
+                    a.duration_minutes, a.status, a.notes, a.series_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -152,6 +153,32 @@ final class AppointmentRepository
              GROUP BY a.id'
         );
         $stmt->execute([$id]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
+    /** Borra la cita (el pivot e historial caen en cascada). */
+    public function delete(int $id): void
+    {
+        $stmt = $this->pdo->prepare('DELETE FROM appointments WHERE id = ?');
+        $stmt->execute([$id]);
+    }
+
+    /** Posición (1-based) de una cita dentro de su serie y total de visitas. */
+    public function seriesVisit(int $seriesId, int $appointmentId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT
+                (SELECT COUNT(*) FROM appointments x
+                 WHERE x.series_id = ? AND (x.starts_at < a.starts_at
+                    OR (x.starts_at = a.starts_at AND x.id <= a.id))) AS position,
+                (SELECT COUNT(*) FROM appointments x WHERE x.series_id = ?) AS total
+             FROM appointments a
+             WHERE a.id = ? AND a.series_id = ?
+             LIMIT 1'
+        );
+        $stmt->execute([$seriesId, $seriesId, $appointmentId, $seriesId]);
         $row = $stmt->fetch();
 
         return $row === false ? null : $row;

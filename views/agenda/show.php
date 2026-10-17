@@ -16,9 +16,12 @@ $colorFor = static function (string $status): string {
     <div>
         <h1 class="section-title">Cita de <?= $e($appt['patient_name']) ?></h1>
         <p class="text-sm text-gray-500 dark:text-night-muted">
-            <?= $e(date('d/m/Y', strtotime($appt['starts_at']))) ?> ·
-            <?= $e(date('H:i', strtotime($appt['starts_at']))) ?>–<?= $e(date('H:i', strtotime($appt['ends_at']))) ?>
+            <?= $e(date('d/m/Y', strtotime($appt['starts_at']))) ?> ��
+            <?= $e(date('H:i', strtotime($appt['starts_at']))) ?>�?"<?= $e(date('H:i', strtotime($appt['ends_at']))) ?>
         </p>
+        <?php if (! empty($series)): ?>
+            <p class="mt-1 inline-block rounded bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-800 dark:bg-purple-500/15 dark:text-purple-200"><?= $e($series) ?></p>
+        <?php endif; ?>
     </div>
     <div class="flex flex-wrap gap-3">
         <?php if (! empty($waLink)): ?>
