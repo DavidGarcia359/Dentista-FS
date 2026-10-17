@@ -234,6 +234,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   normalizado a 52+dígitos y el mensaje precargado desde la plantilla;
   migración 011 amplía `patients.phone` a 20 caracteres (7 tests PHPUnit).
   Humo E2E 11/11.
+- ✅ Fase 1: reglas de recordatorio — `ReminderRules` (cita < corte 12:00 →
+  día anterior 17:00; ≥ corte → mismo día 08:00, horas configurables en
+  `/configuracion`, guardadas en la llave legada `reminder_rule`); 9 tests
+  PHPUnit. Humo E2E 11/11.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

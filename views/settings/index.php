@@ -149,6 +149,40 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
     </form>
 </div>
 
+<div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Reglas de recordatorio</h2>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Cita antes de las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['cutoff']) ?></code>
+        → se recuerda el día anterior a las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['before']) ?></code>;
+        desde esa hora → el mismo día a las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['after']) ?></code>.
+    </p>
+    <form method="post" action="/configuracion/recordatorio" class="grid gap-3 sm:grid-cols-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <label class="block">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Corte (cita antes/desde)</span>
+            <input type="time" name="reminder_cutoff" required value="<?= $e($reminder['cutoff']) ?>"
+                   class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+        </label>
+
+        <label class="block">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Envío tarde anterior</span>
+            <input type="time" name="reminder_before" required value="<?= $e($reminder['before']) ?>"
+                   class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+        </label>
+
+        <label class="block">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Envío mismo día</span>
+            <input type="time" name="reminder_after" required value="<?= $e($reminder['after']) ?>"
+                   class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+        </label>
+
+        <div class="sm:col-span-3">
+            <button type="submit" class="btn-touch btn-touch-primary">Guardar reglas</button>
+        </div>
+    </form>
+</div>
+
 <div class="card mt-6 overflow-x-auto">
     <h2 class="mb-4 text-lg font-semibold text-navy dark:text-white">Bloqueos registrados</h2>
     <table class="min-w-full divide-y divide-gray-200 dark:divide-white/10">

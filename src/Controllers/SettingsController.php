@@ -12,6 +12,7 @@ use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Services\MessageTemplate;
+use Dental\Services\ReminderRules;
 use Dental\Services\ScheduleService;
 
 /** Configuración del consultorio: horario de atención y bloqueos de agenda. */
@@ -87,6 +88,69 @@ final class SettingsController extends Controller
         return $this->flashTo('/configuracion', 'Plantilla de mensaje actualizada.');
     }
 
+    /** Reglas de recordatorio: corte y horas de envío (ver ReminderRules).
+     *  Se guardan en la llave legada `reminder_rule` (JSON) que ya usaba
+     *  el historial del proyecto. */
+    public function updateReminder(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $posted = $this->postedTimes($request);
+        $values = [];
+        $error = null;
+
+        foreach (['cutoff' => 'cutoff_time', 'before' => 'previous_day_send_at', 'after' => 'same_day_send_at'] as $field => $jsonKey) {
+            $value = $posted[$field];
+
+            if (! $this->validTime($value)) {
+                $error = 'Las horas del recordatorio deben tener formato HH:MM (ej. 12:00).';
+                break;
+            }
+
+            $values[$jsonKey] = $value;
+        }
+
+        if ($error !== null) {
+            return $this->renderIndex(['reminder' => $error], ['reminder' => $posted]);
+        }
+
+        $this->settings->set('reminder_rule', json_encode($values, JSON_UNESCAPED_UNICODE));
+
+        return $this->flashTo('/configuracion', 'Reglas de recordatorio actualizadas.');
+    }
+
+    /** @return array{cutoff: string, before: string, after: string} horas del form */
+    private function postedTimes(Request $request): array
+    {
+        return [
+            'cutoff' => trim((string) $request->input('reminder_cutoff', '')),
+            'before' => trim((string) $request->input('reminder_before', '')),
+            'after' => trim((string) $request->input('reminder_after', '')),
+        ];
+    }
+
+    /** @return array{cutoff: string, before: string, after: string} horas vigentes */
+    private function reminderTimes(): array
+    {
+        $data = json_decode((string) $this->settings->get('reminder_rule'), true);
+
+        if (! is_array($data)) {
+            $data = [];
+        }
+
+        return [
+            'cutoff' => $data['cutoff_time'] ?? ReminderRules::DEFAULT_CUTOFF,
+            'before' => $data['previous_day_send_at'] ?? ReminderRules::DEFAULT_BEFORE,
+            'after' => $data['same_day_send_at'] ?? ReminderRules::DEFAULT_AFTER,
+        ];
+    }
+
     /** Render común de la página de configuración. */
     private function renderIndex(array $errors = [], array $old = [], array $extra = []): Response
     {
@@ -103,6 +167,7 @@ final class SettingsController extends Controller
             'policy' => $old['policy'] ?? $this->settings->get('appointment_policy') ?? self::DEFAULT_POLICY,
             'waTemplate' => $old['waTemplate'] ?? $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT,
             'templateVars' => MessageTemplate::VARIABLES,
+            'reminder' => $old['reminder'] ?? $this->reminderTimes(),
         ] + $extra;
 
         if ($old !== []) {

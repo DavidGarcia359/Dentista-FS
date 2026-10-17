@@ -80,7 +80,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       hueco libre, tope exacto, cita cancelada, fin≤inicio, domingo cerrado,
       fuera de horario (madrugada y noche), bloqueo de dentista y global,
       empalme de dentista y de sillón, solapes por izquierda y derecha.
-      Suite: 47/47 (143 aserciones).
+      Suite: 71/71 (181 aserciones).
 - [x] Estatus de cita (programada / confirmada / atendida / cancelada / no
       asistió) — ficha de la cita en `GET /agenda/citas/{id}` con cambio
       `POST /agenda/citas/{id}/estatus` (5 estatus alcanzables + motivo
@@ -120,7 +120,14 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Series de citas mensuales (ortodoncia, N visitas editables)
 - [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
 - [ ] Agendar en 1-2 toques desde el buscador de disponibilidad
-- [ ] Reglas de recordatorio (antes de las 12:00 / desde las 12:00)
+- [x] Reglas de recordatorio (antes de las 12:00 / desde las 12:00) —
+      servicio puro `ReminderRules` (dueAt/isDue): cita antes del corte →
+      día anterior a la hora "tarde"; desde el corte (frontera incluida) →
+      mismo día a la hora "mañana". Horas configurables en
+      `/configuracion` (tarjeta "Reglas de recordatorio"), guardadas en la
+      llave legada `reminder_rule` (JSON `cutoff_time` /
+      `previous_day_send_at` / `same_day_send_at` — la que ya traía el
+      seeder histórico). 9 tests + humo E2E 11/11.
 - [x] Plantillas de mensajes editables con variables — textarea en
       `/configuracion` (`POST /configuracion/plantilla`) con validación de
       variables desconocidas, vacío y límite (1000); servicio puro
@@ -139,8 +146,9 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
-      empalmes ya cubiertos en `AppointmentValidationTest` (47/47); faltan
-      buscador y recordatorios cuando esas tarjetas existan
+      empalmes en `AppointmentValidationTest` y recordatorios en
+      `ReminderRulesTest` (suite 71/71); falta buscador cuando esa tarjeta
+      exista
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
