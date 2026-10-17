@@ -129,6 +129,23 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
 </div>
 
 <div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Aviso de privacidad</h2>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Texto que el paciente acepta en su ficha para registrar el consentimiento de privacidad.
+    </p>
+    <form method="post" action="/configuracion/privacidad" class="space-y-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <textarea name="privacy_notice" rows="4" maxlength="2000"
+                  placeholder="Ej. Sus datos personales y clínicos se usan únicamente para su atención dental…"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text"><?= $e($privacy ?? '') ?></textarea>
+        <span class="block text-xs text-gray-500 dark:text-night-muted">Máximo 2000 caracteres.</span>
+
+        <button type="submit" class="btn-touch btn-touch-primary">Guardar aviso</button>
+    </form>
+</div>
+
+<div class="card mt-6 p-6">
     <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Plantilla de mensaje (WhatsApp)</h2>
     <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
         Mensaje con el que se contacta al paciente desde la ficha de la cita.

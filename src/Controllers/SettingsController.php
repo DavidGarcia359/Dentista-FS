@@ -21,6 +21,7 @@ final class SettingsController extends Controller
     private const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
     private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia'];
     public const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
+    public const DEFAULT_PRIVACY = 'Sus datos personales y clínicos se usan únicamente para su atención dental en este consultorio. No se comparten con terceros salvo obligación legal. Puede solicitar acceso o corrección de su expediente en cualquier momento.';
     private const POLICY_MAX = 2000;
 
     public function __construct(
@@ -64,6 +65,31 @@ final class SettingsController extends Controller
         $this->settings->set('appointment_policy', $text);
 
         return $this->flashTo('/configuracion', 'Reglamento actualizado.');
+    }
+
+    /** Aviso de privacidad (texto editable, como el reglamento). */
+    public function updatePrivacy(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $text = trim((string) $request->input('privacy_notice', ''));
+
+        if (mb_strlen($text) > self::POLICY_MAX) {
+            return $this->renderIndex(
+                ['privacy' => 'El aviso no puede exceder ' . self::POLICY_MAX . ' caracteres.'],
+                ['privacy' => $text],
+            );
+        }
+
+        $this->settings->set('privacy_notice', $text);
+
+        return $this->flashTo('/configuracion', 'Aviso de privacidad actualizado.');
     }
 
     /** Plantilla del mensaje de WhatsApp (variables {paciente}, {fecha}…). */
@@ -165,6 +191,7 @@ final class SettingsController extends Controller
             'types' => self::TYPES,
             'errors' => $errors,
             'policy' => $old['policy'] ?? $this->settings->get('appointment_policy') ?? self::DEFAULT_POLICY,
+            'privacy' => $old['privacy'] ?? $this->settings->get('privacy_notice') ?? self::DEFAULT_PRIVACY,
             'waTemplate' => $old['waTemplate'] ?? $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT,
             'templateVars' => MessageTemplate::VARIABLES,
             'reminder' => $old['reminder'] ?? $this->reminderTimes(),

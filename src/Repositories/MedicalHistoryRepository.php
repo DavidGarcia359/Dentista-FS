@@ -27,6 +27,32 @@ final class MedicalHistoryRepository
         return $row === false ? null : $row;
     }
 
+    /** Marca la aceptación del aviso de privacidad y/o consentimiento clínico. */
+    public function stampConsent(int $patientId, bool $privacy, bool $consent): void
+    {
+        $now = date('Y-m-d H:i:s');
+
+        // Asegura que exista la fila (1:1) antes de marcar.
+        $stmt = $this->pdo->prepare(
+            'INSERT IGNORE INTO medical_histories (patient_id, created_at, updated_at) VALUES (?, ?, ?)'
+        );
+        $stmt->execute([$patientId, $now, $now]);
+
+        if ($privacy) {
+            $stmt = $this->pdo->prepare(
+                'UPDATE medical_histories SET privacy_agreed_at = ?, updated_at = ? WHERE patient_id = ?'
+            );
+            $stmt->execute([$now, $now, $patientId]);
+        }
+
+        if ($consent) {
+            $stmt = $this->pdo->prepare(
+                'UPDATE medical_histories SET consent_agreed_at = ?, updated_at = ? WHERE patient_id = ?'
+            );
+            $stmt->execute([$now, $now, $patientId]);
+        }
+    }
+
     /** Inserta o actualiza la historia del paciente (upsert por patient_id unique). */
     public function save(int $patientId, array $data): void
     {

@@ -10,6 +10,8 @@ use Dental\Core\Response;
 use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
+use Dental\Repositories\SettingRepository;
+use Dental\Controllers\SettingsController;
 
 final class PatientController extends Controller
 {
@@ -18,6 +20,7 @@ final class PatientController extends Controller
         private PatientRepository $patients,
         private MedicalHistoryRepository $medicalHistories,
         private AttachmentRepository $attachments,
+        private SettingRepository $settings,
     ) {
         parent::__construct($auth);
     }
@@ -52,6 +55,16 @@ final class PatientController extends Controller
 
         $canFull = $this->auth->can('view.patients');
         $canHistory = $this->auth->can('view.medical_history');
+        $canConsent = $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history');
+        // La historia clínica completa solo con medical_history; los sellos de
+        // consentimiento se cargan también para quien puede marcarlos.
+        $history = $canHistory ? $this->medicalHistories->forPatient((int) $patient['id']) : null;
+        $consentRow = ($canConsent && $history === null)
+            ? $this->medicalHistories->forPatient((int) $patient['id'])
+            : $history;
+        $privacyNotice = $canFull
+            ? ($this->settings->get('privacy_notice') ?? SettingsController::DEFAULT_PRIVACY)
+            : null;
 
         return $this->render('patients/show', [
             'title' => 'Ficha de ' . $patient['first_name'] . ' ' . $patient['last_name'],
@@ -59,9 +72,13 @@ final class PatientController extends Controller
             'canFull' => $canFull,
             'canHistory' => $canHistory,
             'canEditHistory' => $this->auth->can('manage.medical_history'),
-            'history' => $canHistory ? $this->medicalHistories->forPatient((int) $patient['id']) : null,
+            'history' => $history,
             'attachments' => $this->attachments->forPatient((int) $patient['id']),
             'canUploadFiles' => $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'),
+            'privacyNotice' => $privacyNotice,
+            'privacyAgreedAt' => $consentRow['privacy_agreed_at'] ?? null,
+            'consentAgreedAt' => $consentRow['consent_agreed_at'] ?? null,
+            'canConsent' => $canConsent,
         ]);
     }
 
@@ -94,6 +111,45 @@ final class PatientController extends Controller
         $this->medicalHistories->save($id, $data);
 
         return $this->flashTo($ficha, 'Historia clínica guardada.');
+    }
+
+    /** Registra la aceptación del aviso de privacidad y/o consentimiento clínico. */
+    public function consent(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.patients', 'manage.medical_history')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) ($params['id'] ?? 0);
+        $patient = $this->patients->find($id);
+
+        if ($patient === null) {
+            return Response::html('Paciente no encontrado.', 404);
+        }
+
+        $privacy = (string) $request->input('privacy_agreed', '') === '1';
+        $consent = (string) $request->input('consent_agreed', '') === '1';
+        $ficha = '/pacientes/' . $id;
+
+        if (! $privacy && ! $consent) {
+            return $this->flashTo($ficha, 'Marca al menos una casilla de aceptación.', 'error');
+        }
+
+        $this->medicalHistories->stampConsent($id, $privacy, $consent);
+
+        $parts = [];
+        if ($privacy) {
+            $parts[] = 'aviso de privacidad';
+        }
+        if ($consent) {
+            $parts[] = 'consentimiento clínico';
+        }
+
+        return $this->flashTo($ficha, 'Registrado: ' . implode(' y ', $parts) . '.');
     }
 
     /** @return array<string, mixed> */

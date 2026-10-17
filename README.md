@@ -284,6 +284,11 @@ docs/                   Requerimientos, decisiones, estado del Trello
   (`sw.js`, HTML y CDN siempre a red); rate limiting de login (5 fallos /
   15 min por email+IP) y expiración de sesión a los 60 min de
   inactividad. 8 tests PHPUnit (suite 126/126). Humo E2E 12/12.
+- ✅ Fase 3: aviso de privacidad y consentimiento — texto editable en
+  `/configuracion`; la ficha del paciente muestra el aviso y checkboxes
+  que sellan `privacy_agreed_at` / `consent_agreed_at` (desaparecen al
+  estar ambos registrados). 3 tests PHPUnit (suite 129/129). Humo E2E
+  27/27.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -304,8 +309,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
 ### Fase 3 — Cierre
 - [x] PWA: manifest + service worker de assets estáticos (hecho, ver arriba).
 - [x] Rate limiting de login + expiración de sesión (hecho, ver arriba).
+- [x] Aviso de privacidad y consentimiento (hecho, ver arriba).
 - [ ] Respaldos: script propio (mysqldump + copia de archivos) + cron.
-- [ ] Bitácora de auditoría, aviso de privacidad y consentimiento.
+- [ ] Bitácora de auditoría.
 - [ ] Capacitación, despliegue y corrección de errores con datos reales.
 
 ### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)

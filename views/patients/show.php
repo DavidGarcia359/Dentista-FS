@@ -214,3 +214,50 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
         </ul>
     <?php endif; ?>
 </div>
+
+<!-- Aviso de privacidad y consentimiento (Fase 3) -->
+<?php if (! empty($privacyNotice) || ! empty($canConsent)): ?>
+<div class="card mt-4 p-4">
+    <h3 class="mb-1 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Privacidad y consentimiento</h3>
+
+    <?php if (! empty($privacyNotice)): ?>
+        <div class="mb-3 rounded-lg border border-gray-200 bg-gray-50 p-3 text-sm text-gray-700 dark:border-white/10 dark:bg-night-elevated dark:text-night-text">
+            <?= nl2br(htmlspecialchars((string) $privacyNotice, ENT_QUOTES)) ?>
+        </div>
+    <?php endif; ?>
+
+    <?php if (! empty($privacyAgreedAt)): ?>
+        <p class="mb-1 text-xs text-green-700 dark:text-green-400">
+            Aviso de privacidad aceptado: <?= $e(date('d/m/Y H:i', strtotime((string) $privacyAgreedAt))) ?>
+        </p>
+    <?php endif; ?>
+    <?php if (! empty($consentAgreedAt)): ?>
+        <p class="mb-1 text-xs text-green-700 dark:text-green-400">
+            Consentimiento clínico firmado: <?= $e(date('d/m/Y H:i', strtotime((string) $consentAgreedAt))) ?>
+        </p>
+    <?php endif; ?>
+
+    <?php if (! empty($canConsent)): ?>
+        <?php if (empty($privacyAgreedAt) || empty($consentAgreedAt)): ?>
+            <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/consentimiento" class="mt-3 space-y-2">
+                <?= \Dental\Core\Csrf::field() ?>
+                <?php if (empty($privacyAgreedAt)): ?>
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="privacy_agreed" value="1" class="mt-1 h-4 w-4 rounded border-gray-300 text-navy focus:ring-gold">
+                        <span>He leído y acepto el aviso de privacidad.</span>
+                    </label>
+                <?php endif; ?>
+                <?php if (empty($consentAgreedAt)): ?>
+                    <label class="flex items-start gap-2 text-sm">
+                        <input type="checkbox" name="consent_agreed" value="1" class="mt-1 h-4 w-4 rounded border-gray-300 text-navy focus:ring-gold">
+                        <span>Autorizo el tratamiento dental y el registro de mi historia clínica.</span>
+                    </label>
+                <?php endif; ?>
+                <button type="submit" class="btn-touch btn-touch-primary">Registrar aceptación</button>
+            </form>
+        <?php else: ?>
+            <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">Ambas aceptaciones ya están registradas.</p>
+        <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php endif; ?>

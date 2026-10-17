@@ -130,6 +130,7 @@ $makePatients = static fn (): PatientController => new PatientController(
     new PatientRepository(Database::instance()),
     new MedicalHistoryRepository(Database::instance()),
     new AttachmentRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeAttachments = static fn (): AttachmentController => new AttachmentController(
     $makeAuth(),
@@ -243,6 +244,7 @@ $router->get('/pacientes/{id}', static fn (Request $r, array $p): Response => $m
 $router->get('/pacientes/{id}/editar', static fn (Request $r, array $p): Response => $makePatients()->edit($r, $p));
 $router->post('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->update($r, $p));
 $router->post('/pacientes/{id}/historia', static fn (Request $r, array $p): Response => $makePatients()->updateHistory($r, $p));
+$router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p): Response => $makePatients()->consent($r, $p));
 $router->post('/pacientes/{id}/archivos', static fn (Request $r, array $p): Response => $makeAttachments()->store($r, $p));
 $router->get('/pacientes/{id}/archivos/{file}', static fn (Request $r, array $p): Response => $makeAttachments()->download($r, $p));
 $router->post('/pacientes/{id}/archivos/{file}/eliminar', static fn (Request $r, array $p): Response => $makeAttachments()->destroy($r, $p));
@@ -279,6 +281,7 @@ $router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Respons
 $router->get('/configuracion', static fn (Request $r): Response => $makeSettings()->index($r));
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/reglamento', static fn (Request $r): Response => $makeSettings()->updateRules($r));
+$router->post('/configuracion/privacidad', static fn (Request $r): Response => $makeSettings()->updatePrivacy($r));
 $router->post('/configuracion/plantilla', static fn (Request $r): Response => $makeSettings()->updateTemplate($r));
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));

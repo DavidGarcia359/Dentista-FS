@@ -244,7 +244,15 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Exportar reportes a CSV
 
 ### Fase 3 — Cierre
-- [ ] Aviso de privacidad y consentimiento registrado por paciente
+- [x] Aviso de privacidad y consentimiento registrado por paciente —
+      setting `privacy_notice` (textarea en `/configuracion`, texto por
+      defecto editable como el reglamento) + sección en la ficha del
+      paciente con checkboxes de aceptación. `stampConsent` marca
+      `privacy_agreed_at` y `consent_agreed_at` en `medical_histories`
+      (migración 019 idempotente: en producción ya existían de la era
+      Laravel). El formulario desaparece al tener ambos sellos. Dentista
+      y asistente (`manage.patients`) registran; 3 tests (`ConsentTest`)
+      + humo E2E 27/27.
 - [ ] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas)
 - [x] Service Worker: cache de assets estáticos (manifest e iconos) —
       `public/sw.js` (cache `dentalfs-v1`, precache de iconos/manifest,

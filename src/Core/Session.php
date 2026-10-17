@@ -10,6 +10,9 @@ namespace Dental\Core;
  */
 final class Session
 {
+    /** Minutos de inactividad antes de matar la sesión (Fase 3). */
+    public const IDLE_MINUTES = 60;
+
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
@@ -17,6 +20,39 @@ final class Session
         }
 
         self::ageFlash();
+    }
+
+    /**
+     * Expira la sesión si el usuario lleva más de IDLE_MINUTES sin actividad.
+     * Devuelve true si la sesión sigue viva (o no había usuario).
+     * Al expirar deja un flash en una sesión nueva para el login.
+     */
+    public static function enforceIdle(): bool
+    {
+        $userId = $_SESSION['user_id'] ?? null;
+
+        if ($userId === null) {
+            return true;
+        }
+
+        $last = $_SESSION['last_activity'] ?? null;
+        $now = time();
+
+        if ($last !== null && is_int($last) && ($now - $last) > self::IDLE_MINUTES * 60) {
+            self::destroy();
+
+            // Sesión nueva mínima solo para el mensaje flash.
+            if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+                session_start();
+            }
+            self::flash('error', 'Tu sesión expiró por inactividad. Inicia sesión de nuevo.');
+
+            return false;
+        }
+
+        $_SESSION['last_activity'] = $now;
+
+        return true;
     }
 
     public static function get(string $key, mixed $default = null): mixed
