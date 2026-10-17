@@ -1,0 +1,147 @@
+<?php
+
+declare(strict_types=1);
+
+namespace Dental\Repositories;
+
+use PDO;
+
+/**
+ * Consultas agregadas para los reportes del consultorio:
+ * ingresos, pacientes nuevos, tratamientos y asistencia.
+ */
+final class ReportRepository
+{
+    public function __construct(private PDO $pdo)
+    {
+    }
+
+    /**
+     * Ingresos por día en el rango [from, to], desglosados por método.
+     *
+     * @return list<array{day:string, cash:float, transfer:float, card:float, total:float}>
+     */
+    public function incomeByDay(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DATE(received_at) AS day,
+                    COALESCE(SUM(CASE WHEN method = 'cash' THEN amount END), 0) AS cash,
+                    COALESCE(SUM(CASE WHEN method = 'transfer' THEN amount END), 0) AS transfer,
+                    COALESCE(SUM(CASE WHEN method = 'card' THEN amount END), 0) AS card,
+                    COALESCE(SUM(amount), 0) AS total
+             FROM payments
+             WHERE deleted_at IS NULL AND DATE(received_at) BETWEEN ? AND ?
+             GROUP BY DATE(received_at)
+             ORDER BY day"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /** Totales del rango: suma global y por método. */
+    public function incomeTotals(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(SUM(CASE WHEN method = 'cash' THEN amount END), 0) AS cash,
+                    COALESCE(SUM(CASE WHEN method = 'transfer' THEN amount END), 0) AS transfer,
+                    COALESCE(SUM(CASE WHEN method = 'card' THEN amount END), 0) AS card,
+                    COALESCE(SUM(amount), 0) AS total,
+                    COUNT(*) AS payments_count
+             FROM payments
+             WHERE deleted_at IS NULL AND DATE(received_at) BETWEEN ? AND ?"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetch() ?: ['cash' => 0, 'transfer' => 0, 'card' => 0, 'total' => 0, 'payments_count' => 0];
+    }
+
+    /** Pacientes dados de alta en el rango. */
+    public function newPatients(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT DATE(created_at) AS day, COUNT(*) AS qty
+             FROM patients
+             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?
+             GROUP BY DATE(created_at)
+             ORDER BY day"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /** Total de pacientes nuevos en el rango. */
+    public function newPatientsTotal(string $from, string $to): int
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT COUNT(*) FROM patients
+             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?'
+        );
+        $stmt->execute([$from, $to]);
+
+        return (int) $stmt->fetchColumn();
+    }
+
+    /**
+     * Tratamientos (partidas de presupuestos completados) en el rango.
+     *
+     * @return list<array{name:string, category:string, qty:int, revenue:float}>
+     */
+    public function treatments(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(pr.name, tpi.description, 'Sin nombre') AS name,
+                    COALESCE(pr.category, 'Sin categoría') AS category,
+                    SUM(tpi.quantity) AS qty,
+                    SUM(tpi.quantity * tpi.price) AS revenue
+             FROM treatment_plan_items tpi
+             JOIN treatment_plans tp ON tp.id = tpi.treatment_plan_id AND tp.deleted_at IS NULL
+             LEFT JOIN procedures pr ON pr.id = tpi.procedure_id
+             WHERE tp.status = 'completed'
+               AND DATE(tp.updated_at) BETWEEN ? AND ?
+             GROUP BY name, category
+             ORDER BY revenue DESC"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Asistencia: citas por estatus en el rango.
+     *
+     * @return list<array{status:string, qty:int}>
+     */
+    public function attendance(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT status, COUNT(*) AS qty
+             FROM appointments
+             WHERE deleted_at IS NULL AND DATE(starts_at) BETWEEN ? AND ?
+             GROUP BY status
+             ORDER BY qty DESC"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /** Citas del rango con detalle (para CSV de asistencia). */
+    public function appointmentsInRange(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT a.id, a.starts_at, a.status,
+                    CONCAT(p.first_name, ' ', p.last_name) AS patient_name,
+                    pv.name AS provider_name
+             FROM appointments a
+             JOIN patients p ON p.id = a.patient_id
+             JOIN providers pv ON pv.id = a.provider_id
+             WHERE a.deleted_at IS NULL AND DATE(a.starts_at) BETWEEN ? AND ?
+             ORDER BY a.starts_at"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+}

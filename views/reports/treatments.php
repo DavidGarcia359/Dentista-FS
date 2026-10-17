@@ -1,0 +1,43 @@
+<?php
+$e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
+$qs = static fn (array $extra = []): string => '?' . http_build_query(array_merge(['from' => $from, 'to' => $to], $extra));
+?>
+<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+    <div>
+        <h1 class="section-title">Tratamientos completados</h1>
+        <p class="text-sm text-gray-500 dark:text-night-muted"><?= $e(date('d/m/Y', strtotime($from))) ?> — <?= $e(date('d/m/Y', strtotime($to))) ?></p>
+    </div>
+    <div class="flex gap-2">
+        <a href="/reportes/tratamientos<?= $e($qs(['format' => 'csv'])) ?>" class="btn-touch">Descargar CSV</a>
+        <a href="/reportes<?= $e($qs()) ?>" class="btn-touch">← Volver</a>
+    </div>
+</div>
+
+<?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
+
+<?php if ($rows === []): ?>
+    <div class="card p-6 text-center text-gray-500 dark:text-night-muted">Sin tratamientos completados en el rango.</div>
+<?php else: ?>
+    <div class="card overflow-x-auto p-4">
+        <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/10">
+            <thead class="bg-gray-50 dark:bg-night-elevated">
+                <tr>
+                    <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Procedimiento</th>
+                    <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Categoría</th>
+                    <th class="px-3 py-2 text-center font-semibold text-navy dark:text-white">Cantidad</th>
+                    <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Ingresos</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                <?php foreach ($rows as $r): ?>
+                    <tr>
+                        <td class="px-3 py-2"><?= $e($r['name']) ?></td>
+                        <td class="px-3 py-2"><?= $e($r['category']) ?></td>
+                        <td class="px-3 py-2 text-center"><?= (int) $r['qty'] ?></td>
+                        <td class="px-3 py-2 text-end font-semibold">$<?= number_format((float) $r['revenue'], 2) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+<?php endif; ?>

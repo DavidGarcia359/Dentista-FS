@@ -19,6 +19,7 @@ use Dental\Controllers\PatientController;
 use Dental\Controllers\ProcedureController;
 use Dental\Controllers\ProviderController;
 use Dental\Controllers\ReminderController;
+use Dental\Controllers\ReportController;
 use Dental\Controllers\SeriesController;
 use Dental\Controllers\SettingsController;
 use Dental\Controllers\TreatmentPlanController;
@@ -48,6 +49,7 @@ use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\ReminderRepository;
+use Dental\Repositories\ReportRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Repositories\UserRepository;
@@ -185,6 +187,10 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
 $makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
     $makeAuth(),
     new AuditLogRepository(Database::instance()),
+);
+$makeReports = static fn (): ReportController => new ReportController(
+    $makeAuth(),
+    new ReportRepository(Database::instance()),
 );
 $makeAppointments = static function () use ($makeAuth): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
@@ -327,6 +333,13 @@ $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, ar
 
 // ---- Bitácora de auditoría (solo admin) -------------------------------
 $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));
+
+// ---- Reportes (Fase 2) ------------------------------------------------
+$router->get('/reportes', static fn (Request $r): Response => $makeReports()->index($r));
+$router->get('/reportes/ingresos', static fn (Request $r): Response => $makeReports()->income($r));
+$router->get('/reportes/pacientes-nuevos', static fn (Request $r): Response => $makeReports()->patients($r));
+$router->get('/reportes/tratamientos', static fn (Request $r): Response => $makeReports()->treatments($r));
+$router->get('/reportes/asistencia', static fn (Request $r): Response => $makeReports()->attendance($r));
 
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));

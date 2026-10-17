@@ -58,6 +58,10 @@ final class Nav
             $items[] = ['label' => 'Bitácora', 'href' => '/bitacora'];
         }
 
+        if ($auth->can('view.reports')) {
+            $items[] = ['label' => 'Reportes', 'href' => '/reportes'];
+        }
+
         return $items;
     }
 }
