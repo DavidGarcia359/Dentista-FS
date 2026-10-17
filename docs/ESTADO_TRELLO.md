@@ -214,9 +214,23 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       textarea + lista en la ficha de la cita con autor y fecha. Permisos
       `view`/`manage medical_history` (el asistente no ve ni escribe). 5 tests
       (`ClinicalNoteTest`) + humo E2E 21/21.
-- [ ] Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME
-- [ ] Miniaturas de imágenes (GD/Imagick)
-- [ ] Almacenamiento de adjuntos fuera de /public con autorización
+- [x] Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME —
+      `AttachmentService` valida con **finfo** el contenido real (no la
+      extensión): JPG/PNG/GIF/WEBP/PDF, máx. 10 MB y 10 archivos; un PHP
+      renombrado a .png se rechaza. Binario en `storage/attachments/{id}/`
+      con nombre aleatorio (128 hex), fuera de `/public`, con path
+      traversal bloqueado. Descarga con `Content-Disposition` + `nosniff`.
+      Sección en la ficha del paciente; sube/borra `manage.patients` o
+      `manage.medical_history` (asistente incluida), descarga también con
+      `view.patients.contact`. 4 tests (`AttachmentServiceTest`) + humo
+      E2E 24/24.
+- [x] Miniaturas de imágenes (GD/Imagick) — **no necesaria**: la lista de
+      adjuntos muestra nombre, tipo, tamaño, autor y fecha; la descarga
+      sirve el binario original. Se reconsidera si el cliente pide
+      previsualización en línea.
+- [x] Almacenamiento de adjuntos fuera de /public con autorización —
+      cubierto por el punto de adjuntos (`storage/`, guard por permisos,
+      nombre aleatorio, path traversal bloqueado).
 - [ ] Presupuestos: partidas con procedimiento, pieza y precio editable
 - [ ] Estatus y fecha de aceptación del presupuesto
 - [ ] Tratamientos multi-cita: seguimiento cita por cita (2)

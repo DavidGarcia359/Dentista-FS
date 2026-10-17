@@ -30,6 +30,20 @@ final class Response
         return new self('', $status, ['Location' => $to]);
     }
 
+    /** Sirve un archivo local con Content-Disposition (adjuntos fuera de /public). */
+    public static function file(string $absPath, string $mime, string $downloadName): self
+    {
+        $body = is_file($absPath) ? (string) file_get_contents($absPath) : '';
+        $safe = str_replace(['"', "\r", "\n"], '', $downloadName);
+
+        return new self($body, $body === '' ? 404 : 200, [
+            'Content-Type' => $mime,
+            'Content-Length' => (string) strlen($body),
+            'Content-Disposition' => 'attachment; filename="' . $safe . '"',
+            'X-Content-Type-Options' => 'nosniff',
+        ]);
+    }
+
     public function body(): string
     {
         return $this->body;

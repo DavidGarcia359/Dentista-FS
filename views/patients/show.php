@@ -167,3 +167,50 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
     <?php endif; ?>
 </div>
 <?php endif; ?>
+
+<!-- Adjuntos: fotos, radiografías y PDFs (fuera de /public) -->
+<div class="card mt-4 p-4">
+    <h3 class="mb-1 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Archivos adjuntos</h3>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Fotos, radiografías o PDFs. Máx. 10 MB por archivo (JPG, PNG, GIF, WEBP, PDF).
+    </p>
+
+    <?php if (! empty($canUploadFiles)): ?>
+        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos" enctype="multipart/form-data" class="mb-4 flex flex-wrap items-end gap-3">
+            <?= \Dental\Core\Csrf::field() ?>
+            <label class="block flex-1 min-w-[200px]">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Seleccionar archivos</span>
+                <input type="file" name="files[]" multiple accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-sm file:font-semibold file:text-white hover:file:opacity-90 dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <button type="submit" class="btn-touch btn-touch-primary">Subir</button>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($attachments === []): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin archivos adjuntos.</p>
+    <?php else: ?>
+        <ul class="space-y-2">
+            <?php foreach ($attachments as $a): ?>
+                <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
+                    <div class="min-w-0">
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>"
+                           class="font-medium text-navy underline hover:text-gold dark:text-gold-light"><?= $e($a['original_name']) ?></a>
+                        <p class="text-xs text-gray-500 dark:text-night-muted">
+                            <?= $e($a['mime']) ?> · <?= number_format((int) $a['size'] / 1024, 0) ?> KB
+                            <?php if (! empty($a['uploader_name'])): ?> · <?= $e($a['uploader_name']) ?><?php endif; ?>
+                            <?php if (! empty($a['created_at'])): ?> · <?= $e(date('d/m/Y H:i', strtotime((string) $a['created_at']))) ?><?php endif; ?>
+                        </p>
+                    </div>
+                    <?php if (! empty($canUploadFiles)): ?>
+                        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
+                              onsubmit="return confirm('¿Eliminar este archivo?')">
+                            <?= \Dental\Core\Csrf::field() ?>
+                            <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                        </form>
+                    <?php endif; ?>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>

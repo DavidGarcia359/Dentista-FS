@@ -274,6 +274,12 @@ docs/                   Requerimientos, decisiones, estado del Trello
   `medical_histories`, upsert 1:1, select sí/no/desconocido). El asistente
   ve solo datos de contacto; la sección clínica requiere `medical_history`.
   6 tests PHPUnit (suite 114/114). Humo E2E 28/28.
+- ✅ Fase 2: adjuntos del expediente — fotos/radiografías/PDFs en la ficha
+  del paciente, validados por **MIME real** (finfo, no la extensión; un
+  PHP renombrado a .png se rechaza). Binario en `storage/attachments/`
+  fuera de `/public` con nombre aleatorio; descarga con
+  `Content-Disposition`. Sube quien gestiona pacientes o historia clínica.
+  4 tests PHPUnit (suite 118/118). Humo E2E 24/24.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -287,7 +293,7 @@ docs/                   Requerimientos, decisiones, estado del Trello
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
 - [x] Historia clínica y ficha del paciente (hecha, ver arriba).
 - [x] Notas de evolución por cita (hecha, ver arriba).
-- [ ] Adjuntos (MIME validado, fuera de `public`).
+- [x] Adjuntos con MIME real fuera de `public` (hechos, ver arriba).
 - [ ] Presupuestos/planes de tratamiento; pagos y anticipos 50%.
 - [ ] Reportes con exportación CSV.
 

@@ -7,6 +7,7 @@ namespace Dental\Controllers;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
 
@@ -16,6 +17,7 @@ final class PatientController extends Controller
         \Dental\Core\Auth $auth,
         private PatientRepository $patients,
         private MedicalHistoryRepository $medicalHistories,
+        private AttachmentRepository $attachments,
     ) {
         parent::__construct($auth);
     }
@@ -58,6 +60,8 @@ final class PatientController extends Controller
             'canHistory' => $canHistory,
             'canEditHistory' => $this->auth->can('manage.medical_history'),
             'history' => $canHistory ? $this->medicalHistories->forPatient((int) $patient['id']) : null,
+            'attachments' => $this->attachments->forPatient((int) $patient['id']),
+            'canUploadFiles' => $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'),
         ]);
     }
 

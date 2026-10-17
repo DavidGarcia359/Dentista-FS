@@ -8,6 +8,7 @@ declare(strict_types=1);
  */
 
 use Dental\Controllers\AppointmentController;
+use Dental\Controllers\AttachmentController;
 use Dental\Controllers\AuthController;
 use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
@@ -32,6 +33,7 @@ use Dental\Core\Session;
 use Dental\Core\View;
 use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\AppointmentSeriesRepository;
+use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\MedicalHistoryRepository;
@@ -44,6 +46,7 @@ use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\AppointmentSeriesService;
+use Dental\Services\AttachmentService;
 use Dental\Services\AvailabilityService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
@@ -119,6 +122,13 @@ $makePatients = static fn (): PatientController => new PatientController(
     $makeAuth(),
     new PatientRepository(Database::instance()),
     new MedicalHistoryRepository(Database::instance()),
+    new AttachmentRepository(Database::instance()),
+);
+$makeAttachments = static fn (): AttachmentController => new AttachmentController(
+    $makeAuth(),
+    new AttachmentRepository(Database::instance()),
+    new PatientRepository(Database::instance()),
+    new AttachmentService($root . '/storage'),
 );
 $makeProviders = static fn (): ProviderController => new ProviderController(
     $makeAuth(),
@@ -226,6 +236,9 @@ $router->get('/pacientes/{id}', static fn (Request $r, array $p): Response => $m
 $router->get('/pacientes/{id}/editar', static fn (Request $r, array $p): Response => $makePatients()->edit($r, $p));
 $router->post('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->update($r, $p));
 $router->post('/pacientes/{id}/historia', static fn (Request $r, array $p): Response => $makePatients()->updateHistory($r, $p));
+$router->post('/pacientes/{id}/archivos', static fn (Request $r, array $p): Response => $makeAttachments()->store($r, $p));
+$router->get('/pacientes/{id}/archivos/{file}', static fn (Request $r, array $p): Response => $makeAttachments()->download($r, $p));
+$router->post('/pacientes/{id}/archivos/{file}/eliminar', static fn (Request $r, array $p): Response => $makeAttachments()->destroy($r, $p));
 $router->post('/pacientes/{id}/eliminar', static fn (Request $r, array $p): Response => $makePatients()->destroy($r, $p));
 
 $router->get('/dentistas', static fn (Request $r): Response => $makeProviders()->index($r));
