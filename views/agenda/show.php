@@ -148,3 +148,38 @@ $colorFor = static function (string $status): string {
         </ol>
     <?php endif; ?>
 </div>
+
+<?php if ($canWriteNotes || $clinicalNotes !== []): ?>
+<!-- Notas de evolución: registro clínico (permiso medical_history) -->
+<div class="card mt-4 p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Notas de evolución</h3>
+
+    <?php if ($canWriteNotes): ?>
+        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/notas" class="mb-4 space-y-2">
+            <?= \Dental\Core\Csrf::field() ?>
+            <textarea name="body" rows="3" maxlength="4000" required
+                      placeholder="Evolución, hallazgos, indicaciones…"
+                      class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"></textarea>
+            <button type="submit" class="btn-touch btn-touch-primary">Guardar nota</button>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($clinicalNotes === []): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin notas de evolución.</p>
+    <?php else: ?>
+        <ul class="space-y-3">
+            <?php foreach ($clinicalNotes as $note): ?>
+                <li class="rounded-lg border border-gray-200 p-3 text-sm dark:border-white/10">
+                    <p class="mb-1 flex flex-wrap items-baseline gap-x-2 text-xs text-gray-500 dark:text-night-muted">
+                        <span class="font-semibold text-navy dark:text-white"><?= $e(date('d/m/Y H:i', strtotime((string) $note['created_at']))) ?></span>
+                        <?php if (! empty($note['user_name'])): ?>
+                            <span>· <?= $e($note['user_name']) ?></span>
+                        <?php endif; ?>
+                    </p>
+                    <p class="whitespace-pre-wrap text-gray-700 dark:text-gray-300"><?= $e($note['body']) ?></p>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>
+<?php endif; ?>

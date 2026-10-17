@@ -33,6 +33,7 @@ use Dental\Core\View;
 use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\ChairRepository;
+use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
@@ -161,6 +162,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
             new SettingRepository(Database::instance()),
             new WhatsAppManualSender(),
         ),
+        new ClinicalNoteRepository(Database::instance()),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {
@@ -269,6 +271,7 @@ $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointm
 $router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
 $router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
 $router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
+$router->post('/agenda/citas/{id}/notas', static fn (Request $r, array $p): Response => $makeAppointments()->addNote($r, $p));
 
 // ---- Recordatorios (Fase 1) ------------------------------------------
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));

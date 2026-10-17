@@ -265,6 +265,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   nombra la visita); el día se ajusta al fin de mes (31 → feb). Cada
   visita es una cita normal editable por su ficha con badge "Serie #N ·
   visita i de N". 8 tests PHPUnit (suite 103/103). Humo E2E 21/21.
+- ✅ Fase 2: notas de evolución por cita — textarea + lista en la ficha de
+  la cita (tabla `clinical_notes`, autor y fecha). Permisos clínicos
+  `view`/`manage medical_history`: el asistente no ve ni escribe notas.
+  5 tests PHPUnit (suite 108/108). Humo E2E 21/21.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -277,6 +281,7 @@ docs/                   Requerimientos, decisiones, estado del Trello
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
 - [ ] Historia clínica y adjuntos (MIME validado, fuera de `public`).
+- [x] Notas de evolución por cita (hecha, ver arriba).
 - [ ] Presupuestos/planes de tratamiento; pagos y anticipos 50%.
 - [ ] Reportes con exportación CSV.
 

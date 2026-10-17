@@ -10,6 +10,7 @@ use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\ChairRepository;
+use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderRepository;
@@ -51,6 +52,7 @@ final class AppointmentController extends Controller
         private ProcedureRepository $procedures,
         private SettingRepository $settings,
         private ReminderService $reminders,
+        private ClinicalNoteRepository $clinicalNotes,
     ) {
         parent::__construct($auth);
     }
@@ -143,7 +145,48 @@ final class AppointmentController extends Controller
             'desde' => $this->backTo($request),
             'waLink' => $this->whatsappLink($appointment),
             'series' => $this->seriesInfo($appointment),
+            'clinicalNotes' => $this->auth->can('view.medical_history')
+                ? $this->clinicalNotes->forAppointment((int) $appointment['id'])
+                : [],
+            'canWriteNotes' => $this->auth->can('manage.medical_history'),
         ]);
+    }
+
+    /** Nota de evolución por cita (registro clínico; permiso manage.medical_history). */
+    public function addNote(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.medical_history')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
+        $ficha = '/agenda/citas/' . (int) ($params['id'] ?? 0);
+
+        if ($appointment === null) {
+            return Response::html('Cita no encontrada.', 404);
+        }
+
+        $body = trim((string) $request->input('body', ''));
+
+        if ($body === '') {
+            return $this->flashTo($ficha, 'Escribe la nota de evolución.', 'error');
+        }
+
+        if (mb_strlen($body) > ClinicalNoteRepository::MAX_BODY) {
+            return $this->flashTo(
+                $ficha,
+                'La nota no puede superar ' . ClinicalNoteRepository::MAX_BODY . ' caracteres.',
+                'error',
+            );
+        }
+
+        $this->clinicalNotes->create((int) $appointment['id'], (int) $this->auth->id(), $body);
+
+        return $this->flashTo($ficha, 'Nota de evolución registrada.');
     }
 
     /** Etiqueta de la serie a la que pertenece la cita, o null si es suelta. */

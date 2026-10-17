@@ -202,7 +202,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
 - [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo)
-- [ ] Notas de evolución por cita
+- [x] Notas de evolución por cita — tabla `clinical_notes` (migración 014 +
+      015 alinea el esquema vivo de producción, que venía de la era Laravel);
+      textarea + lista en la ficha de la cita con autor y fecha. Permisos
+      `view`/`manage medical_history` (el asistente no ve ni escribe). 5 tests
+      (`ClinicalNoteTest`) + humo E2E 21/21.
 - [ ] Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME
 - [ ] Miniaturas de imágenes (GD/Imagick)
 - [ ] Almacenamiento de adjuntos fuera de /public con autorización
