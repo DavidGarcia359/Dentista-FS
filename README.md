@@ -172,6 +172,9 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
 - Pagos (efectivo/transferencia/tarjeta) con recibo imprimible.
 - Reportes: ingresos, pacientes por fuente, tratamientos, asistencia. Exportación CSV.
 - Auditoría, consentimiento, PWA, respaldos y restauración.
+- UI responsive: nav agrupada (primarios inline + dropdown "Más"), hamburger
+  hasta 1024px, targets táctiles 44px, agenda con columna de horas sticky y
+  ancho dinámico por dentista, dashboard con enlaces por permiso.
 
 ## Fases (Plan de Acción)
 
