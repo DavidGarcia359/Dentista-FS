@@ -20,7 +20,13 @@ $colorFor = static function (string $status): string {
             <?= $e(date('H:i', strtotime($appt['starts_at']))) ?>–<?= $e(date('H:i', strtotime($appt['ends_at']))) ?>
         </p>
     </div>
-    <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver a la agenda</a>
+    <div class="flex flex-wrap gap-3">
+        <?php if ((string) $appt['status'] === 'completed'): ?>
+            <a href="/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
+               class="btn-touch btn-touch-primary">Agendar siguiente</a>
+        <?php endif; ?>
+        <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver a la agenda</a>
+    </div>
 </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>

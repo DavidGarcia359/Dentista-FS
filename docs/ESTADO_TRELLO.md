@@ -111,7 +111,12 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       solo cuando la cita ya superó todas las validaciones (sin huérfanos),
       nombre partido en first/last con `preg_split`, flash "Paciente X
       creado. …". Humo E2E 16/16.
-- [ ] Acción "Agendar siguiente" tras cerrar una cita
+- [x] Acción "Agendar siguiente" tras cerrar una cita — al marcar
+      "Completada" la ficha redirige a sí misma y muestra el botón
+      "Agendar siguiente" que abre `/agenda/citas/nueva` con paciente,
+      dentista, sillón y duración precargados (GET acepta `paciente`,
+      `dentista`, `sillon`, `duracion`; duración fuera de 15-600 se
+      ignora). Humo E2E 15/15.
 - [ ] Series de citas mensuales (ortodoncia, N visitas editables)
 - [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
 - [ ] Agendar en 1-2 toques desde el buscador de disponibilidad

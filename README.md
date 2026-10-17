@@ -224,6 +224,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
   aplican solo si el estatus esperado sigue vigente (`WHERE status = ?`,
   si no, "La cita cambió con otro usuario"); 3 tests PHPUnit nuevos
   (suite 47/47, 143 aserciones).
+- ✅ Fase 1: agendar siguiente — al completar una cita la ficha muestra
+  "Agendar siguiente" con paciente/dentista/sillón/duración precargados
+  en el formulario de nueva cita. Humo E2E 15/15.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

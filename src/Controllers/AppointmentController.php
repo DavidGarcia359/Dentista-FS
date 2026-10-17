@@ -185,6 +185,12 @@ final class AppointmentController extends Controller
             return $this->flashTo($back, 'La cita cambió con otro usuario; recarga la página.', 'error');
         }
 
+        // Al cerrar la cita se vuelve a la ficha: ahí está la acción
+        // "Agendar siguiente" para agendar de inmediato la próxima visita.
+        if ($new === 'completed') {
+            return $this->flashTo('/agenda/citas/' . (int) $appointment['id'], 'Estatus actualizado a ' . $label . '.');
+        }
+
         return $this->flashTo($back, 'Estatus actualizado a ' . $label . '.');
     }
 
@@ -284,6 +290,10 @@ final class AppointmentController extends Controller
             $hora = '09:00';
         }
 
+        // Prefills opcionales (p. ej. "Agendar siguiente" desde la ficha):
+        // paciente, sillón y duración solo si vienen sanos; 0 = vacío.
+        $duracion = (int) $request->query('duracion', 0);
+
         return $this->render('agenda/form', [
             'title' => 'Nueva cita',
             'appointment' => null,
@@ -295,7 +305,10 @@ final class AppointmentController extends Controller
             'presets' => [
                 'fecha' => $fecha,
                 'hora' => $hora,
+                'patient_id' => (int) $request->query('paciente', 0),
                 'provider_id' => (int) $request->query('dentista', 0),
+                'chair_id' => (int) $request->query('sillon', 0),
+                'duration' => $duracion >= 15 && $duracion <= 600 ? (string) $duracion : '',
             ],
             'errors' => [],
         ]);
