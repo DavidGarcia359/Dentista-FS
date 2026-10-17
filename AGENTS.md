@@ -30,7 +30,9 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 - Composer (`C:\Tools\composer\composer.phar`): SOLO autoload PSR-4 + PHPUnit.
   La red del entorno local puede fallar; el repo incluye autoload propio en
   `public/index.php` y `tests/bootstrap.php` como respaldo.
-- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit` (PHPUnit 11, SQLite en memoria).
+- Tests: `C:\xampp\php\php.exe vendor\bin\phpunit` (PHPUnit 11; tests
+  unitarios + `AppointmentValidationTest` que crea la BD MySQL temporal
+  `dentista_fs_phpunit` — auto-skip si XAMPP MySQL no corre).
 - El histórico en **Laravel 12 vive en la rama `jb`** como referencia de reglas de
   negocio, esquema y tests; NO usarlo como base de código nuevo.
 
@@ -81,7 +83,8 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
   núcleo (router, PDO, migraciones, auth+roles), sistema de diseño de `jb` aplicado
   (navy/gold, modo oscuro, componentes táctiles) y CRUDs base (pacientes con búsqueda
   y soft delete, dentistas, sillones, procedimientos, usuarios con protecciones).
-  Seeders de catálogo en `migrate.php --seed`. 31 tests + humo auth 12/12 +
+  Seeders de catálogo en `migrate.php --seed`. 44 tests (empalmes con BD de
+  prueba) + humo auth 12/12 +
   humo CRUD 24/24. Falta solo validar precios/horario con el cliente y arrancar
   la Fase 1 (agenda).
 - **Rama `jb` (histórico Laravel):** Fases 0-3 construidas (agenda, expediente,

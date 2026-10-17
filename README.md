@@ -102,8 +102,13 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 C:\xampp\php\php.exe vendor\bin\phpunit
 ```
 
-PHPUnit 11 con base SQLite en memoria. TDD obligatorio para las reglas críticas
-(empalmes de citas, disponibilidad, regla de recordatorios); los CRUDs simples no
+PHPUnit 11: tests unitarios puros (router, gate, csrf, migrator, auth) más
+`AppointmentValidationTest` con las reglas críticas (horario de atención,
+bloqueos y empalmes de dentista/sillón). Ese test crea su propia BD
+`dentista_fs_phpunit` con las migraciones y la borra al terminar: requiere
+XAMPP MySQL corriendo; si no responde, la clase se omite (skip) y el resto
+de la suite pasa igual. TDD obligatorio para las reglas críticas
+(empalmes, disponibilidad, regla de recordatorios); los CRUDs simples no
 requieren ese rigor.
 
 ## Estructura
@@ -120,7 +125,8 @@ views/                  Plantillas PHP nativas: layouts, partials, components,
                         procedures, users, auth, errors)
 database/migrations/    .sql numerados (001-010) aplicados por scripts/migrate.php
 scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
-tests/                  PHPUnit (router, gate, csrf, migrator, auth)
+tests/                  PHPUnit (router, gate, csrf, migrator, auth,
+                        validación de empalmes con BD de prueba)
 docs/                   Requerimientos, decisiones, estado del Trello
 ```
 

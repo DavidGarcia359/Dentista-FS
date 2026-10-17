@@ -67,11 +67,20 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       vacío) + links en `partials/head.php`. Instalable en Chrome; sin
       service worker. Humo E2E 14/14.
 - [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo) — mover a Fase 2
-- [ ] Integrar Alpine.js y HTMX — recomendar cancelar (Alpine ya está; HTMX va contra el plan)
+- [x] Integrar Alpine.js y HTMX — **CANCELADO** (decisión acordada): Alpine
+      ya está por CDN y cubre la interacción; HTMX va contra el plan de
+      "sin build complejo". Solo se reconsidera si el cliente lo pide.
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión, no código)
 
 ### Fase 1 — Agenda (prioridad máxima)
-- [ ] Validación de empalmes en backend + pruebas PHPUnit (1)
+- [x] Validación de empalmes en backend + pruebas PHPUnit (1) — la
+      validación ya vivía en `AppointmentService`; se cerró con 13 tests en
+      `tests/AppointmentValidationTest.php` (BD propia `dentista_fs_phpunit`
+      migrada por clase, fixtures de citas/bloqueos, auto-skip sin MySQL):
+      hueco libre, tope exacto, cita cancelada, fin≤inicio, domingo cerrado,
+      fuera de horario (madrugada y noche), bloqueo de dentista y global,
+      empalme de dentista y de sillón, solapes por izquierda y derecha.
+      Suite: 44/44 (130 aserciones).
 - [x] Estatus de cita (programada / confirmada / atendida / cancelada / no
       asistió) — ficha de la cita en `GET /agenda/citas/{id}` con cambio
       `POST /agenda/citas/{id}/estatus` (5 estatus alcanzables + motivo
@@ -96,7 +105,9 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Botón wa.me con mensaje precargado + normalización de teléfono
 - [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
-- [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios)
+- [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
+      empalmes ya cubiertos en `AppointmentValidationTest` (44/44); faltan
+      buscador y recordatorios cuando esas tarjetas existan
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes
