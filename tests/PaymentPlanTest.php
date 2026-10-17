@@ -196,6 +196,49 @@ final class PaymentPlanTest extends TestCase
         $this->assertSame('draft', self::$plans->find($planId)['status']);
     }
 
+    public function testDepositoRequeridoEnProcedimientoConAnticipo(): void
+    {
+        // Crear procedimiento que requiere anticipo.
+        $procedures = new ProcedureRepository(self::$pdo);
+        $procId = $procedures->create([
+            'name' => 'Blanqueamiento',
+            'category' => 'Estética',
+            'default_duration_minutes' => 60,
+            'base_price' => 2000.00,
+            'requires_deposit' => true,
+            'deposit_percent' => 50,
+        ]);
+
+        $planId = self::$plans->create([
+            'patient_id' => self::$patientId,
+            'provider_id' => null,
+            'description' => 'Blanqueamiento',
+            'notes' => null,
+        ]);
+        self::$plans->addItem($planId, $procId, null, 'Blanqueamiento', 1, 2000.00);
+        self::$plans->recalcTotal($planId);
+
+        $info = self::$plans->depositInfo($planId);
+        $this->assertNotNull($info, 'Procedimiento con requires_deposit genera anticipo');
+        $this->assertSame(50, $info['percent']);
+        $this->assertSame(1000.00, $info['amount'], '50% de $2000 = $1000');
+    }
+
+    public function testSinDepositoCuandoProcedimientoNoLoRequiere(): void
+    {
+        $planId = self::$plans->create([
+            'patient_id' => self::$patientId,
+            'provider_id' => null,
+            'description' => null,
+            'notes' => null,
+        ]);
+        // Procedimiento 1 = Consulta (requires_deposit = 0).
+        self::$plans->addItem($planId, 1, null, 'Consulta', 1, 400.00);
+        self::$plans->recalcTotal($planId);
+
+        $this->assertNull(self::$plans->depositInfo($planId), 'Sin requires_deposit no hay anticipo');
+    }
+
     // --- helpers ---
 
     private function crearPlanAceptado(float $total): int

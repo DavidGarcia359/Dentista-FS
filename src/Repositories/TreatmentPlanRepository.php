@@ -170,4 +170,43 @@ final class TreatmentPlanRepository
         $stmt = $this->pdo->prepare('UPDATE treatment_plans SET deleted_at = NOW() WHERE id = ?');
         $stmt->execute([$planId]);
     }
+
+    /**
+     * Info de anticipo si alguna partida usa un procedimiento con requires_deposit.
+     * Devuelve null cuando no se requiere anticipo.
+     *
+     * @return array{percent:int, amount:float}|null
+     */
+    public function depositInfo(int $planId): ?array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT MAX(pr.deposit_percent) AS max_percent
+             FROM treatment_plan_items tpi
+             JOIN procedures pr ON pr.id = tpi.procedure_id
+             WHERE tpi.treatment_plan_id = ? AND pr.requires_deposit = 1'
+        );
+        $stmt->execute([$planId]);
+        $percent = $stmt->fetchColumn();
+
+        if ($percent === false || $percent === null || (int) $percent <= 0) {
+            return null;
+        }
+
+        $plan = $this->find($planId);
+
+        if ($plan === null) {
+            return null;
+        }
+
+        $total = (float) $plan['total'];
+
+        if ($total <= 0) {
+            return null;
+        }
+
+        return [
+            'percent' => (int) $percent,
+            'amount' => round($total * (int) $percent / 100, 2),
+        ];
+    }
 }

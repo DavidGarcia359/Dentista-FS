@@ -48,12 +48,13 @@ final class TreatmentPlanController extends Controller
 
         $plans = $this->plans->forPatient($patientId);
 
-        // Adjunta items y saldo a cada presupuesto.
+        // Adjunta items, saldo y anticipo a cada presupuesto.
         foreach ($plans as &$plan) {
             $pid = (int) $plan['id'];
             $plan['items'] = $this->plans->items($pid);
             $plan['paid'] = $this->payments->sumForPlan($pid);
             $plan['balance'] = (float) $plan['total'] - $plan['paid'];
+            $plan['deposit'] = $this->plans->depositInfo($pid);
         }
         unset($plan);
 

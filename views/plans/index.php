@@ -32,6 +32,8 @@
         [$label, $classes] = $statusLabels[$plan['status']] ?? [$plan['status'], ''];
         $paid = (float) ($plan['paid'] ?? 0);
         $balance = (float) ($plan['balance'] ?? 0);
+        $deposit = $plan['deposit'] ?? null;
+        $depositPending = $deposit !== null && $paid < ($deposit['amount'] - 0.001) && in_array($plan['status'], ['draft', 'accepted'], true);
         ?>
         <div class="card mb-4 p-4">
             <div class="mb-3 flex flex-wrap items-start justify-between gap-3">
@@ -61,6 +63,31 @@
                     <?php endif; ?>
                 </div>
             </div>
+
+            <?php if ($deposit !== null): ?>
+                <div class="mb-3 rounded-lg border border-amber-300 bg-amber-50 px-3 py-2 text-sm dark:border-amber-500/30 dark:bg-amber-500/10">
+                    <?php if ($depositPending): ?>
+                        <span class="font-semibold text-amber-800 dark:text-amber-300">
+                            Anticipo requerido: $<?= number_format($deposit['amount'], 2) ?> (<?= $deposit['percent'] ?>%)
+                        </span>
+                        <?php if (! empty($canManage) && $plan['status'] === 'accepted'): ?>
+                            <form method="post" action="/pacientes/<?= (int) $patient['id'] ?>/pagos" class="mt-2 inline-flex flex-wrap items-end gap-2">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <input type="hidden" name="amount" value="<?= htmlspecialchars(number_format($deposit['amount'], 2, '.', ''), ENT_QUOTES) ?>">
+                                <input type="hidden" name="method" value="cash">
+                                <input type="hidden" name="received_at" value="<?= date('Y-m-d') ?>">
+                                <input type="hidden" name="treatment_plan_id" value="<?= (int) $plan['id'] ?>">
+                                <input type="hidden" name="notes" value="Anticipo <?= $deposit['percent'] ?>% presupuesto #<?= (int) $plan['id'] ?>">
+                                <button type="submit" class="btn-touch btn-touch-primary">Cobrar anticipo</button>
+                            </form>
+                        <?php endif; ?>
+                    <?php else: ?>
+                        <span class="text-amber-800 dark:text-amber-300">
+                            Anticipo de $<?= number_format($deposit['amount'], 2) ?> (<?= $deposit['percent'] ?>%) cubierto.
+                        </span>
+                    <?php endif; ?>
+                </div>
+            <?php endif; ?>
 
             <div class="overflow-x-auto">
                 <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/10">
