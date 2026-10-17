@@ -197,6 +197,7 @@ $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointm
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.
 $router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
 $router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
+$router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
 
 $request = Request::fromGlobals();
 

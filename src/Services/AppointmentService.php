@@ -21,8 +21,11 @@ final class AppointmentService
     ) {
     }
 
-    /** Mensaje de error o null si la cita se puede agendar. */
-    public function validate(int $providerId, int $chairId, string $startsAt, string $endsAt): ?string
+    /**
+     * Mensaje de error o null si la cita se puede agendar.
+     * $exceptId: id de la propia cita al reprogramarla (no se empalma consigo).
+     */
+    public function validate(int $providerId, int $chairId, string $startsAt, string $endsAt, ?int $exceptId = null): ?string
     {
         if ($endsAt <= $startsAt) {
             return 'La hora de fin debe ser posterior a la hora de inicio.';
@@ -43,7 +46,7 @@ final class AppointmentService
             return 'El dentista no está disponible en ese horario (vacaciones, festivo o ausencia).';
         }
 
-        foreach ($this->appointments->overlapping($startsAt, $endsAt) as $row) {
+        foreach ($this->appointments->overlapping($startsAt, $endsAt, $exceptId) as $row) {
             if ((int) $row['provider_id'] === $providerId) {
                 return 'El dentista ya tiene otra cita que se empalma con ese horario.';
             }

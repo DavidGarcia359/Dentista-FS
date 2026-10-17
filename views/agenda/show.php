@@ -86,6 +86,29 @@ $colorFor = static function (string $status): string {
     </div>
 </div>
 
+<!-- Reprogramar -->
+<div class="card mt-4 p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Reprogramar</h3>
+    <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" class="flex flex-wrap items-end gap-3">
+        <?= \Dental\Core\Csrf::field() ?>
+        <label class="block text-sm font-medium text-gray-700 dark:text-night-text">
+            Fecha
+            <input type="date" name="fecha" required value="<?= $e(date('Y-m-d', strtotime($appt['starts_at']))) ?>"
+                   class="mt-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+        </label>
+        <label class="block text-sm font-medium text-gray-700 dark:text-night-text">
+            Hora
+            <input type="time" name="hora" required step="300" value="<?= $e(date('H:i', strtotime($appt['starts_at']))) ?>"
+                   class="mt-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+        </label>
+        <button type="submit" class="btn-touch btn-touch-primary">Reprogramar</button>
+    </form>
+    <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
+        La cita quedará con estatus "Reprogramada" y el historial registra de qué hora a qué hora se movió.
+        Dura <?= (int) $appt['duration_minutes'] ?> min (se mantiene).
+    </p>
+</div>
+
 <!-- Historial de cambios -->
 <div class="card mt-4 p-4">
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historial de cambios</h3>

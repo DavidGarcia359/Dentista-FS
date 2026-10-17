@@ -188,6 +188,76 @@ final class AppointmentController extends Controller
         return $this->flashTo($back, 'Estatus actualizado a ' . $label . '.');
     }
 
+    /** Mueve la cita a otra fecha/hora: valida horario, bloqueos y empalmes
+     *  (excluyéndose a sí misma) y deja constancia en el historial. */
+    public function reschedule(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.appointments')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
+
+        if ($appointment === null) {
+            return Response::html('Cita no encontrada.', 404);
+        }
+
+        $ficha = '/agenda/citas/' . (int) $appointment['id'];
+        $fecha = trim((string) $request->input('fecha', ''));
+        $hora = trim((string) $request->input('hora', ''));
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1
+            || preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora) !== 1) {
+            return $this->flashTo($ficha, 'Indica una fecha y una hora válidas.', 'error');
+        }
+
+        $newStart = $fecha . ' ' . $hora . ':00';
+
+        if ($newStart === (string) $appointment['starts_at']) {
+            return $this->flashTo($ficha, 'La cita ya está en esa fecha y hora.');
+        }
+
+        $duration = max(15, (int) $appointment['duration_minutes']);
+        $newEnd = date('Y-m-d H:i:s', strtotime($newStart) + $duration * 60);
+
+        $conflict = $this->service->validate(
+            (int) $appointment['provider_id'],
+            (int) $appointment['chair_id'],
+            $newStart,
+            $newEnd,
+            (int) $appointment['id'],
+        );
+
+        if ($conflict !== null) {
+            return $this->flashTo($ficha, $conflict, 'error');
+        }
+
+        $note = 'Reprogramada: de ' . date('d/m/Y H:i', strtotime($appointment['starts_at']))
+            . ' a ' . date('d/m/Y H:i', strtotime($newStart));
+
+        $moved = $this->appointments->reschedule(
+            (int) $appointment['id'],
+            (string) $appointment['status'],
+            $newStart,
+            $newEnd,
+            $note,
+            (int) $this->auth->id(),
+        );
+
+        if (! $moved) {
+            return $this->flashTo($ficha, 'La cita cambió con otro usuario; recarga la página.', 'error');
+        }
+
+        return $this->flashTo(
+            '/agenda?fecha=' . $fecha,
+            'Cita reprogramada al ' . date('d/m/Y', strtotime($newStart)) . ' a las ' . $hora . '.',
+        );
+    }
+
     /** URL de vuelta a la agenda: solo rutas internas que empiezan con /agenda. */
     private function backTo(Request $request): string
     {

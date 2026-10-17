@@ -217,19 +217,73 @@ final class AppointmentRepository
 
     /**
      * Citas activas que se solapan con [startsAt, endsAt).
+     * $exceptId excluye una propia cita (al reprogramarla, para que no choque
+     * consigo misma).
      *
      * @return list<array{provider_id: int, chair_id: int}>
      */
-    public function overlapping(string $startsAt, string $endsAt): array
+    public function overlapping(string $startsAt, string $endsAt, ?int $exceptId = null): array
     {
-        $stmt = $this->pdo->prepare(
-            'SELECT provider_id, chair_id
-             FROM appointments
-             WHERE starts_at < ? AND ends_at > ?
-               AND status NOT IN (\'cancelled\', \'no_show\')'
-        );
-        $stmt->execute([$endsAt, $startsAt]);
+        $sql = 'SELECT provider_id, chair_id
+                FROM appointments
+                WHERE starts_at < ? AND ends_at > ?
+                  AND status NOT IN (\'cancelled\', \'no_show\')';
+        $params = [$endsAt, $startsAt];
+
+        if ($exceptId !== null) {
+            $sql .= ' AND id != ?';
+            $params[] = $exceptId;
+        }
+
+        $stmt = $this->pdo->prepare($sql);
+        $stmt->execute($params);
 
         return $stmt->fetchAll();
+    }
+
+    /**
+     * Reprogramación atómica: mueve inicio/fin, pone estatus rescheduled y
+     * registra el movimiento (con guarda optimista sobre el estatus actual).
+     *
+     * @return bool false = la cita cambió mientras tanto (no se hizo nada)
+     */
+    public function reschedule(
+        int $id,
+        string $expectedStatus,
+        string $startsAt,
+        string $endsAt,
+        ?string $notes,
+        int $userId,
+    ): bool {
+        $now = date('Y-m-d H:i:s');
+        $this->pdo->beginTransaction();
+
+        try {
+            $update = $this->pdo->prepare(
+                'UPDATE appointments
+                 SET starts_at = ?, ends_at = ?, status = \'rescheduled\', updated_at = ?
+                 WHERE id = ? AND status = ?'
+            );
+            $update->execute([$startsAt, $endsAt, $now, $id, $expectedStatus]);
+
+            if ($update->rowCount() === 0) {
+                $this->pdo->rollBack();
+                return false;
+            }
+
+            $history = $this->pdo->prepare(
+                'INSERT INTO appointment_status_history
+                    (appointment_id, from_status, to_status, user_id, notes, created_at, updated_at)
+                 VALUES (?, ?, \'rescheduled\', ?, ?, ?, ?)'
+            );
+            $history->execute([$id, $expectedStatus, $userId, $notes, $now, $now]);
+
+            $this->pdo->commit();
+
+            return true;
+        } catch (\Throwable $e) {
+            $this->pdo->rollBack();
+            throw $e;
+        }
     }
 }
