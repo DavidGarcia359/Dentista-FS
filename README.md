@@ -290,6 +290,12 @@ docs/                   Requerimientos, decisiones, estado del Trello
   estar ambos registrados). 3 tests PHPUnit (suite 129/129). Humo E2E
   27/27.
 
+- ✅ Fase 3: respaldos — `scripts/backup.php` vuelca la BD con
+  mysqldump y copia `storage/attachments` a
+  `storage/backups/YYYY-MM-DD_HHMMSS/`; rota los últimos N respaldos
+  (`BACKUP_KEEP`, por defecto 30). Listo para cron o tarea de Windows.
+  5 tests PHPUnit (suite 134/134). Humo E2E 12/12.
+
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
 
