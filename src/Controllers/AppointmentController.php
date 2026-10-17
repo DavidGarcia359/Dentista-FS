@@ -338,8 +338,18 @@ final class AppointmentController extends Controller
             return $this->form($data, ['form' => $conflict]);
         }
 
+        // El paciente nuevo se crea solo cuando la cita ya superó todas las
+        // validaciones: así nunca queda un paciente huérfano en la BD.
+        $patientId = $data['patient_id'];
+        $isNewPatient = false;
+
+        if ($patientId <= 0) {
+            $patientId = $this->patients->create($this->newPatientData($data));
+            $isNewPatient = true;
+        }
+
         $this->appointments->create(
-            $data['patient_id'],
+            $patientId,
             $data['provider_id'],
             $data['chair_id'],
             $startsAt,
@@ -350,12 +360,34 @@ final class AppointmentController extends Controller
             (int) $this->auth->id(),
         );
 
-        $patient = $this->patients->find($data['patient_id']);
+        $patient = $this->patients->find($patientId);
         $name = $patient !== null
             ? trim($patient['first_name'] . ' ' . $patient['last_name'])
             : '';
 
-        return $this->flashTo('/agenda?fecha=' . $data['fecha'], 'Cita de ' . $name . ' registrada.');
+        $message = 'Cita de ' . $name . ' registrada.';
+
+        if ($isNewPatient) {
+            $message = 'Paciente ' . $name . ' creado. ' . $message;
+        }
+
+        return $this->flashTo('/agenda?fecha=' . $data['fecha'], $message);
+    }
+
+    /** Parte "Nombre Apellido" y arma el payload de PatientRepository::create(). */
+    private function newPatientData(array $data): array
+    {
+        $parts = preg_split('/\s+/', $data['new_patient_name'], 2);
+
+        return [
+            'first_name' => $parts[0] !== '' ? $parts[0] : 'Paciente',
+            'last_name' => $parts[1] ?? '',
+            'phone' => $data['new_patient_phone'],
+            'email' => '',
+            'birth_date' => '',
+            'referred_by' => '',
+            'notes' => 'Alta rápida desde la agenda.',
+        ];
     }
 
     /** Re-render del formulario con errores y lo capturado. */
@@ -383,6 +415,8 @@ final class AppointmentController extends Controller
 
         return [
             'patient_id' => (int) $request->input('patient_id', 0),
+            'new_patient_name' => trim((string) $request->input('new_patient_name', '')),
+            'new_patient_phone' => trim((string) $request->input('new_patient_phone', '')),
             'provider_id' => (int) $request->input('provider_id', 0),
             'chair_id' => (int) $request->input('chair_id', 0),
             'fecha' => trim((string) $request->input('fecha', '')),
@@ -398,7 +432,21 @@ final class AppointmentController extends Controller
     {
         $errors = [];
 
-        if ($data['patient_id'] <= 0 || $this->patients->find($data['patient_id']) === null) {
+        if ($data['patient_id'] <= 0) {
+            // Alta rápida: o se elige un paciente existente, o se dan de alta
+            // en el mismo formulario (nombre + teléfono de 10 dígitos).
+            if ($data['new_patient_name'] === '') {
+                $errors['patient_id'] = 'Selecciona un paciente o marca "¿Es un paciente nuevo?".';
+            } else {
+                if (mb_strlen($data['new_patient_name']) < 2) {
+                    $errors['new_patient_name'] = 'Escribe el nombre completo del paciente (mínimo 2 caracteres).';
+                }
+
+                if (preg_match('/^\d{10}$/', $data['new_patient_phone']) !== 1) {
+                    $errors['new_patient_phone'] = 'El teléfono debe tener 10 dígitos.';
+                }
+            }
+        } elseif ($this->patients->find($data['patient_id']) === null) {
             $errors['patient_id'] = 'Selecciona un paciente.';
         }
 

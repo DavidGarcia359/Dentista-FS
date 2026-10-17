@@ -19,22 +19,51 @@ $oldProcedures = $selectedProcedures;
     </div>
 <?php endif; ?>
 
-<form method="post" action="/agenda/citas" class="card max-w-4xl space-y-4 p-6">
+<form method="post" action="/agenda/citas" class="card max-w-4xl space-y-4 p-6"
+      x-data="{ nuevo: <?= $val('new_patient_name') !== '' ? 'true' : 'false' ?> }">
     <?= \Dental\Core\Csrf::field() ?>
 
     <div class="grid gap-4 sm:grid-cols-2">
-        <label class="block">
-            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</span>
-            <select name="patient_id" required
-                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                <option value="">— Selecciona —</option>
-                <?php foreach ($patients as $pt): ?>
-                    <option value="<?= (int) $pt['id'] ?>" <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
-                        <?= $e(trim($pt['first_name'] . ' ' . $pt['last_name'])) ?> — <?= $e($pt['phone']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
+        <label class="flex items-center gap-2 sm:col-span-2">
+            <input type="checkbox" x-model="nuevo"
+                   class="h-4 w-4 rounded border-gray-300 text-navy focus:ring-gold dark:border-white/15 dark:bg-night-elevated">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">¿Es un paciente nuevo?</span>
         </label>
+
+        <template x-if="!nuevo">
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</span>
+                <select name="patient_id" required
+                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    <option value="">— Selecciona —</option>
+                    <?php foreach ($patients as $pt): ?>
+                        <option value="<?= (int) $pt['id'] ?>" <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
+                            <?= $e(trim($pt['first_name'] . ' ' . $pt['last_name'])) ?> — <?= $e($pt['phone']) ?>
+                        </option>
+                    <?php endforeach; ?>
+                </select>
+            </label>
+        </template>
+
+        <template x-if="nuevo">
+            <div class="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700 dark:text-night-text">Nombre completo *</span>
+                    <input type="text" name="new_patient_name" required minlength="2" maxlength="120"
+                           placeholder="Ej. María López García"
+                           value="<?= $e($val('new_patient_name')) ?>"
+                           class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700 dark:text-night-text">Teléfono (10 dígitos) *</span>
+                    <input type="tel" name="new_patient_phone" required pattern="[0-9]{10}" maxlength="10"
+                           placeholder="6441234567"
+                           value="<?= $e($val('new_patient_phone')) ?>"
+                           class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Se usa para el recordatorio por WhatsApp.</span>
+                </label>
+            </div>
+        </template>
 
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Dentista *</span>

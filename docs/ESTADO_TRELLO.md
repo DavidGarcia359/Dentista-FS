@@ -89,12 +89,22 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       enlazan a la ficha; permiso `manage.appointments`. Humo E2E 26/26.
       (Mostrar el historial en pantalla es la tarjeta aparte.)
 - [ ] Bloqueo optimista contra choques de edición simultánea
-- [ ] Reprogramar cita
+- [x] Reprogramar cita — form en la ficha (`POST
+      /agenda/citas/{id}/reprogramar`, permiso `manage.appointments`),
+      revalida horario/bloqueos/empalmes excluyéndose a sí misma
+      (`overlapping(…, $exceptId)`), guarda optimista por estatus esperado,
+      estatus → `rescheduled` con nota "Reprogramada: de … a …" en el
+      historial, éxito → día nuevo en la agenda. Humo E2E 20/20.
 - [x] Historial de cambios por cita (1) — lista en la ficha de la cita
       (fecha + usuario + `→ estatus` + motivo), `LEFT JOIN users`; vacío →
       "Sin cambios registrados.". La escritura ya venía de la tarjeta de
       estatus. Humo E2E: 4 checks nuevos (30/30 en total).
-- [ ] Alta rápida de paciente desde la pantalla de cita
+- [x] Alta rápida de paciente desde la pantalla de cita — checkbox "¿Es un
+      paciente nuevo?" en `agenda/form.php` (Alpine `x-if` alterna el
+      select por nombre + teléfono de 10 dígitos); el paciente se crea
+      solo cuando la cita ya superó todas las validaciones (sin huérfanos),
+      nombre partido en first/last con `preg_split`, flash "Paciente X
+      creado. …". Humo E2E 16/16.
 - [ ] Acción "Agendar siguiente" tras cerrar una cita
 - [ ] Series de citas mensuales (ortodoncia, N visitas editables)
 - [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)

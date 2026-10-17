@@ -212,6 +212,14 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 3: manifest e iconos PWA — assets de la marca copiados de `jb`
   (`/manifest.json` instalable + iconos 192/512/svg, favicon y
   apple-touch-icon enlazados desde el head).
+- ✅ Fase 1: reprogramar cita — desde la ficha (`POST
+  /agenda/citas/{id}/reprogramar`) con revalidación completa (horario,
+  bloqueos y empalmes excluyendo la propia cita), estatus `rescheduled` y
+  nota de "de … a …" en el historial. Humo E2E 20/20.
+- ✅ Fase 1: alta rápida de paciente — checkbox "¿Es un paciente nuevo?"
+  en el formulario de cita (Alpine alterna select vs. nombre + teléfono),
+  alta dentro del mismo submit solo tras validar la cita, sin pacientes
+  huérfanos. Humo E2E 16/16.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
