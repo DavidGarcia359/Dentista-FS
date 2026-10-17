@@ -31,6 +31,10 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             <a href="/pacientes/<?= (int) $p['id'] ?>/editar"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Editar datos</a>
         <?php endif; ?>
+        <?php if (! empty($canPlans)): ?>
+            <a href="/pacientes/<?= (int) $p['id'] ?>/presupuestos"
+               class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Presupuestos</a>
+        <?php endif; ?>
         <a href="/pacientes" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver</a>
     </div>
 </div>
@@ -258,6 +262,135 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
         <?php else: ?>
             <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">Ambas aceptaciones ya están registradas.</p>
         <?php endif; ?>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<!-- Presupuestos resumen -->
+<?php if (! empty($canPlans)): ?>
+<div class="card mt-4 p-4">
+    <div class="mb-3 flex items-center justify-between">
+        <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Presupuestos</h3>
+        <a href="/pacientes/<?= (int) $p['id'] ?>/presupuestos" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">Ver todos →</a>
+    </div>
+    <?php if (empty($plans)): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin presupuestos.</p>
+    <?php else: ?>
+        <ul class="space-y-2">
+            <?php foreach (array_slice($plans, 0, 3) as $plan): ?>
+                <?php
+                $stLabels = ['draft' => 'Borrador', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'completed' => 'Completado', 'cancelled' => 'Cancelado'];
+                $bal = (float) ($plan['balance'] ?? 0);
+                ?>
+                <li class="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
+                    <div>
+                        <span class="font-medium text-navy dark:text-white">#<?= (int) $plan['id'] ?></span>
+                        <span class="ml-2 text-xs text-gray-500 dark:text-night-muted"><?= $stLabels[$plan['status']] ?? $plan['status'] ?></span>
+                        <?php if (! empty($plan['description'])): ?>
+                            <span class="ml-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($plan['description']) ?></span>
+                        <?php endif; ?>
+                    </div>
+                    <div class="text-end">
+                        <span class="font-semibold text-navy dark:text-gold-light">$<?= number_format((float) $plan['total'], 2) ?></span>
+                        <?php if ($bal > 0.001): ?>
+                            <span class="ml-2 text-xs text-red-600 dark:text-red-400">Saldo $<?= number_format($bal, 2) ?></span>
+                        <?php endif; ?>
+                    </div>
+                </li>
+            <?php endforeach; ?>
+        </ul>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<!-- Pagos -->
+<?php if (! empty($canPayments)): ?>
+<div class="card mt-4 p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historial de pagos</h3>
+
+    <?php if (! empty($canManagePayments)): ?>
+        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos" class="mb-4 flex flex-wrap items-end gap-3">
+            <?= \Dental\Core\Csrf::field() ?>
+            <label class="block">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Importe ($)</span>
+                <input type="number" name="amount" min="0.01" step="0.01" required
+                       class="mt-1 w-28 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <label class="block">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Método</span>
+                <select name="method" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                    <option value="cash">Efectivo</option>
+                    <option value="transfer">Transferencia</option>
+                    <option value="card">Tarjeta</option>
+                </select>
+            </label>
+            <label class="block">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Fecha</span>
+                <input type="date" name="received_at" value="<?= date('Y-m-d') ?>" required
+                       class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <?php if (! empty($plans)): ?>
+                <label class="block">
+                    <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Presupuesto (opcional)</span>
+                    <select name="treatment_plan_id" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                        <option value="">— Ninguno —</option>
+                        <?php foreach ($plans as $plan): ?>
+                            <?php if (in_array($plan['status'], ['accepted', 'draft'], true)): ?>
+                                <option value="<?= (int) $plan['id'] ?>">#<?= (int) $plan['id'] ?> — <?= $e($plan['description'] ?? 'Sin descripción') ?> ($<?= number_format((float) $plan['total'], 2) ?>)</option>
+                            <?php endif; ?>
+                        <?php endforeach; ?>
+                    </select>
+                </label>
+            <?php endif; ?>
+            <label class="block flex-1 min-w-[150px]">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Notas</span>
+                <input type="text" name="notes" maxlength="1000"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <button type="submit" class="btn-touch btn-touch-primary">Registrar pago</button>
+        </form>
+    <?php endif; ?>
+
+    <?php if (empty($payments)): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin pagos registrados.</p>
+    <?php else: ?>
+        <div class="overflow-x-auto">
+            <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/10">
+                <thead class="bg-gray-50 dark:bg-night-elevated">
+                    <tr>
+                        <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Fecha</th>
+                        <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Importe</th>
+                        <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Método</th>
+                        <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Notas</th>
+                        <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Registró</th>
+                        <?php if (! empty($canManagePayments)): ?>
+                            <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white"></th>
+                        <?php endif; ?>
+                    </tr>
+                </thead>
+                <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                    <?php foreach ($payments as $pay): ?>
+                        <?php $pmLabels = ['cash' => 'Efectivo', 'transfer' => 'Transferencia', 'card' => 'Tarjeta']; ?>
+                        <tr>
+                            <td class="whitespace-nowrap px-3 py-2"><?= date('d/m/Y H:i', strtotime((string) $pay['received_at'])) ?></td>
+                            <td class="px-3 py-2 text-end font-semibold text-navy dark:text-gold-light">$<?= number_format((float) $pay['amount'], 2) ?></td>
+                            <td class="px-3 py-2"><?= $pmLabels[$pay['method']] ?? $pay['method'] ?></td>
+                            <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['notes'] ?? '') ?></td>
+                            <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['user_name'] ?? '—') ?></td>
+                            <?php if (! empty($canManagePayments)): ?>
+                                <td class="px-3 py-2 text-end">
+                                    <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos/<?= (int) $pay['id'] ?>/eliminar" class="inline"
+                                          onsubmit="return confirm('¿Eliminar este pago?')">
+                                        <?= \Dental\Core\Csrf::field() ?>
+                                        <button type="submit" class="text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                                    </form>
+                                </td>
+                            <?php endif; ?>
+                        </tr>
+                    <?php endforeach; ?>
+                </tbody>
+            </table>
+        </div>
     <?php endif; ?>
 </div>
 <?php endif; ?>

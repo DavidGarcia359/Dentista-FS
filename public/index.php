@@ -14,12 +14,14 @@ use Dental\Controllers\AuthController;
 use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
+use Dental\Controllers\PaymentController;
 use Dental\Controllers\PatientController;
 use Dental\Controllers\ProcedureController;
 use Dental\Controllers\ProviderController;
 use Dental\Controllers\ReminderController;
 use Dental\Controllers\SeriesController;
 use Dental\Controllers\SettingsController;
+use Dental\Controllers\TreatmentPlanController;
 use Dental\Controllers\UserController;
 use Dental\Core\Auth;
 use Dental\Core\Database;
@@ -41,11 +43,13 @@ use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\LoginAttemptRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
+use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\AppointmentSeriesService;
@@ -133,6 +137,22 @@ $makePatients = static fn (): PatientController => new PatientController(
     new MedicalHistoryRepository(Database::instance()),
     new AttachmentRepository(Database::instance()),
     new SettingRepository(Database::instance()),
+    new PaymentRepository(Database::instance()),
+    new TreatmentPlanRepository(Database::instance()),
+);
+$makePayments = static fn (): PaymentController => new PaymentController(
+    $makeAuth(),
+    new PaymentRepository(Database::instance()),
+    new PatientRepository(Database::instance()),
+    new TreatmentPlanRepository(Database::instance()),
+);
+$makePlans = static fn (): TreatmentPlanController => new TreatmentPlanController(
+    $makeAuth(),
+    new TreatmentPlanRepository(Database::instance()),
+    new PatientRepository(Database::instance()),
+    new PaymentRepository(Database::instance()),
+    new ProcedureRepository(Database::instance()),
+    new ProviderRepository(Database::instance()),
 );
 $makeAttachments = static fn (): AttachmentController => new AttachmentController(
     $makeAuth(),
@@ -251,6 +271,17 @@ $router->get('/pacientes/{id}/editar', static fn (Request $r, array $p): Respons
 $router->post('/pacientes/{id}', static fn (Request $r, array $p): Response => $makePatients()->update($r, $p));
 $router->post('/pacientes/{id}/historia', static fn (Request $r, array $p): Response => $makePatients()->updateHistory($r, $p));
 $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p): Response => $makePatients()->consent($r, $p));
+
+// ---- Pagos y presupuestos (Fase 2) ------------------------------------
+$router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
+$router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
+$router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
+$router->get('/pacientes/{id}/presupuestos/nuevo', static fn (Request $r, array $p): Response => $makePlans()->create($r, $p));
+$router->post('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->store($r, $p));
+$router->get('/pacientes/{id}/presupuestos/{plan}/editar', static fn (Request $r, array $p): Response => $makePlans()->edit($r, $p));
+$router->post('/pacientes/{id}/presupuestos/{plan}', static fn (Request $r, array $p): Response => $makePlans()->update($r, $p));
+$router->post('/pacientes/{id}/presupuestos/{plan}/estatus', static fn (Request $r, array $p): Response => $makePlans()->status($r, $p));
+$router->post('/pacientes/{id}/presupuestos/{plan}/eliminar', static fn (Request $r, array $p): Response => $makePlans()->destroy($r, $p));
 $router->post('/pacientes/{id}/archivos', static fn (Request $r, array $p): Response => $makeAttachments()->store($r, $p));
 $router->get('/pacientes/{id}/archivos/{file}', static fn (Request $r, array $p): Response => $makeAttachments()->download($r, $p));
 $router->post('/pacientes/{id}/archivos/{file}/eliminar', static fn (Request $r, array $p): Response => $makeAttachments()->destroy($r, $p));

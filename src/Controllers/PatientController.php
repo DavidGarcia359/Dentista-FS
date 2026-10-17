@@ -11,7 +11,9 @@ use Dental\Core\Response;
 use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
+use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Controllers\SettingsController;
 
 final class PatientController extends Controller
@@ -22,6 +24,8 @@ final class PatientController extends Controller
         private MedicalHistoryRepository $medicalHistories,
         private AttachmentRepository $attachments,
         private SettingRepository $settings,
+        private PaymentRepository $payments,
+        private TreatmentPlanRepository $plans,
     ) {
         parent::__construct($auth);
     }
@@ -67,6 +71,17 @@ final class PatientController extends Controller
             ? ($this->settings->get('privacy_notice') ?? SettingsController::DEFAULT_PRIVACY)
             : null;
 
+        $canPayments = $this->auth->can('view.payments') || $this->auth->can('manage.payments');
+        $canPlans = $this->auth->can('view.presupuestos') || $this->auth->can('manage.presupuestos');
+        $paymentRows = $canPayments ? $this->payments->forPatient((int) $patient['id']) : [];
+        $planRows = $canPlans ? $this->plans->forPatient((int) $patient['id']) : [];
+        // Adjunta saldo a cada presupuesto visible.
+        foreach ($planRows as &$pr) {
+            $pr['paid'] = $this->payments->sumForPlan((int) $pr['id']);
+            $pr['balance'] = (float) $pr['total'] - $pr['paid'];
+        }
+        unset($pr);
+
         return $this->render('patients/show', [
             'title' => 'Ficha de ' . $patient['first_name'] . ' ' . $patient['last_name'],
             'patient' => $patient,
@@ -80,6 +95,12 @@ final class PatientController extends Controller
             'privacyAgreedAt' => $consentRow['privacy_agreed_at'] ?? null,
             'consentAgreedAt' => $consentRow['consent_agreed_at'] ?? null,
             'canConsent' => $canConsent,
+            'payments' => $paymentRows,
+            'canPayments' => $canPayments,
+            'canManagePayments' => $this->auth->can('manage.payments'),
+            'plans' => $planRows,
+            'canPlans' => $canPlans,
+            'canManagePlans' => $this->auth->can('manage.presupuestos'),
         ]);
     }
 
