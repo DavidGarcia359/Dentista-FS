@@ -54,6 +54,10 @@ final class Nav
             $items[] = ['label' => 'Configuración', 'href' => '/configuracion'];
         }
 
+        if ($auth->can('view.audit_log')) {
+            $items[] = ['label' => 'Bitácora', 'href' => '/bitacora'];
+        }
+
         return $items;
     }
 }

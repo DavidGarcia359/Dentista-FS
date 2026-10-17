@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
@@ -63,6 +64,7 @@ final class SettingsController extends Controller
         }
 
         $this->settings->set('appointment_policy', $text);
+        Audit::log('settings_update', 'settings', null, ['key' => 'appointment_policy']);
 
         return $this->flashTo('/configuracion', 'Reglamento actualizado.');
     }
@@ -88,6 +90,7 @@ final class SettingsController extends Controller
         }
 
         $this->settings->set('privacy_notice', $text);
+        Audit::log('settings_update', 'settings', null, ['key' => 'privacy_notice']);
 
         return $this->flashTo('/configuracion', 'Aviso de privacidad actualizado.');
     }
@@ -110,6 +113,7 @@ final class SettingsController extends Controller
         }
 
         $this->settings->set('whatsapp_template', $text);
+        Audit::log('settings_update', 'settings', null, ['key' => 'whatsapp_template']);
 
         return $this->flashTo('/configuracion', 'Plantilla de mensaje actualizada.');
     }
@@ -147,6 +151,7 @@ final class SettingsController extends Controller
         }
 
         $this->settings->set('reminder_rule', json_encode($values, JSON_UNESCAPED_UNICODE));
+        Audit::log('settings_update', 'settings', null, ['key' => 'reminder_rule']);
 
         return $this->flashTo('/configuracion', 'Reglas de recordatorio actualizadas.');
     }
@@ -239,6 +244,7 @@ final class SettingsController extends Controller
         }
 
         $this->settings->set('business_hours', json_encode($hours, JSON_UNESCAPED_UNICODE));
+        Audit::log('settings_update', 'settings', null, ['key' => 'business_hours']);
 
         return $this->flashTo('/configuracion', 'Horario de atención actualizado.');
     }
@@ -283,6 +289,7 @@ final class SettingsController extends Controller
         $endsAt = $endDate . ' ' . $endTime . ':00';
 
         $this->blocks->create($providerId, $startsAt, $endsAt, $reason, $type);
+        Audit::log('settings_update', 'settings', null, ['key' => 'provider_block', 'type' => $type]);
 
         $label = self::TYPES[$type];
 
@@ -300,6 +307,7 @@ final class SettingsController extends Controller
         }
 
         $this->blocks->delete((int) $params['id']);
+        Audit::log('settings_update', 'settings', null, ['key' => 'provider_block_delete', 'block_id' => (int) $params['id']]);
 
         return $this->flashTo('/configuracion', 'Bloqueo eliminado.');
     }

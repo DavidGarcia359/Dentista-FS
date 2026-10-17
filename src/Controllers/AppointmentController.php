@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
@@ -185,6 +186,7 @@ final class AppointmentController extends Controller
         }
 
         $this->clinicalNotes->create((int) $appointment['id'], (int) $this->auth->id(), $body);
+        Audit::log('clinical_note_add', 'appointment', (int) $appointment['id']);
 
         return $this->flashTo($ficha, 'Nota de evolución registrada.');
     }
@@ -277,6 +279,12 @@ final class AppointmentController extends Controller
             return $this->flashTo($back, 'La cita cambió con otro usuario; recarga la página.', 'error');
         }
 
+        Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
+            'from' => (string) $appointment['status'],
+            'to' => $new,
+            'notes' => $notes,
+        ]);
+
         // Al cerrar la cita se vuelve a la ficha: ahí está la acción
         // "Agendar siguiente" para agendar de inmediato la próxima visita.
         if ($new === 'completed') {
@@ -349,6 +357,11 @@ final class AppointmentController extends Controller
         if (! $moved) {
             return $this->flashTo($ficha, 'La cita cambió con otro usuario; recarga la página.', 'error');
         }
+
+        Audit::log('appointment_reschedule', 'appointment', (int) $appointment['id'], [
+            'from' => (string) $appointment['starts_at'],
+            'to' => $newStart,
+        ]);
 
         // Regenera el recordatorio pendiente para la nueva fecha/hora
         // (los ya enviados se conservan en la fila original).
@@ -489,6 +502,11 @@ final class AppointmentController extends Controller
             $data['procedures'],
             (int) $this->auth->id(),
         );
+
+        Audit::log('appointment_create', 'appointment', $appointmentId, [
+            'patient_id' => $patientId,
+            'starts_at' => $startsAt,
+        ]);
 
         $patient = $this->patients->find($patientId);
 

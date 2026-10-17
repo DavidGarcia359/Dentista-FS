@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
@@ -90,10 +91,12 @@ final class AttachmentController extends Controller
         }
 
         if ($saved > 0 && $errors === []) {
+            Audit::log('attachment_upload', 'patient', $patientId, ['count' => $saved]);
             return $this->flashTo($ficha, $saved . ' archivo(s) adjunto(s).');
         }
 
         if ($saved > 0) {
+            Audit::log('attachment_upload', 'patient', $patientId, ['count' => $saved, 'errors' => count($errors)]);
             return $this->flashTo(
                 $ficha,
                 $saved . ' archivo(s) guardado(s). ' . implode(' | ', $errors),
@@ -151,6 +154,10 @@ final class AttachmentController extends Controller
 
         $this->service->deleteFile($attachment);
         $this->attachments->delete((int) $attachment['id']);
+        Audit::log('attachment_delete', 'patient', $patientId, [
+            'attachment_id' => (int) $attachment['id'],
+            'name' => (string) $attachment['original_name'],
+        ]);
 
         return $this->flashTo($ficha, 'Archivo eliminado.');
     }

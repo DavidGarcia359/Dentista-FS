@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
@@ -109,6 +110,7 @@ final class PatientController extends Controller
         }
 
         $this->medicalHistories->save($id, $data);
+        Audit::log('medical_history_update', 'patient', $id);
 
         return $this->flashTo($ficha, 'Historia clínica guardada.');
     }
@@ -140,6 +142,7 @@ final class PatientController extends Controller
         }
 
         $this->medicalHistories->stampConsent($id, $privacy, $consent);
+        Audit::log('consent_stamp', 'patient', $id, ['privacy' => $privacy, 'consent' => $consent]);
 
         $parts = [];
         if ($privacy) {
@@ -217,6 +220,7 @@ final class PatientController extends Controller
         }
 
         $id = $this->patients->create($data);
+        Audit::log('patient_create', 'patient', $id, ['name' => $data['first_name'] . ' ' . $data['last_name']]);
 
         return $this->flashTo('/pacientes', 'Paciente registrado.');
     }
@@ -269,6 +273,7 @@ final class PatientController extends Controller
         }
 
         $this->patients->update($id, $data);
+        Audit::log('patient_update', 'patient', $id);
 
         return $this->flashTo('/pacientes', 'Cambios guardados.');
     }
@@ -284,6 +289,7 @@ final class PatientController extends Controller
         }
 
         $this->patients->softDelete((int) $params['id']);
+        Audit::log('patient_delete', 'patient', (int) $params['id']);
 
         return $this->flashTo('/pacientes', 'Paciente eliminado (borrado lógico).');
     }

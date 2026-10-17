@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Csrf;
 use Dental\Core\Request;
@@ -44,6 +45,7 @@ final class AuthController
 
         // Rate limiting: demasiados fallos recientes para este email+IP.
         if ($this->loginAttempts !== null && $this->loginAttempts->isBlocked($email, $ip)) {
+            Audit::log('login_blocked', 'user', null, ['email' => $email, 'ip' => $ip]);
             Session::flash(
                 'error',
                 'Demasiados intentos fallidos. Espera unos minutos antes de volver a intentar.'
@@ -54,11 +56,13 @@ final class AuthController
 
         if ($this->auth->attempt($email, $password)) {
             $this->loginAttempts?->clear($email, $ip);
+            Audit::log('login', 'user', $this->auth->id(), ['email' => $email]);
 
             return Response::redirect('/dashboard');
         }
 
         $this->loginAttempts?->recordFailure($email, $ip);
+        Audit::log('login_failed', 'user', null, ['email' => $email, 'ip' => $ip]);
         Session::flash('error', 'Credenciales incorrectas o usuario desactivado.');
 
         return Response::redirect('/login');
@@ -70,6 +74,7 @@ final class AuthController
             return Response::text('Token CSRF inválido o caducado.', 419);
         }
 
+        Audit::log('logout', 'user', $this->auth->id());
         $this->auth->logout();
 
         return Response::redirect('/login');

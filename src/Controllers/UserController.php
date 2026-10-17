@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
@@ -72,6 +73,7 @@ final class UserController extends Controller
         }
 
         $this->users->create($data['name'], $data['email'], password_hash($data['password'], PASSWORD_DEFAULT), $data['role']);
+        Audit::log('user_create', 'user', null, ['email' => $data['email'], 'role' => $data['role']]);
 
         return $this->flashTo('/usuarios', 'Usuario creado.');
     }
@@ -130,6 +132,7 @@ final class UserController extends Controller
             $data['role'],
             $data['password'] !== '' ? password_hash($data['password'], PASSWORD_DEFAULT) : null,
         );
+        Audit::log('user_update', 'user', $id, ['email' => $data['email'], 'role' => $data['role']]);
 
         return $this->flashTo('/usuarios', 'Cambios guardados.');
     }
@@ -157,6 +160,7 @@ final class UserController extends Controller
         }
 
         $this->users->setActive($id, !(bool) $userEdit['is_active']);
+        Audit::log('user_toggle', 'user', $id, ['activated' => !(bool) $userEdit['is_active']]);
 
         return $this->flashTo('/usuarios', (bool) $userEdit['is_active'] ? 'Usuario desactivado.' : 'Usuario activado.');
     }

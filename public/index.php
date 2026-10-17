@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AttachmentController;
+use Dental\Controllers\AuditLogController;
 use Dental\Controllers\AuthController;
 use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
@@ -34,6 +35,7 @@ use Dental\Core\View;
 use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\AttachmentRepository;
+use Dental\Repositories\AuditLogRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\LoginAttemptRepository;
@@ -159,6 +161,10 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
     new SettingRepository(Database::instance()),
     new ProviderBlockRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
+);
+$makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
+    $makeAuth(),
+    new AuditLogRepository(Database::instance()),
 );
 $makeAppointments = static function () use ($makeAuth): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
@@ -286,6 +292,9 @@ $router->post('/configuracion/plantilla', static fn (Request $r): Response => $m
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
+
+// ---- Bitácora de auditoría (solo admin) -------------------------------
+$router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));
 
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));

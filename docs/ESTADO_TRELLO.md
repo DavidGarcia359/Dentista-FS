@@ -253,7 +253,17 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       Laravel). El formulario desaparece al tener ambos sellos. Dentista
       y asistente (`manage.patients`) registran; 3 tests (`ConsentTest`)
       + humo E2E 27/27.
-- [ ] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas)
+- [x] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas) —
+      tabla `audit_logs` (migración 020, recrea la de la era Laravel con
+      esquema propio), `Audit::log()` estático invocable desde cualquier
+      controller sin inyectar (incluye AuthController). Hooks en login
+      (éxito/fallo/bloqueo/logout), pacientes (alta/edición/borrado),
+      historia clínica, consentimiento, citas (alta/estatus/reprogramación/notas),
+      adjuntos (subida/borrado), configuración (reglamento/aviso/plantilla/
+      recordatorio/horario/bloqueos) y usuarios (alta/edición/activación).
+      Vista admin `/bitacora` con filtro por acción y paginación (solo
+      admin: 403 para dentista/asistente). 5 tests (`AuditLogTest`) +
+      humo E2E 20/20.
 - [x] Service Worker: cache de assets estáticos (manifest e iconos) —
       `public/sw.js` (cache `dentalfs-v1`, precache de iconos/manifest,
       cache-first solo same-origin estáticos; HTML y CDN siempre a red) +

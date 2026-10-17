@@ -32,6 +32,7 @@ return [
         'manage.providers',
         'manage.chairs',
         'manage.procedures',
+        'view.audit_log',
     ],
 
     'roles' => [

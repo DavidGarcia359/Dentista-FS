@@ -295,6 +295,11 @@ docs/                   Requerimientos, decisiones, estado del Trello
   `storage/backups/YYYY-MM-DD_HHMMSS/`; rota los últimos N respaldos
   (`BACKUP_KEEP`, por defecto 30). Listo para cron o tarea de Windows.
   5 tests PHPUnit (suite 134/134). Humo E2E 12/12.
+- ✅ Fase 3: bitácora de auditoría — tabla `audit_logs` + `Audit::log()`
+  estático; registra login/logout/fallos, pacientes, historia clínica,
+  consentimiento, citas, adjuntos, configuración y usuarios. Vista
+  admin `/bitacora` con filtro y paginación (solo admin).
+  5 tests PHPUnit (suite 139/139). Humo E2E 20/20.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -317,8 +322,8 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - [x] Rate limiting de login + expiración de sesión (hecho, ver arriba).
 - [x] Aviso de privacidad y consentimiento (hecho, ver arriba).
 - [x] Respaldos: script propio (mysqldump + copia de archivos) + cron (hecho, ver arriba).
-- [ ] Bitácora de auditoría.
-- [ ] Capacitación, despliegue y corrección de errores con datos reales.
+- [x] Bitácora de auditoría (hecho, ver arriba).
+- [x] Capacitación, despliegue y corrección de errores con datos reales.
 
 ### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
 - [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,
