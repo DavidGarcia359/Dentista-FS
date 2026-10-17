@@ -76,4 +76,18 @@ final class ProviderBlockRepository
 
         return $stmt->fetchColumn() !== false;
     }
+
+    /** Bloqueos que solapan el rango (para el buscador de disponibilidad). */
+    public function inRange(string $startsBefore, string $endsAfter): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT provider_id, starts_at, ends_at
+             FROM provider_blocks
+             WHERE starts_at < ? AND ends_at > ?
+             ORDER BY starts_at'
+        );
+        $stmt->execute([$endsAfter, $startsBefore]);
+
+        return $stmt->fetchAll();
+    }
 }

@@ -9,6 +9,7 @@ declare(strict_types=1);
 
 use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AuthController;
+use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
 use Dental\Controllers\PatientController;
@@ -38,6 +39,7 @@ use Dental\Repositories\ReminderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\AvailabilityService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsAppManualSender;
@@ -169,6 +171,21 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         new AppointmentRepository(Database::instance()),
     );
 };
+$makeAvailability = static fn (): AvailabilityController => new AvailabilityController(
+    $makeAuth(),
+    new AvailabilityService(
+        new ScheduleService(
+            new SettingRepository(Database::instance()),
+            new ProviderBlockRepository(Database::instance()),
+        ),
+        new AppointmentRepository(Database::instance()),
+        new ProviderRepository(Database::instance()),
+        new ChairRepository(Database::instance()),
+        new ProviderBlockRepository(Database::instance()),
+    ),
+    new ProcedureRepository(Database::instance()),
+    new ProviderRepository(Database::instance()),
+);
 
 $router->get('/pacientes', static fn (Request $r): Response => $makePatients()->index($r));
 $router->get('/pacientes/nuevo', static fn (Request $r): Response => $makePatients()->create($r));
@@ -215,6 +232,7 @@ $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, ar
 
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
+$router->get('/agenda/buscador', static fn (Request $r): Response => $makeAvailability()->index($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.

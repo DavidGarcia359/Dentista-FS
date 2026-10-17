@@ -118,8 +118,21 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `dentista`, `sillon`, `duracion`; duración fuera de 15-600 se
       ignora). Humo E2E 15/15.
 - [ ] Series de citas mensuales (ortodoncia, N visitas editables)
-- [ ] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
-- [ ] Agendar en 1-2 toques desde el buscador de disponibilidad
+- [x] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
+      — `AvailabilityService` (grid cada 30 min desde apertura hasta cierre,
+      duración del procedimiento o manual, bloqueos global/dentista, empalme
+      de dentista y sillones ocupados ⇒ propone sillón libre concreto;
+      dentista 0 = cualquiera activo; rango máx. 31 días / 100 huecos).
+      `GET /agenda/buscador` (nav "Buscador" + botón "Buscar hueco" en la
+      vista día), filtros desde/hasta/procedimiento/duración/dentista.
+      Nuevos `AppointmentRepository::busyInRange` y
+      `ProviderBlockRepository::inRange`. 10 tests
+      (`AvailabilityServiceTest`) + humo E2E 28/28.
+- [x] Agendar en 1-2 toques desde el buscador de disponibilidad — cada
+      hueco enlaza a `/agenda/citas/nueva` con `fecha/hora/dentista/sillon/
+      duracion/procedimiento` en la URL; `create()` prellena esos campos
+      (el procedimiento se marca en el checklist); el usuario elige o
+      crea el paciente y guarda. Cubierto en el mismo humo 28/28.
 - [x] Reglas de recordatorio (antes de las 12:00 / desde las 12:00) —
       servicio puro `ReminderRules` (dueAt/isDue): cita antes del corte →
       día anterior a la hora "tarde"; desde el corte (frontera incluida) →
@@ -168,10 +181,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `ReminderService` ya no llama WhatsApp::link directo; el canal se
       guarda en `reminders.channel` desde el proveedor. Un futuro Cloud
       API implementa la misma interfaz. 4 tests + humo E2E 32/32.
-- [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
-      empalmes en `AppointmentValidationTest`, recordatorios en
+- [x] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
+      empalmes en `AppointmentValidationTest` (47), buscador en
+      `AvailabilityServiceTest` (10), recordatorios en
       `ReminderRulesTest` + `ReminderScheduleTest` + `WhatsAppSenderTest`
-      (suite 85/85); falta buscador cuando esa tarjeta exista
+      (11+8+4). Suite 95/95 (492 aserciones).
 - [ ] UAT de agenda con dueño, esposa y asistente
 
 ### Fase 2 — Expediente, presupuestos, pagos y reportes

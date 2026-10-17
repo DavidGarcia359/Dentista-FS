@@ -337,14 +337,26 @@ final class AppointmentController extends Controller
         // paciente, sillón y duración solo si vienen sanos; 0 = vacío.
         $duracion = (int) $request->query('duracion', 0);
 
+        // Procedimiento prellenado desde el buscador de disponibilidad.
+        $procedures = $this->activeProcedures();
+        $procedureId = (int) $request->query('procedimiento', 0);
+        $selectedProcedures = [];
+
+        foreach ($procedures as $pr) {
+            if ((int) $pr['id'] === $procedureId) {
+                $selectedProcedures = [$procedureId];
+                break;
+            }
+        }
+
         return $this->render('agenda/form', [
             'title' => 'Nueva cita',
             'appointment' => null,
             'patients' => $this->activePatients(),
             'providers' => $this->activeProviders(),
             'chairs' => $this->activeChairs(),
-            'procedures' => $this->activeProcedures(),
-            'selectedProcedures' => [],
+            'procedures' => $procedures,
+            'selectedProcedures' => $selectedProcedures,
             'presets' => [
                 'fecha' => $fecha,
                 'hora' => $hora,

@@ -249,6 +249,16 @@ docs/                   Requerimientos, decisiones, estado del Trello
   MVP manual `WhatsAppManualSender` (enlace wa.me, sin envío automático);
   futuro Cloud API implementa la misma interfaz. 4 tests PHPUnit
   (suite 85/85).
+- ✅ Fase 1: buscador de disponibilidad — `AvailabilityService` (huecos
+  cada 30 min dentro del horario de atención, restando bloqueos y
+  empalmes, y proponiendo sillón libre) + `GET /agenda/buscador` con
+  filtros por fechas, procedimiento (duración automática), dentista
+  (o cualquiera) y duración. Botón "Buscar hueco" en la vista día y
+  enlace "Buscador" en el nav. 10 tests PHPUnit (suite 95/95).
+- ✅ Fase 1: agendar en 1-2 toques — cada hueco del buscador enlaza al
+  formulario de nueva cita con fecha, hora, dentista, sillón, duración
+  y procedimiento prellenados; solo falta elegir o crear el paciente y
+  guardar. Humo E2E 28/28.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

@@ -23,6 +23,7 @@ final class Nav
 
         if ($auth->can('view.appointments')) {
             $items[] = ['label' => 'Agenda', 'href' => '/agenda'];
+            $items[] = ['label' => 'Buscador', 'href' => '/agenda/buscador'];
         }
 
         if ($auth->can('view.reminders')) {
