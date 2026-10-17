@@ -69,8 +69,8 @@ if ($oldItems === []) {
 
         <div id="items-container" class="space-y-3">
             <?php foreach ($oldItems as $i => $item): ?>
-                <div class="item-row grid gap-3 rounded-lg border border-gray-200 p-3 md:grid-cols-12 dark:border-white/10">
-                    <label class="md:col-span-3">
+                <div class="item-row grid gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 lg:grid-cols-12 dark:border-white/10">
+                    <label class="lg:col-span-3 sm:col-span-2">
                         <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Procedimiento</span>
                         <select name="items[<?= $i ?>][procedure_id]" class="item-procedure mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                             <option value="">— Libre —</option>
@@ -85,33 +85,33 @@ if ($oldItems === []) {
                             <?php endforeach; ?>
                         </select>
                     </label>
-                    <label class="md:col-span-2">
+                    <label class="lg:col-span-2">
                         <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Pieza</span>
                         <input type="text" name="items[<?= $i ?>][tooth]" maxlength="10"
                                value="<?= htmlspecialchars((string) ($item['tooth'] ?? ''), ENT_QUOTES) ?>"
                                placeholder="Ej. 21"
                                class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                     </label>
-                    <label class="md:col-span-3">
+                    <label class="lg:col-span-3">
                         <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Descripción</span>
                         <input type="text" name="items[<?= $i ?>][description]" maxlength="190"
                                value="<?= htmlspecialchars((string) ($item['description'] ?? ''), ENT_QUOTES) ?>"
                                class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                     </label>
-                    <label class="md:col-span-1">
+                    <label class="lg:col-span-1">
                         <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Cant.</span>
                         <input type="number" name="items[<?= $i ?>][quantity]" min="1" max="99"
                                value="<?= (int) ($item['quantity'] ?? 1) ?>"
                                class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                     </label>
-                    <label class="md:col-span-2">
+                    <label class="lg:col-span-2">
                         <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Precio ($)</span>
                         <input type="number" name="items[<?= $i ?>][price]" min="0" step="0.01"
                                value="<?= htmlspecialchars((string) ($item['price'] ?? ''), ENT_QUOTES) ?>"
                                class="item-price mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                     </label>
-                    <div class="md:col-span-1 flex items-end">
-                        <button type="button" class="remove-item text-red-600 hover:text-red-800 dark:text-red-400" title="Quitar">✕</button>
+                    <div class="lg:col-span-1 sm:col-span-2 flex items-end">
+                        <button type="button" class="remove-item inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" title="Quitar">✕</button>
                     </div>
                 </div>
             <?php endforeach; ?>
@@ -127,8 +127,8 @@ if ($oldItems === []) {
 </form>
 
 <template id="item-template">
-    <div class="item-row grid gap-3 rounded-lg border border-gray-200 p-3 md:grid-cols-12 dark:border-white/10">
-        <label class="md:col-span-3">
+    <div class="item-row grid gap-3 rounded-lg border border-gray-200 p-3 sm:grid-cols-2 lg:grid-cols-12 dark:border-white/10">
+        <label class="lg:col-span-3 sm:col-span-2">
             <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Procedimiento</span>
             <select name="items[__IDX__][procedure_id]" class="item-procedure mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                 <option value="">— Libre —</option>
@@ -141,28 +141,28 @@ if ($oldItems === []) {
                 <?php endforeach; ?>
             </select>
         </label>
-        <label class="md:col-span-2">
+        <label class="lg:col-span-2">
             <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Pieza</span>
             <input type="text" name="items[__IDX__][tooth]" maxlength="10" placeholder="Ej. 21"
                    class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
         </label>
-        <label class="md:col-span-3">
+        <label class="lg:col-span-3">
             <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Descripción</span>
             <input type="text" name="items[__IDX__][description]" maxlength="190"
                    class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
         </label>
-        <label class="md:col-span-1">
+        <label class="lg:col-span-1">
             <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Cant.</span>
             <input type="number" name="items[__IDX__][quantity]" min="1" max="99" value="1"
                    class="mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
         </label>
-        <label class="md:col-span-2">
+        <label class="lg:col-span-2">
             <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Precio ($)</span>
             <input type="number" name="items[__IDX__][price]" min="0" step="0.01"
                    class="item-price mt-1 w-full rounded border border-gray-300 px-2 py-1.5 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
         </label>
-        <div class="md:col-span-1 flex items-end">
-            <button type="button" class="remove-item text-red-600 hover:text-red-800 dark:text-red-400" title="Quitar">✕</button>
+        <div class="lg:col-span-1 sm:col-span-2 flex items-end">
+            <button type="button" class="remove-item inline-flex h-11 w-11 items-center justify-center rounded-lg text-lg text-red-600 hover:bg-red-50 dark:text-red-400 dark:hover:bg-red-500/10" title="Quitar">✕</button>
         </div>
     </div>
 </template>

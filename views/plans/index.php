@@ -5,7 +5,7 @@
             Paciente: <?= htmlspecialchars($patient['first_name'] . ' ' . $patient['last_name'], ENT_QUOTES) ?>
         </p>
     </div>
-    <div class="flex gap-2">
+    <div class="flex flex-wrap gap-2">
         <?php if (! empty($canManage)): ?>
             <a href="/pacientes/<?= (int) $patient['id'] ?>/presupuestos/nuevo" class="btn-touch btn-touch-primary">+ Nuevo presupuesto</a>
         <?php endif; ?>

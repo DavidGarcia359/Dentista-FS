@@ -78,7 +78,7 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
                 </select>
             </label>
 
-            <div class="grid grid-cols-2 gap-3">
+            <div class="grid grid-cols-1 gap-3 sm:grid-cols-2">
                 <label class="block">
                     <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha inicio *</span>
                     <input type="date" name="start_date" required value="<?= $e($ob['startDate'] ?? '') ?>"

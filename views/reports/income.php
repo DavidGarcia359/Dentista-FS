@@ -16,7 +16,7 @@ $qs = static fn (array $extra = []): string => '?' . http_build_query(array_merg
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
 
 <!-- Totales -->
-<div class="mb-6 grid gap-4 sm:grid-cols-4">
+<div class="mb-6 grid grid-cols-1 gap-4 sm:grid-cols-2 lg:grid-cols-4">
     <div class="card p-4 text-center">
         <p class="text-xs font-medium uppercase text-gray-500 dark:text-night-muted">Total</p>
         <p class="mt-1 text-2xl font-bold text-navy dark:text-gold-light">$<?= number_format((float) $totals['total'], 2) ?></p>

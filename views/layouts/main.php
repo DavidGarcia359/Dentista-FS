@@ -28,7 +28,7 @@ $navSecondary = $nav['secondary'] ?? [];
 
                     <!-- Usuario (escritorio) -->
                     <?php if ($user !== null): ?>
-                        <div class="hidden sm:ms-6 sm:flex sm:items-center">
+                        <div class="hidden lg:ms-6 lg:flex lg:items-center">
                             <!-- Tema -->
                             <button type="button"
                                     x-data="{ dark: document.documentElement.classList.contains('dark') }"
@@ -71,7 +71,7 @@ $navSecondary = $nav['secondary'] ?? [];
                     <?php endif; ?>
 
                     <!-- Hamburguesa -->
-                    <div class="-me-2 flex items-center sm:hidden">
+                    <div class="-me-2 flex items-center lg:hidden">
                         <button @click="open = ! open"
                                 class="inline-flex items-center justify-center rounded-md p-2 text-gold-light hover:text-white hover:bg-white/10 focus:outline-none">
                             <svg class="h-6 w-6" stroke="currentColor" fill="none" viewBox="0 0 24 24">
@@ -83,8 +83,8 @@ $navSecondary = $nav['secondary'] ?? [];
                 </div>
             </div>
 
-            <!-- Menu responsivo (móvil) -->
-            <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t border-white/10 sm:hidden">
+            <!-- Menu responsivo (móvil/tablet) -->
+            <div :class="{'block': open, 'hidden': ! open}" class="hidden border-t border-white/10 lg:hidden">
                 <?php $path = parse_url($_SERVER['REQUEST_URI'] ?? '/', PHP_URL_PATH); ?>
                 <div class="space-y-1 pb-3 pt-2">
                     <?php foreach ($navPrimary as $item): $active = $item['href'] === $path; ?>

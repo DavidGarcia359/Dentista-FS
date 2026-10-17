@@ -102,6 +102,10 @@ $method = $methodLabels[$pay['method']] ?? $pay['method'];
             .receipt { border: none; box-shadow: none; max-width: 100%; }
             .no-print { display: none !important; }
         }
+        @media (max-width: 480px) {
+            .receipt { padding: 1.25rem; }
+            .clinic h1 { font-size: clamp(1.1rem, 4vw, 1.5rem); word-break: break-word; }
+        }
     </style>
 </head>
 <body>
@@ -145,10 +149,20 @@ $method = $methodLabels[$pay['method']] ?? $pay['method'];
         </p>
     </div>
 
+    <div class="no-print" style="text-align:center; margin-top:1.5rem;">
+        <button onclick="window.print()"
+                style="min-height:44px; padding:.75rem 1.5rem; border-radius:.75rem; border:none; background:#0B2447; color:#fff; font-weight:600; font-size:1rem; cursor:pointer;">
+            Imprimir recibo
+        </button>
+    </div>
+
     <script>
-        window.addEventListener('load', function () {
-            setTimeout(function () { window.print(); }, 300);
-        });
+        // Auto-imprimir solo al abrir desde la ficha (?auto=1); el botón manual siempre está.
+        if (new URLSearchParams(location.search).get('auto') === '1') {
+            window.addEventListener('load', function () {
+                setTimeout(function () { window.print(); }, 300);
+            });
+        }
     </script>
 </body>
 </html>

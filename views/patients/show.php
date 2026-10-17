@@ -45,30 +45,30 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
 <div class="card p-4">
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Datos del paciente</h3>
     <dl class="space-y-2 text-sm">
-        <div class="flex justify-between gap-3">
-            <dt class="text-gray-500 dark:text-night-muted">Nombre completo</dt>
-            <dd class="text-right font-medium"><?= $e($p['first_name'] . ' ' . $p['last_name']) ?></dd>
+        <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+            <dt class="shrink-0 text-gray-500 dark:text-night-muted">Nombre completo</dt>
+            <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['first_name'] . ' ' . $p['last_name']) ?></dd>
         </div>
-        <div class="flex justify-between gap-3">
-            <dt class="text-gray-500 dark:text-night-muted">Teléfono</dt>
-            <dd class="text-right font-medium"><?= $e($p['phone']) ?></dd>
+        <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+            <dt class="shrink-0 text-gray-500 dark:text-night-muted">Teléfono</dt>
+            <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['phone']) ?></dd>
         </div>
         <?php if (! empty($canFull)): ?>
-            <div class="flex justify-between gap-3">
-                <dt class="text-gray-500 dark:text-night-muted">Correo</dt>
-                <dd class="text-right font-medium"><?= $e($p['email'] ?? '—') ?></dd>
+            <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+                <dt class="shrink-0 text-gray-500 dark:text-night-muted">Correo</dt>
+                <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['email'] ?? '—') ?></dd>
             </div>
-            <div class="flex justify-between gap-3">
-                <dt class="text-gray-500 dark:text-night-muted">Fecha de nacimiento</dt>
-                <dd class="text-right font-medium"><?= $e($p['birth_date'] ?? '—') ?></dd>
+            <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+                <dt class="shrink-0 text-gray-500 dark:text-night-muted">Fecha de nacimiento</dt>
+                <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['birth_date'] ?? '—') ?></dd>
             </div>
-            <div class="flex justify-between gap-3">
-                <dt class="text-gray-500 dark:text-night-muted">Referido por</dt>
-                <dd class="text-right font-medium"><?= $e($p['referred_by'] ?? '—') ?></dd>
+            <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+                <dt class="shrink-0 text-gray-500 dark:text-night-muted">Referido por</dt>
+                <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['referred_by'] ?? '—') ?></dd>
             </div>
-            <div class="flex justify-between gap-3">
-                <dt class="text-gray-500 dark:text-night-muted">Notas</dt>
-                <dd class="text-right font-medium"><?= $e($p['notes'] ?? '—') ?></dd>
+            <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
+                <dt class="shrink-0 text-gray-500 dark:text-night-muted">Notas</dt>
+                <dd class="min-w-0 break-words text-left font-medium sm:text-right"><?= $e($p['notes'] ?? '—') ?></dd>
             </div>
         <?php endif; ?>
     </dl>
@@ -142,27 +142,27 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             <p class="text-sm text-gray-500 dark:text-night-muted">Sin historia clínica registrada.</p>
         <?php else: ?>
             <dl class="space-y-2 text-sm">
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Enfermedades</dt>
                     <dd class="text-right font-medium"><?= $e($history['pathological_history'] ?? '—') ?></dd>
                 </div>
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Alergias</dt>
                     <dd class="text-right font-medium"><?= $e($history['allergies'] ?? '—') ?></dd>
                 </div>
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Medicamentos</dt>
                     <dd class="text-right font-medium"><?= $e($history['medications'] ?? '—') ?></dd>
                 </div>
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Embarazada</dt>
                     <dd class="text-right font-medium"><?= $e($boolLabel($history['pregnancy'] ?? null)) ?></dd>
                 </div>
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Fuma</dt>
                     <dd class="text-right font-medium"><?= $e($boolLabel($history['smoking'] ?? null)) ?></dd>
                 </div>
-                <div class="flex justify-between gap-3">
+                <div class="flex flex-col gap-0.5 sm:flex-row sm:justify-between sm:gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Observaciones dentales</dt>
                     <dd class="text-right font-medium"><?= $e($history['dental_observations'] ?? '—') ?></dd>
                 </div>
@@ -282,15 +282,15 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                 $stLabels = ['draft' => 'Borrador', 'accepted' => 'Aceptado', 'rejected' => 'Rechazado', 'completed' => 'Completado', 'cancelled' => 'Cancelado'];
                 $bal = (float) ($plan['balance'] ?? 0);
                 ?>
-                <li class="flex items-center justify-between rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
-                    <div>
+                <li class="flex flex-col gap-1 rounded-lg border border-gray-200 px-3 py-2 text-sm sm:flex-row sm:items-center sm:justify-between dark:border-white/10">
+                    <div class="min-w-0">
                         <span class="font-medium text-navy dark:text-white">#<?= (int) $plan['id'] ?></span>
                         <span class="ml-2 text-xs text-gray-500 dark:text-night-muted"><?= $stLabels[$plan['status']] ?? $plan['status'] ?></span>
                         <?php if (! empty($plan['description'])): ?>
-                            <span class="ml-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($plan['description']) ?></span>
+                            <span class="ml-2 text-xs text-gray-500 dark:text-night-muted break-words"><?= $e($plan['description']) ?></span>
                         <?php endif; ?>
                     </div>
-                    <div class="text-end">
+                    <div class="shrink-0 text-left sm:text-end">
                         <span class="font-semibold text-navy dark:text-gold-light">$<?= number_format((float) $plan['total'], 2) ?></span>
                         <?php if ($bal > 0.001): ?>
                             <span class="ml-2 text-xs text-red-600 dark:text-red-400">Saldo $<?= number_format($bal, 2) ?></span>
@@ -318,7 +318,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             </label>
             <label class="block">
                 <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Método</span>
-                <select name="method" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                <select name="method" class="mt-1 max-w-[180px] rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                     <option value="cash">Efectivo</option>
                     <option value="transfer">Transferencia</option>
                     <option value="card">Tarjeta</option>
@@ -332,7 +332,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             <?php if (! empty($plans)): ?>
                 <label class="block">
                     <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Presupuesto (opcional)</span>
-                    <select name="treatment_plan_id" class="mt-1 rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                    <select name="treatment_plan_id" class="mt-1 max-w-xs w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
                         <option value="">— Ninguno —</option>
                         <?php foreach ($plans as $plan): ?>
                             <?php if (in_array($plan['status'], ['accepted', 'draft'], true)): ?>

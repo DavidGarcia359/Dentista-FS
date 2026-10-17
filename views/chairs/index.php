@@ -37,11 +37,11 @@
                         <?php endif; ?>
                     </td>
                     <td class="px-4 py-3 text-end text-sm">
-                        <a href="/sillones/<?= (int) $c['id'] ?>/editar" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                        <a href="/sillones/<?= (int) $c['id'] ?>/editar" class="inline-flex min-h-[44px] items-center font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
                         <form method="post" action="/sillones/<?= (int) $c['id'] ?>/eliminar" class="inline"
                               onsubmit="return confirm('¿Eliminar este sillón?')">
                             <?= \Dental\Core\Csrf::field() ?>
-                            <button type="submit" class="ms-3 font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                            <button type="submit" class="ms-3 inline-flex min-h-[44px] items-center font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
                         </form>
                     </td>
                 </tr>

@@ -45,7 +45,7 @@
                         <?php endif; ?>
                     </td>
                     <td class="px-4 py-3 text-end text-sm">
-                        <a href="/dentistas/<?= (int) $d['id'] ?>/editar" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                        <a href="/dentistas/<?= (int) $d['id'] ?>/editar" class="inline-flex min-h-[44px] items-center font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
                         <form method="post" action="/dentistas/<?= (int) $d['id'] ?>/toggle" class="inline">
                             <?= \Dental\Core\Csrf::field() ?>
                             <button type="submit" class="ms-3 font-medium underline <?= $d['is_active'] ? 'text-red-600 hover:text-red-800 dark:text-red-400' : 'text-green-700 hover:text-green-900 dark:text-green-400' ?>">

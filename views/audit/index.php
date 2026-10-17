@@ -80,11 +80,11 @@
                                 —
                             <?php endif; ?>
                         </td>
-                        <td class="max-w-[280px] px-4 py-3 text-xs text-gray-500 dark:text-night-muted">
+                        <td class="px-4 py-3 text-xs text-gray-500 dark:text-night-muted">
                             <?php if (! empty($log['details'])): ?>
-                                <span class="truncate block" title="<?= htmlspecialchars((string) $log['details'], ENT_QUOTES) ?>">
+                                <div class="w-56 max-w-full truncate" title="<?= htmlspecialchars((string) $log['details'], ENT_QUOTES) ?>">
                                     <?= htmlspecialchars((string) $log['details'], ENT_QUOTES) ?>
-                                </span>
+                                </div>
                             <?php else: ?>
                                 —
                             <?php endif; ?>
@@ -100,7 +100,7 @@
 </div>
 
 <?php if ($result['pages'] > 1): ?>
-    <nav class="mt-4 flex items-center justify-between text-sm">
+    <nav class="mt-4 flex flex-col gap-2 text-sm sm:flex-row sm:items-center sm:justify-between">
         <span class="text-gray-500 dark:text-night-muted">
             Página <?= $result['page'] ?> de <?= $result['pages'] ?> (<?= number_format($result['total']) ?> registros)
         </span>

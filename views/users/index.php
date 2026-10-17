@@ -43,7 +43,7 @@
                         <?php endif; ?>
                     </td>
                     <td class="px-4 py-3 text-end text-sm">
-                        <a href="/usuarios/<?= (int) $u['id'] ?>/editar" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                        <a href="/usuarios/<?= (int) $u['id'] ?>/editar" class="inline-flex min-h-[44px] items-center font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
                         <?php if ((int) $u['id'] !== (int) $me): ?>
                             <form method="post" action="/usuarios/<?= (int) $u['id'] ?>/toggle" class="inline">
                                 <?= \Dental\Core\Csrf::field() ?>

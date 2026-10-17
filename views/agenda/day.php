@@ -37,8 +37,8 @@ $colorFor = static function (string $status): string {
         <a href="/agenda?fecha=<?= $e($prev) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
         <form method="get" action="/agenda" class="flex items-center gap-2">
             <input type="date" name="fecha" value="<?= $e($date) ?>"
-                   class="rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
-            <button type="submit" class="rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
+                   class="min-h-[44px] rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+            <button type="submit" class="min-h-[44px] rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
         </form>
         <a href="/agenda?fecha=<?= $e($next) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
         <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Semana</a>
@@ -62,10 +62,11 @@ $colorFor = static function (string $status): string {
         </div>
     <?php else: ?>
         <div class="card overflow-x-auto p-0">
-            <div class="min-w-[800px]">
+            <?php $minWidth = 56 + max(1, count($providers)) * 220; ?>
+            <div style="min-width: <?= $minWidth ?>px">
                 <!-- Cabecera de dentistas -->
                 <div class="flex border-b border-gray-200 dark:border-white/10">
-                    <div class="w-14 shrink-0 border-r border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-night-elevated"></div>
+                    <div class="sticky left-0 z-20 w-14 shrink-0 border-r border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-night-elevated"></div>
                     <?php foreach ($providers as $pv): ?>
                         <div class="flex-1 border-r border-gray-200 bg-navy px-2 py-2 last:border-r-0 dark:border-white/10">
                             <p class="truncate text-sm font-semibold text-white"><?= $e($pv['name']) ?></p>
@@ -76,7 +77,7 @@ $colorFor = static function (string $status): string {
 
                 <!-- Cuerpo: regla de horas + columnas -->
                 <div class="flex">
-                    <div class="relative w-14 shrink-0 border-r border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-night-elevated" style="height: <?= $totalHeight ?>px">
+                    <div class="sticky left-0 z-20 w-14 shrink-0 border-r border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-night-elevated" style="height: <?= $totalHeight ?>px">
                         <?php for ($m = $startMin - ($startMin % 60); $m <= $endMin; $m += 60): ?>
                             <?php if ($m < $startMin) continue; ?>
                             <div class="absolute right-2 text-[11px] font-medium text-gray-500 dark:text-gray-400" style="top: <?= ($m - $startMin) * $pxPerMin - 6 ?>px">
@@ -96,7 +97,7 @@ $colorFor = static function (string $status): string {
                                 $apptStart = (int) date('H', strtotime($a['starts_at'])) * 60 + (int) date('i', strtotime($a['starts_at']));
                                 $duration = max(15, (int) $a['duration_minutes']);
                                 $top = max(2, ($apptStart - $startMin) * $pxPerMin);
-                                $height = max(40, $duration * $pxPerMin);
+                                $height = max(44, $duration * $pxPerMin);
                                 $label = $statuses[(string) $a['status']] ?? (string) $a['status'];
                             ?>
                                 <a class="absolute left-1 right-1 z-10 flex flex-col justify-between rounded-md border-l-4 shadow-sm transition hover:brightness-95 <?= $colorFor((string) $a['status']) ?>"

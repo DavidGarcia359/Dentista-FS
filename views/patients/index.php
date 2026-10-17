@@ -9,10 +9,10 @@
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
 
-<form method="get" action="/pacientes" class="mb-4 flex gap-2">
+<form method="get" action="/pacientes" class="mb-4 flex flex-wrap items-center gap-2">
     <input type="search" name="q" value="<?= htmlspecialchars($search ?? '', ENT_QUOTES) ?>"
            placeholder="Buscar por nombre, apellido o teléfono…"
-           class="w-full max-w-sm rounded-lg border border-gray-300 px-3 py-2 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+           class="w-full min-w-0 max-w-sm flex-1 sm:flex-none rounded-lg border border-gray-300 px-3 py-2 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
     <button type="submit" class="btn-touch btn-touch-gold">Buscar</button>
 </form>
 
@@ -44,13 +44,13 @@
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($p['email'] ?? '—', ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($p['referred_by'] ?? '—', ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-end text-sm">
-                        <a href="/pacientes/<?= (int) $p['id'] ?>" class="font-medium text-navy underline hover:text-gold dark:text-gold-light">Ficha</a>
+                        <a href="/pacientes/<?= (int) $p['id'] ?>" class="inline-flex min-h-[44px] items-center font-medium text-navy underline hover:text-gold dark:text-gold-light">Ficha</a>
                         <?php if (! empty($canManage)): ?>
-                            <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="ms-3 font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
+                            <a href="/pacientes/<?= (int) $p['id'] ?>/editar" class="ms-3 inline-flex min-h-[44px] items-center font-medium text-navy underline hover:text-gold dark:text-gold-light">Editar</a>
                             <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/eliminar" class="inline"
                                   onsubmit="return confirm('¿Eliminar este paciente?')">
                                 <?= \Dental\Core\Csrf::field() ?>
-                                <button type="submit" class="ms-3 font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                                <button type="submit" class="ms-3 inline-flex min-h-[44px] items-center font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
                             </form>
                         <?php endif; ?>
                     </td>
