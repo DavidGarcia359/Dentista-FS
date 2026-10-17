@@ -39,7 +39,7 @@ final class ReportController extends Controller
         ]);
     }
 
-    /** Ingresos por día y por método. */
+    /** Ingresos por día, por método y por dentista. */
     public function income(Request $request): Response
     {
         if ($deny = $this->guard('view.reports')) {
@@ -58,10 +58,11 @@ final class ReportController extends Controller
             'to' => $to,
             'rows' => $this->reports->incomeByDay($from, $to),
             'totals' => $this->reports->incomeTotals($from, $to),
+            'byProvider' => $this->reports->incomeByProvider($from, $to),
         ]);
     }
 
-    /** Pacientes nuevos en el rango. */
+    /** Pacientes nuevos en el rango, con desglose por fuente. */
     public function patients(Request $request): Response
     {
         if ($deny = $this->guard('view.reports')) {
@@ -80,6 +81,7 @@ final class ReportController extends Controller
             'to' => $to,
             'rows' => $this->reports->newPatients($from, $to),
             'total' => $this->reports->newPatientsTotal($from, $to),
+            'bySource' => $this->reports->newPatientsBySource($from, $to),
         ]);
     }
 
@@ -162,16 +164,20 @@ final class ReportController extends Controller
     private function csvIncome(string $from, string $to): Response
     {
         $rows = $this->reports->incomeByDay($from, $to);
-        $lines = ['Fecha,Efectivo,Transferencia,Tarjeta,Total'];
+        $byProvider = $this->reports->incomeByProvider($from, $to);
+        $lines = ['Sección,Dato,Efectivo,Transferencia,Tarjeta,Total'];
 
         foreach ($rows as $r) {
-            $lines[] = implode(',', [
-                $r['day'],
-                number_format((float) $r['cash'], 2, '.', ''),
-                number_format((float) $r['transfer'], 2, '.', ''),
-                number_format((float) $r['card'], 2, '.', ''),
-                number_format((float) $r['total'], 2, '.', ''),
-            ]);
+            $lines[] = 'Por día,' . $r['day'] . ','
+                . number_format((float) $r['cash'], 2, '.', '') . ','
+                . number_format((float) $r['transfer'], 2, '.', '') . ','
+                . number_format((float) $r['card'], 2, '.', '') . ','
+                . number_format((float) $r['total'], 2, '.', '');
+        }
+
+        foreach ($byProvider as $p) {
+            $lines[] = 'Por dentista,"' . str_replace('"', '""', (string) $p['provider']) . ',,,'
+                . number_format((float) $p['total'], 2, '.', '');
         }
 
         return $this->csvResponse('ingresos_' . $from . '_' . $to . '.csv', $lines);
@@ -180,10 +186,15 @@ final class ReportController extends Controller
     private function csvPatients(string $from, string $to): Response
     {
         $rows = $this->reports->newPatients($from, $to);
-        $lines = ['Fecha,Pacientes nuevos'];
+        $bySource = $this->reports->newPatientsBySource($from, $to);
+        $lines = ['Sección,Fecha o Fuente,Pacientes nuevos'];
 
         foreach ($rows as $r) {
-            $lines[] = $r['day'] . ',' . (int) $r['qty'];
+            $lines[] = 'Por día,' . $r['day'] . ',' . (int) $r['qty'];
+        }
+
+        foreach ($bySource as $s) {
+            $lines[] = 'Por fuente,"' . str_replace('"', '""', (string) $s['source']) . '",' . (int) $s['qty'];
         }
 
         return $this->csvResponse('pacientes_nuevos_' . $from . '_' . $to . '.csv', $lines);

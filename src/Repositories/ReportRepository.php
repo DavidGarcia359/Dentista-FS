@@ -84,6 +84,27 @@ final class ReportRepository
     }
 
     /**
+     * Pacientes nuevos agrupados por fuente (referred_by).
+     * Vacío se cuenta como "Sin fuente".
+     *
+     * @return list<array{source:string, qty:int}>
+     */
+    public function newPatientsBySource(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(NULLIF(TRIM(referred_by), ''), 'Sin fuente') AS source,
+                    COUNT(*) AS qty
+             FROM patients
+             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?
+             GROUP BY source
+             ORDER BY qty DESC, source"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
      * Tratamientos (partidas de presupuestos completados) en el rango.
      *
      * @return list<array{name:string, category:string, qty:int, revenue:float}>
@@ -139,6 +160,31 @@ final class ReportRepository
              JOIN providers pv ON pv.id = a.provider_id
              WHERE a.deleted_at IS NULL AND DATE(a.starts_at) BETWEEN ? AND ?
              ORDER BY a.starts_at"
+        );
+        $stmt->execute([$from, $to]);
+
+        return $stmt->fetchAll();
+    }
+
+    /**
+     * Ingresos por dentista en el rango. Prioriza el dentista del presupuesto;
+     * si el pago no tiene plan, usa el dentista de la cita vinculada.
+     *
+     * @return list<array{provider:string, payments:int, total:float}>
+     */
+    public function incomeByProvider(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            "SELECT COALESCE(pv.name, 'Sin dentista') AS provider,
+                    COUNT(*) AS payments,
+                    COALESCE(SUM(pay.amount), 0) AS total
+             FROM payments pay
+             LEFT JOIN treatment_plans tp ON tp.id = pay.treatment_plan_id AND tp.deleted_at IS NULL
+             LEFT JOIN providers pv ON pv.id = COALESCE(tp.provider_id,
+                 (SELECT a2.provider_id FROM appointments a2 WHERE a2.id = pay.appointment_id AND a2.deleted_at IS NULL))
+             WHERE pay.deleted_at IS NULL AND DATE(pay.received_at) BETWEEN ? AND ?
+             GROUP BY provider
+             ORDER BY total DESC"
         );
         $stmt->execute([$from, $to]);
 

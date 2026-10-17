@@ -35,6 +35,30 @@ $qs = static fn (array $extra = []): string => '?' . http_build_query(array_merg
     </div>
 </div>
 
+<?php if (! empty($byProvider)): ?>
+    <div class="card mb-6 overflow-x-auto p-4">
+        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Por dentista</h3>
+        <table class="min-w-full divide-y divide-gray-200 text-sm dark:divide-white/10">
+            <thead class="bg-gray-50 dark:bg-night-elevated">
+                <tr>
+                    <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Dentista</th>
+                    <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Pagos</th>
+                    <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Total</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                <?php foreach ($byProvider as $p): ?>
+                    <tr>
+                        <td class="px-3 py-2"><?= $e($p['provider']) ?></td>
+                        <td class="px-3 py-2 text-end"><?= (int) $p['payments'] ?></td>
+                        <td class="px-3 py-2 text-end font-semibold">$<?= number_format((float) $p['total'], 2) ?></td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+<?php endif; ?>
+
 <?php if ($rows === []): ?>
     <div class="card p-6 text-center text-gray-500 dark:text-night-muted">Sin ingresos en el rango seleccionado.</div>
 <?php else: ?>

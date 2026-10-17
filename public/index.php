@@ -147,6 +147,7 @@ $makePayments = static fn (): PaymentController => new PaymentController(
     new PaymentRepository(Database::instance()),
     new PatientRepository(Database::instance()),
     new TreatmentPlanRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makePlans = static fn (): TreatmentPlanController => new TreatmentPlanController(
     $makeAuth(),
@@ -282,6 +283,7 @@ $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p)
 // ---- Pagos y presupuestos (Fase 2) ------------------------------------
 $router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
 $router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
+$router->get('/pagos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
 $router->get('/pacientes/{id}/presupuestos/nuevo', static fn (Request $r, array $p): Response => $makePlans()->create($r, $p));
 $router->post('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->store($r, $p));

@@ -11,6 +11,7 @@ use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\PatientRepository;
+use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
 
 /**
@@ -24,6 +25,7 @@ final class PaymentController extends Controller
         private PaymentRepository $payments,
         private PatientRepository $patients,
         private TreatmentPlanRepository $plans,
+        private SettingRepository $settings,
     ) {
         parent::__construct($auth);
     }
@@ -133,5 +135,26 @@ final class PaymentController extends Controller
         $this->payments->softDelete((int) $payment['id']);
 
         return $this->flashTo('/pacientes/' . (int) $payment['patient_id'], 'Pago eliminado.');
+    }
+
+    /** Recibo imprimible de un pago. */
+    public function receipt(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('view.payments', 'manage.payments')) {
+            return $deny;
+        }
+
+        $payment = $this->payments->find((int) ($params['payment'] ?? 0));
+
+        if ($payment === null) {
+            return Response::html('Pago no encontrado.', 404);
+        }
+
+        return $this->render('payments/receipt', [
+            'title' => 'Recibo #' . $payment['id'],
+            'payment' => $payment,
+            'clinicName' => $this->settings->get('clinic_name') ?? 'Dental FS',
+            'methodLabels' => PaymentRepository::METHODS,
+        ]);
     }
 }

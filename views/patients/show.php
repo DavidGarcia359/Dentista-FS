@@ -363,9 +363,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                         <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Método</th>
                         <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Notas</th>
                         <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Registró</th>
-                        <?php if (! empty($canManagePayments)): ?>
-                            <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white"></th>
-                        <?php endif; ?>
+                        <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white"></th>
                     </tr>
                 </thead>
                 <tbody class="divide-y divide-gray-100 dark:divide-white/5">
@@ -377,15 +375,17 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                             <td class="px-3 py-2"><?= $pmLabels[$pay['method']] ?? $pay['method'] ?></td>
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['notes'] ?? '') ?></td>
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['user_name'] ?? '—') ?></td>
-                            <?php if (! empty($canManagePayments)): ?>
-                                <td class="px-3 py-2 text-end">
-                                    <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos/<?= (int) $pay['id'] ?>/eliminar" class="inline"
+                            <td class="px-3 py-2 text-end">
+                                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank"
+                                   class="text-navy underline hover:text-gold dark:text-gold-light">Recibo</a>
+                                <?php if (! empty($canManagePayments)): ?>
+                                    <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos/<?= (int) $pay['id'] ?>/eliminar" class="inline ml-2"
                                           onsubmit="return confirm('¿Eliminar este pago?')">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <button type="submit" class="text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
                                     </form>
-                                </td>
-                            <?php endif; ?>
+                                <?php endif; ?>
+                            </td>
                         </tr>
                     <?php endforeach; ?>
                 </tbody>
