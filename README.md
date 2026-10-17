@@ -316,7 +316,7 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - [x] PWA: manifest + service worker de assets estáticos (hecho, ver arriba).
 - [x] Rate limiting de login + expiración de sesión (hecho, ver arriba).
 - [x] Aviso de privacidad y consentimiento (hecho, ver arriba).
-- [ ] Respaldos: script propio (mysqldump + copia de archivos) + cron.
+- [x] Respaldos: script propio (mysqldump + copia de archivos) + cron (hecho, ver arriba).
 - [ ] Bitácora de auditoría.
 - [ ] Capacitación, despliegue y corrección de errores con datos reales.
 
