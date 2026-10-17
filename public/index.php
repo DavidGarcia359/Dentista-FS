@@ -36,6 +36,7 @@ use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
+use Dental\Repositories\LoginAttemptRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProcedureRepository;
@@ -80,6 +81,12 @@ Env::load($root . '/.env');
 date_default_timezone_set(Env::get('APP_TIMEZONE', 'America/Hermosillo'));
 Session::start();
 
+// Expira la sesión si hubo inactividad (Fase 3); si expira, al login.
+if (! Session::enforceIdle()) {
+    Response::redirect('/login')->send();
+    exit;
+}
+
 // Fábrica perezosa del servicio de autenticación (conexión PDO diferida).
 $makeAuth = static function () use ($root): Auth {
     static $auth = null;
@@ -105,7 +112,7 @@ $router->get(
 );
 $router->post(
     '/login',
-    static fn (Request $request): Response => (new AuthController($makeAuth()))->login($request),
+    static fn (Request $request): Response => (new AuthController($makeAuth(), new LoginAttemptRepository(Database::instance())))->login($request),
 );
 $router->post(
     '/logout',

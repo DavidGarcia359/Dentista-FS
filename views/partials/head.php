@@ -40,6 +40,13 @@
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
 
+<!-- Service Worker: cache de assets estáticos (Fase 3). -->
+<script>
+    if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.register('/sw.js').catch(function () {});
+    }
+</script>
+
 <!-- Tokens y componentes (CSS plano: el CDN no soporta @apply) -->
 <style>
     :root {

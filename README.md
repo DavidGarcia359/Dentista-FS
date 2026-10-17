@@ -280,6 +280,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   fuera de `/public` con nombre aleatorio; descarga con
   `Content-Disposition`. Sube quien gestiona pacientes o historia clínica.
   4 tests PHPUnit (suite 118/118). Humo E2E 24/24.
+- ✅ Fase 3: endurecimiento — service worker cachea iconos/manifest
+  (`sw.js`, HTML y CDN siempre a red); rate limiting de login (5 fallos /
+  15 min por email+IP) y expiración de sesión a los 60 min de
+  inactividad. 8 tests PHPUnit (suite 126/126). Humo E2E 12/12.
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
@@ -298,7 +302,8 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - [ ] Reportes con exportación CSV.
 
 ### Fase 3 — Cierre
-- [ ] PWA (manifest + service worker mínimo).
+- [x] PWA: manifest + service worker de assets estáticos (hecho, ver arriba).
+- [x] Rate limiting de login + expiración de sesión (hecho, ver arriba).
 - [ ] Respaldos: script propio (mysqldump + copia de archivos) + cron.
 - [ ] Bitácora de auditoría, aviso de privacidad y consentimiento.
 - [ ] Capacitación, despliegue y corrección de errores con datos reales.

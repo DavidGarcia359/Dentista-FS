@@ -246,8 +246,16 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 ### Fase 3 — Cierre
 - [ ] Aviso de privacidad y consentimiento registrado por paciente
 - [ ] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas)
-- [ ] Service Worker: cache de assets estáticos (manifest e iconos)
-- [ ] Rate limiting de login + expiración de sesión por inactividad
+- [x] Service Worker: cache de assets estáticos (manifest e iconos) —
+      `public/sw.js` (cache `dentalfs-v1`, precache de iconos/manifest,
+      cache-first solo same-origin estáticos; HTML y CDN siempre a red) +
+      registro en `partials/head.php`. Humo E2E 12/12.
+- [x] Rate limiting de login + expiración de sesión por inactividad —
+      `login_attempts` (migración 018): 5 fallos / 15 min por email+IP
+      bloquean con mensaje; login correcto limpia el contador.
+      `Session::enforceIdle()` expira la sesión a los 60 min sin actividad
+      y deja flash "Tu sesión expiró por inactividad". 8 tests
+      (`SecurityHardeningTest`) + humo E2E 12/12.
 - [ ] Respaldos automáticos (mysqldump + archivos) + cron (2)
 - [ ] Comando de restauración de respaldo, documentado (2)
 - [ ] Capacitación: dueño, esposa y asistente
