@@ -16,20 +16,24 @@ use PHPUnit\Framework\TestCase;
 /**
  * Tarjeta "Validación de empalmes": reglas críticas de AppointmentService
  * (horario de atención, bloqueos y empalmes de dentista/sillón) contra una
- * BD de prueba recién migrada. Si MySQL no está disponible, la clase se
- * omite y la suite restante sigue funcionando sin BD.
+ * BD de prueba recién migrada. Incluye la tarjeta "Bloqueo optimista":
+ * AppointmentRepository rechaza escrituras con estatus esperado obsoleto
+ * (dos sesiones que leyeron el mismo estatus). Si MySQL no está disponible,
+ * la clase se omite y la suite restante sigue funcionando sin BD.
  */
 final class AppointmentValidationTest extends TestCase
 {
     private const DB = 'dentista_fs_phpunit';
 
     private static ?PDO $pdo = null;
+    private static AppointmentRepository $repo;
     private static AppointmentService $service;
     private static int $provider1;
     private static int $provider2;
     private static int $chair1;
     private static int $chair2;
     private static int $patient;
+    private static int $user;
 
     public static function setUpBeforeClass(): void
     {
@@ -58,8 +62,9 @@ final class AppointmentValidationTest extends TestCase
         self::$pdo = $pdo;
         self::seed($pdo);
 
+        self::$repo = new AppointmentRepository($pdo);
         self::$service = new AppointmentService(
-            new AppointmentRepository($pdo),
+            self::$repo,
             new ScheduleService(new SettingRepository($pdo), new ProviderBlockRepository($pdo)),
         );
     }
@@ -98,6 +103,11 @@ final class AppointmentValidationTest extends TestCase
         $pdo->exec("INSERT INTO patients (first_name, last_name, phone, created_at, updated_at)
                     VALUES ('Pac', 'Prueba', '555-0101', NOW(), NOW())");
         self::$patient = (int) $pdo->lastInsertId();
+
+        // El historial exige user_id válido (FK → users): usuario de pruebas.
+        $pdo->exec("INSERT INTO users (name, email, password, role, is_active, created_at, updated_at)
+                    VALUES ('Tester PHP', 'tester@phpunit.test', 'x', 'admin', 1, NOW(), NOW())");
+        self::$user = (int) $pdo->lastInsertId();
 
         $insert = $pdo->prepare(
             'INSERT INTO appointments
@@ -214,5 +224,87 @@ final class AppointmentValidationTest extends TestCase
         $err = $this->validate('2026-10-19 11:30:00', '2026-10-19 12:30:00', self::$provider2, self::$chair1);
         $this->assertNotNull($err);
         $this->assertStringContainsString('empalma', $err);
+    }
+
+    // ------------------------------------------------------------------
+    // Bloqueo optimista: dos sesiones leen el mismo estatus y ambas
+    // intentan escribir; solo la primera debe ganar.
+    // Usa citas propias en viernes 23/10 para no tocar los fixtures.
+    // ------------------------------------------------------------------
+
+    public function testCambioDeEstatusConDatosObsoletosNoSeAplica(): void
+    {
+        $id = $this->insertAppointment('2026-10-23 09:00:00');
+
+        $this->assertTrue(self::$repo->changeStatus($id, 'scheduled', 'confirmed', null, self::$user));
+
+        // Otra sesión todavía cree 'scheduled': escritura obsoleta.
+        $this->assertFalse(self::$repo->changeStatus($id, 'scheduled', 'cancelled', 'Desde otra sesión', self::$user));
+
+        $this->assertSame('confirmed', $this->appointmentStatus($id));
+        $this->assertSame(1, $this->historyCount($id));
+    }
+
+    public function testCambioDeEstatusConEstatusVigenteSiSeAplica(): void
+    {
+        $id = $this->insertAppointment('2026-10-23 11:00:00');
+
+        $this->assertTrue(self::$repo->changeStatus($id, 'scheduled', 'confirmed', null, self::$user));
+        $this->assertTrue(self::$repo->changeStatus($id, 'confirmed', 'cancelled', 'Cancelada tras confirmar', self::$user));
+
+        $this->assertSame('cancelled', $this->appointmentStatus($id));
+        $this->assertSame(2, $this->historyCount($id));
+    }
+
+    public function testReprogramacionConEstatusObsoletoNoSeAplica(): void
+    {
+        $id = $this->insertAppointment('2026-10-23 14:00:00');
+
+        // Alguien más canceló la cita.
+        $this->assertTrue(self::$repo->changeStatus($id, 'scheduled', 'cancelled', null, self::$user));
+
+        // Reprogramar con el estatus viejo ('scheduled') debe rechazarse.
+        $this->assertFalse(self::$repo->reschedule(
+            $id,
+            'scheduled',
+            '2026-10-23 16:00:00',
+            '2026-10-23 17:00:00',
+            'Reprogramada desde otra sesión',
+            self::$user,
+        ));
+
+        $row = self::$pdo->query('SELECT starts_at, status FROM appointments WHERE id = ' . $id)->fetch(PDO::FETCH_ASSOC);
+        $this->assertSame('2026-10-23 14:00:00', $row['starts_at']);
+        $this->assertSame('cancelled', $row['status']);
+        $this->assertSame(1, $this->historyCount($id));
+    }
+
+    /** Cita propia en viernes 23/10 (fuera de los fixtures). */
+    private function insertAppointment(string $startsAt): int
+    {
+        $endsAt = date('Y-m-d H:i:s', strtotime($startsAt) + 3600);
+        self::$pdo->prepare(
+            'INSERT INTO appointments
+                (patient_id, provider_id, chair_id, starts_at, ends_at, duration_minutes, status, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, 60, "scheduled", NOW(), NOW())'
+        )->execute([self::$patient, self::$provider1, self::$chair1, $startsAt, $endsAt]);
+
+        return (int) self::$pdo->lastInsertId();
+    }
+
+    private function appointmentStatus(int $appointmentId): string
+    {
+        $stmt = self::$pdo->prepare('SELECT status FROM appointments WHERE id = ?');
+        $stmt->execute([$appointmentId]);
+
+        return (string) $stmt->fetchColumn();
+    }
+
+    private function historyCount(int $appointmentId): int
+    {
+        $stmt = self::$pdo->prepare('SELECT COUNT(*) FROM appointment_status_history WHERE appointment_id = ?');
+        $stmt->execute([$appointmentId]);
+
+        return (int) $stmt->fetchColumn();
     }
 }

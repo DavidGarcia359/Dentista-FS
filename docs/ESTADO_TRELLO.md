@@ -80,7 +80,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       hueco libre, tope exacto, cita cancelada, fin≤inicio, domingo cerrado,
       fuera de horario (madrugada y noche), bloqueo de dentista y global,
       empalme de dentista y de sillón, solapes por izquierda y derecha.
-      Suite: 44/44 (130 aserciones).
+      Suite: 47/47 (143 aserciones).
 - [x] Estatus de cita (programada / confirmada / atendida / cancelada / no
       asistió) — ficha de la cita en `GET /agenda/citas/{id}` con cambio
       `POST /agenda/citas/{id}/estatus` (5 estatus alcanzables + motivo
@@ -88,7 +88,13 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
       `appointment_status_history`); las tarjetas de día y semana ahora
       enlazan a la ficha; permiso `manage.appointments`. Humo E2E 26/26.
       (Mostrar el historial en pantalla es la tarjeta aparte.)
-- [ ] Bloqueo optimista contra choques de edición simultánea
+- [x] Bloqueo optimista contra choques de edición simultánea — ambas
+      escrituras de cita (`changeStatus` y `reschedule`) actualizan con
+      `WHERE id = ? AND status = ?` (estatus esperado leído por el usuario);
+      si otra sesión ya cambió el estatus, `rowCount() === 0` → rollback y
+      "La cita cambió con otro usuario; recarga la página.". Cubierto con 3
+      tests en `AppointmentValidationTest` (escritura obsoleta rechazada en
+      cambio y reprogramación, escritura vigente aplicada).
 - [x] Reprogramar cita — form en la ficha (`POST
       /agenda/citas/{id}/reprogramar`, permiso `manage.appointments`),
       revalida horario/bloqueos/empalmes excluyéndose a sí misma
@@ -116,7 +122,7 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 - [ ] Registrar respuesta del paciente (confirmó / canceló / reprogramó)
 - [ ] Interfaz ReminderSender (abstracción para proveedor futuro)
 - [ ] Pruebas PHPUnit de reglas críticas (empalmes, buscador, recordatorios) —
-      empalmes ya cubiertos en `AppointmentValidationTest` (44/44); faltan
+      empalmes ya cubiertos en `AppointmentValidationTest` (47/47); faltan
       buscador y recordatorios cuando esas tarjetas existan
 - [ ] UAT de agenda con dueño, esposa y asistente
 

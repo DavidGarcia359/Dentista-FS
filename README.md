@@ -220,6 +220,10 @@ docs/                   Requerimientos, decisiones, estado del Trello
   en el formulario de cita (Alpine alterna select vs. nombre + teléfono),
   alta dentro del mismo submit solo tras validar la cita, sin pacientes
   huérfanos. Humo E2E 16/16.
+- ✅ Fase 1: bloqueo optimista — cambios de estatus y reprogramación se
+  aplican solo si el estatus esperado sigue vigente (`WHERE status = ?`,
+  si no, "La cita cambió con otro usuario"); 3 tests PHPUnit nuevos
+  (suite 47/47, 143 aserciones).
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).
