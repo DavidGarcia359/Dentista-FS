@@ -203,6 +203,9 @@ docs/                   Requerimientos, decisiones, estado del Trello
 - ✅ Fase 1: historial de cambios por cita — visible en la ficha
   (fecha, usuario, estatus y motivo; "Sin cambios registrados." si está
   vacío).
+- ✅ Fase 3: manifest e iconos PWA — assets de la marca copiados de `jb`
+  (`/manifest.json` instalable + iconos 192/512/svg, favicon y
+  apple-touch-icon enlazados desde el head).
 
 ### Inmediato — Fase 0, semana 2
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión).

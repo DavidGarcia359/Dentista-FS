@@ -61,7 +61,11 @@ contra el avance real del repo, al cierre de la **Fase 0** (commit `e082b79`).
 ## ❌ Pendientes
 
 ### "🎯 Por Hacer (Semana Actual)" — pendientes
-- [ ] Manifest e iconos (Fase 3 — PWA)
+- [x] Manifest e iconos (Fase 3 — PWA) — assets reales copiados de `jb`
+      (`manifest.json` con `start_url: /dashboard`, iconos 192/512/svg,
+      favicon.svg, apple-touch-icon; se omitió `favicon.ico` porque venía
+      vacío) + links en `partials/head.php`. Instalable en Chrome; sin
+      service worker. Humo E2E 14/14.
 - [ ] Historia clínica (enfermedades, alergias, medicamentos, embarazo) — mover a Fase 2
 - [ ] Integrar Alpine.js y HTMX — recomendar cancelar (Alpine ya está; HTMX va contra el plan)
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión, no código)
