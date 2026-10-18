@@ -49,4 +49,11 @@ final class Request
     {
         return $this->query[$key] ?? $default;
     }
+
+    /** Lee una cabecera HTTP (p. ej. HX-Request de HTMX). */
+    public function header(string $key, mixed $default = null): mixed
+    {
+        $k = 'HTTP_' . strtoupper(str_replace('-', '_', $key));
+        return $_SERVER[$k] ?? $default;
+    }
 }

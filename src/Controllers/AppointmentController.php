@@ -72,6 +72,8 @@ final class AppointmentController extends Controller
             $date = date('Y-m-d');
         }
 
+        $isHtmx = (string) $request->header('HX-Request', '') === 'true';
+
         $open = $this->schedule->openIntervalFor($date);
         $byProvider = [];
 
@@ -79,7 +81,7 @@ final class AppointmentController extends Controller
             $byProvider[(int) $row['provider_id']][] = $row;
         }
 
-        return $this->render('agenda/day', [
+        $data = [
             'title' => 'Agenda del día',
             'date' => $date,
             'open' => $open,
@@ -87,7 +89,9 @@ final class AppointmentController extends Controller
             'providers' => $this->activeProviders(),
             'byProvider' => $byProvider,
             'statuses' => self::STATUS_LABELS,
-        ]);
+        ];
+
+        return $isHtmx ? $this->renderFragment('agenda/day', $data) : $this->render('agenda/day', $data);
     }
 
     public function week(Request $request): Response
@@ -95,6 +99,8 @@ final class AppointmentController extends Controller
         if ($deny = $this->guard('view.appointments')) {
             return $deny;
         }
+
+        $isHtmx = (string) $request->header('HX-Request', '') === 'true';
 
         $fecha = (string) $request->query('fecha', date('Y-m-d'));
 
@@ -119,12 +125,14 @@ final class AppointmentController extends Controller
             $days[] = date('Y-m-d', strtotime($weekStart) + $i * 86400);
         }
 
-        return $this->render('agenda/week', [
+        $data = [
             'title' => 'Agenda de la semana',
             'days' => $days,
             'byDate' => $byDate,
             'statuses' => self::STATUS_LABELS,
-        ]);
+        ];
+
+        return $isHtmx ? $this->renderFragment('agenda/week', $data) : $this->render('agenda/week', $data);
     }
 
     public function show(Request $request, array $params): Response

@@ -23,7 +23,7 @@ $colorFor = static function (string $status): string {
     };
 };
 ?>
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<div id="agenda-day" class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
         <h1 class="section-title">Agenda del día</h1>
         <p class="text-sm text-gray-500 dark:text-night-muted">
@@ -34,13 +34,27 @@ $colorFor = static function (string $status): string {
         </p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-        <a href="/agenda?fecha=<?= $e($prev) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
-        <form method="get" action="/agenda" class="flex items-center gap-2">
+        <a href="/agenda?fecha=<?= $e($prev) ?>"
+           hx-get="/agenda?fecha=<?= $e($prev) ?>"
+           hx-target="#agenda-day"
+           hx-swap="innerHTML"
+           hx-push-url="true"
+           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
+        <form hx-get="/agenda"
+              hx-target="#agenda-day"
+              hx-swap="innerHTML"
+              hx-push-url="true"
+              class="flex items-center gap-2">
             <input type="date" name="fecha" value="<?= $e($date) ?>"
                    class="min-h-[44px] rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
             <button type="submit" class="min-h-[44px] rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
         </form>
-        <a href="/agenda?fecha=<?= $e($next) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
+        <a href="/agenda?fecha=<?= $e($next) ?>"
+           hx-get="/agenda?fecha=<?= $e($next) ?>"
+           hx-target="#agenda-day"
+           hx-swap="innerHTML"
+           hx-push-url="true"
+           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
         <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Semana</a>
         <a href="/agenda/buscador?desde=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Buscar hueco</a>
         <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Nueva serie</a>
@@ -124,3 +138,4 @@ $colorFor = static function (string $status): string {
         </p>
     <?php endif; ?>
 <?php endif; ?>
+</div>

@@ -16,15 +16,30 @@ $colorFor = static function (string $status): string {
     };
 };
 ?>
-<div class="mb-4 flex flex-wrap items-center justify-between gap-3">
+<div id="agenda-week" class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
         <h1 class="section-title">Agenda de la semana</h1>
         <p class="text-sm text-gray-500 dark:text-night-muted">Semana del <?= $e(date('d/m/Y', strtotime($weekStart))) ?></p>
     </div>
     <div class="flex flex-wrap items-center gap-2">
-        <a href="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Anterior</a>
-        <a href="/agenda/semana" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Esta semana</a>
-        <a href="/agenda/semana?fecha=<?= $e($weekEndNext) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Siguiente &rarr;</a>
+        <a href="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+           hx-get="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+           hx-target="#agenda-week"
+           hx-swap="innerHTML"
+           hx-push-url="true"
+           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Anterior</a>
+        <a href="/agenda/semana"
+           hx-get="/agenda/semana"
+           hx-target="#agenda-week"
+           hx-swap="innerHTML"
+           hx-push-url="true"
+           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Esta semana</a>
+        <a href="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+           hx-get="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+           hx-target="#agenda-week"
+           hx-swap="innerHTML"
+           hx-push-url="true"
+           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Siguiente &rarr;</a>
         <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
         <a href="/agenda/citas/nueva?fecha=<?= $e($weekStart) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
     </div>
@@ -70,3 +85,4 @@ $colorFor = static function (string $status): string {
 <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
     Toca un día para ver su agenda completa. Día resaltado = hoy.
 </p>
+</div>

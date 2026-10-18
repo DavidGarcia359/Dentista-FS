@@ -68,9 +68,9 @@ contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
       service worker. Humo E2E 14/14.
 - [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
       **hecha en Fase 2** (ficha `/pacientes/{id}`, migración 016).
-- [x] Integrar Alpine.js y HTMX — **CANCELADO** (decisión acordada): Alpine
-      ya está por CDN y cubre la interacción; HTMX va contra el plan de
-      "sin build complejo". Solo se reconsidera si el cliente lo pide.
+- [x] Integrar Alpine.js y HTMX — Alpine ya está por CDN (Fase 0); HTMX
+      se agrega por CDN en `views/partials/head.php` por solicitud del
+      cliente (revisa decisión previa en esta misma tarjeta).
 - [ ] Validar con el cliente precios, duraciones y horario real (reunión, no código)
 
 ### Fase 1 — Agenda (prioridad máxima)
@@ -317,8 +317,10 @@ contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
 
 ## ⚠️ Tarjetas a revisar / cancelar
 
-- **"HTMX: refresco parcial de agenda sin recargar"** — el Plan de Acción define
-  CSS Grid + Alpine, sin HTMX. Recomendación: cancelar, salvo que el cliente lo pida.
+- **"HTMX: refresco parcial de agenda sin recargar"** — se integra por CDN
+  en `views/partials/head.php` a solicitud del cliente. El plan de acción
+  define CSS Grid + Alpine como base; HTMX se usa solo para refrescos
+  parciales puntuales (agenda, recordatorios).
 - **"Compilar y purgar Tailwind para producción"** — contradice la decisión de
   "sin build complejo" (Tailwind CDN). Recomendación: cancelar.
 

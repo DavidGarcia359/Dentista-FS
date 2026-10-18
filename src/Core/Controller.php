@@ -60,6 +60,18 @@ abstract class Controller
         return Response::html(View::render($template, $data));
     }
 
+    /** Render solo el partial (sin layout) para respuestas HTMX. */
+    protected function renderFragment(string $template, array $data = []): Response
+    {
+        $data += [
+            'user' => $this->auth->user(),
+            'nav' => Nav::for($this->auth),
+            'status' => Session::pull('status'),
+        ];
+
+        return Response::html(View::partial($template, $data));
+    }
+
     /** Redirige conservando el mensaje flash para el siguiente request. */
     protected function flashTo(string $to, string $message, string $type = 'success'): Response
     {

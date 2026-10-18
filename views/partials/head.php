@@ -39,6 +39,7 @@
     };
 </script>
 <script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
+<script defer src="https://unpkg.com/htmx.org@1.9.10"></script>
 
 <!-- Service Worker: cache de assets estáticos (Fase 3). -->
 <script>
