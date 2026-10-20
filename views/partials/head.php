@@ -7,7 +7,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title><?= htmlspecialchars(($title ?? 'Dental FS') . ' · Dental FS', ENT_QUOTES) ?></title>
 
-<!-- Tipografía: Figtree -->
+<!-- Tipografía: Figtree — local primero (offline), CDN después (más pesos/unicode) -->
+<link href="/vendor/fonts-local.css" rel="stylesheet">
 <link rel="preconnect" href="https://fonts.bunny.net">
 <link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet">
 
@@ -20,8 +21,9 @@
     })();
 </script>
 
-<!-- Tailwind CDN (sin build) con la paleta de la marca (ver skill dental-design) -->
-<script src="https://cdn.tailwindcss.com"></script>
+<!-- Tailwind: CDN con fallback local automático (sin internet) -->
+<script src="https://cdn.tailwindcss.com"
+        onerror="this.onerror=null;document.write('<script src=\x22/vendor/tailwind.js\x22><\/script>')"></script>
 <script>
     tailwind.config = {
         darkMode: 'class',
@@ -38,8 +40,14 @@
         },
     };
 </script>
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"></script>
-<script defer src="https://unpkg.com/htmx.org@1.9.10"></script>
+
+<!-- Alpine: CDN con fallback local -->
+<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
+        onerror="this.onerror=null;var s=document.createElement('script');s.src='/vendor/alpine.min.js';s.defer=true;document.head.appendChild(s)"></script>
+
+<!-- HTMX: CDN con fallback local -->
+<script defer src="https://unpkg.com/htmx.org@1.9.10"
+        onerror="this.onerror=null;var s=document.createElement('script');s.src='/vendor/htmx.min.js';s.defer=true;document.head.appendChild(s)"></script>
 
 <!-- Service Worker: cache de assets estáticos (Fase 3). -->
 <script>
