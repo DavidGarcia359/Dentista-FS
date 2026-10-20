@@ -60,7 +60,6 @@ $colorFor = static function (string $status): string {
         <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Nueva serie</a>
         <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
     </div>
-</div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
 
