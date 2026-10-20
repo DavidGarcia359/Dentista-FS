@@ -57,6 +57,15 @@ contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
 ### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
 - Modo oscuro con persistencia `dentalfs-theme` y confort visual (night mode)
+- Dashboard con enlaces por permiso (el dentista/asistente ya no recibe 403)
+- Botones de pacientes (Nuevo/Editar/Eliminar) condicionales a `manage.patients`
+- Nav agrupada: links primarios inline + dropdown "Más" (catálogo + admin),
+  hamburger hasta 1024px — sin overflow en tablet/PC
+- Responsive completo: agenda con columna de horas sticky y ancho dinámico
+  por dentista, targets táctiles 44px, tablas con overflow, forms con wrap
+- Refresco parcial de agenda con HTMX (commit del cliente `6b2aafd`):
+  CDN en head, `renderFragment()` para respuestas `HX-Request`, navegación
+  día/semana sin full reload
 
 ## ❌ Pendientes
 
