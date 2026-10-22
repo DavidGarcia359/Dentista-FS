@@ -45,6 +45,9 @@ final class MedicalHistoryTest extends TestCase
             '',
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
+        // Strict de MySQL 8.0 por defecto: sin esto, bindear bool crudo ('')
+        // a TINYINT pasaría en modo non-strict y fallaría en producción.
+        $pdo->exec("SET SESSION sql_mode='STRICT_TRANS_TABLES,ERROR_FOR_DIVISION_BY_ZERO,NO_AUTO_CREATE_USER,NO_ENGINE_SUBSTITUTION'");
         (new Migrator($pdo, dirname(__DIR__) . '/database/migrations'))->migrate();
 
         self::$pdo = $pdo;
