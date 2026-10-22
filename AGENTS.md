@@ -18,7 +18,10 @@ sistema administrativo de un consultorio dental (Navojoa, Sonora, México).
 ## Stack y entorno (reescritura PHP puro)
 
 - **Por decisión del cliente y del Plan de Acción (24 sep 2026): PHP puro, SIN framework.**
-  PHP 8.2+ (local: 8.2.12 en XAMPP `C:\xampp\php\php.exe`; producción objetivo 8.3+),
+  PHP 8.2+ (local: **8.2.35** en XAMPP `C:\xampp\php\php.exe` — actualizado 22-oct-2026 por
+  PHP2Shell CVE-2026-109618/109619; versión anterior en `C:\xampp\php-8.2.12.bak`; se conserva
+  `session.upload_progress.enabled = Off` como defensa extra; producción ≥ 8.2.35 según
+  `DEPLOY.md` §5, objetivo 8.3+),
   estructura MVC propia, enrutador propio (`src/Core/Router.php`), PDO con sentencias
   preparadas (sin ORM), migraciones `.sql` numeradas (`scripts/migrate.php`),
   autenticación por sesión nativa + `password_hash()` + CSRF propio,

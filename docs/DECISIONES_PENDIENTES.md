@@ -68,6 +68,13 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
   `main` y `dev` quedan iguales al esqueleto base.
 - **PHP 8.2.12 en lugar de 8.3+**: la máquina local solo tiene XAMPP con PHP 8.2.12, compatible con Laravel 12
   (requiere ^8.2). Se recomienda PHP 8.3+ en el servidor de producción.
+- **⚠️ Actualización 22-oct-2026 — vulnerabilidad crítica PHP2Shell**: CVE-2026-109618/109619
+  (RCE sin autenticación, CVSS 9.2, disclose 21-oct-2026) afectaba al PHP local 8.2.12.
+  **Se actualizó a PHP 8.2.35**: binarios reemplazados en `C:\xampp\php` (anterior en
+  `C:\xampp\php-8.2.12.bak`), `php.ini` propio conservado con
+  `session.upload_progress.enabled = Off` como defensa extra (respaldo `php.ini.bak-20261022`);
+  suite 151/151, Composer y humo E2E verificados sobre 8.2.35.
+  **Producción debe usar PHP ≥ 8.2.35** (o 8.3.36 / 8.4.27 / 8.5.12); ver `DEPLOY.md` §1 y §5.
 - **Esquema de pruebas**: PHPUnit (el que trae Laravel por defecto), con base SQLite en memoria para los tests.
   Pendiente decidir si se adopta Pest (no hace falta ahora).
 - **Registro público deshabilitado**: los usuarios solo los crea el administrador (en Fase 2).

@@ -9,7 +9,7 @@ consultorio. Cada paso es verificable; no avanzar si uno falla.
 
 | Componente | Mínimo | Recomendado |
 |---|---|---|
-| PHP | 8.2 (con extensiones: pdo_mysql, fileinfo, mbstring, openssl) | 8.2+ |
+| PHP | **8.2.35+** (o 8.3.36 / 8.4.27 / 8.5.12) con pdo_mysql, fileinfo, mbstring, openssl | 8.4+ |
 | MySQL/MariaDB | 8.0 / 10.4 | La versión de XAMPP |
 | Disco | 1 GB | 10 GB (adjuntos crecen) |
 | RAM | 512 MB | 1 GB |
@@ -125,6 +125,8 @@ php scripts/migrate.php
 ## 5. Checklist de seguridad producción
 
 - [ ] `APP_DEBUG=false` en `.env`
+- [ ] PHP **≥ 8.2.35** (parche de PHP2Shell: CVE-2026-109618/109619, RCE sin auth, CVSS 9.2)
+- [ ] `session.upload_progress.enabled = Off` en `php.ini` (mitigación de respaldo si no se puede actualizar)
 - [ ] Contraseña de MySQL fuerte y distinta de la de desarrollo
 - [ ] `public/` es el único directorio expuesto por el web server
 - [ ] HTTPS activo (certificado Let's Encrypt o del hosting)
