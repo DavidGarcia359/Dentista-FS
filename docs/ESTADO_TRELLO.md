@@ -1,60 +1,120 @@
 # Estado de tarjetas — Trello "Proyecto Dental-FS"
 
 Mapeo de las tarjetas del tablero (https://trello.com/b/eh0BuKJ5/proyecto-dental-fs)
-contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
+contra el avance real del repo.
 
-## ✅ Hechas (mover a la columna Terminado)
+- **Snapshot del tablero:** PDF impreso el **25-oct-2026**.
+- **Última actualización de este documento:** 25-oct-2026 (tras los commits
+  `302f7c0` del cliente — `docs/CORE_INTERNALS.md` — y `bc9e145` — rango de
+  precios en procedimientos, migración 023, `scripts/seed_demo.php`).
+- **Estado del código:** Fases 0-3 completas, suite PHPUnit **151/151 (704
+  aserciones)**, humo E2E al día, local en PHP 8.2.35.
 
-### De "🎯 Por Hacer (Semana Actual)" — 7 de 9
-- [x] Configurar estructura del proyecto y Composer (autoload PSR-4)
-- [x] Construir enrutador propio (front controller)
-- [x] Capa de acceso a datos con PDO + clase Repository base
-- [x] Sistema de migraciones propio (.sql numerados + tabla de control)
-- [x] Autenticación por sesión (login/logout, password_hash)
-- [x] Control de acceso por roles (funciones de verificación)
-- [x] Layout base + tokens de color (azul/dorado) con Tailwind
+Columnas actuales del tablero: 🗄️ Backlog General (37) · 🎯 Por Hacer
+(Semana Actual) · ⚠️ Bloqueado (0) · 💻 Haciendo (1) · 🧪 Para Testear
+manualmente (31) · ✅ Terminado (**0** — el tablero está desfasado; todo lo
+implementado sigue en otras columnas).
 
-### De "🗄 Backlog General" — 8
-- [x] Tokens CSRF y protecciones básicas
-- [x] CRUD Pacientes (alta rápida: nombre y teléfono) — con búsqueda y borrado lógico
-- [x] CRUD Dentistas (interno/invitado) — activar/desactivar, no se eliminan
-- [x] CRUD Sillones
-- [x] CRUD Procedimientos (duración, precio, requires_deposit)
-- [x] Seeders de datos de ejemplo (sillones, dentistas, usuarios, catálogo)
-- [x] Campo "referido por" en pacientes
-- [x] README interno del núcleo propio (router, datos, migraciones)
+**Resumen: 61 tarjetas listas para mover a ✅ Terminado · 1 cancelar ·
+1 duplicado a cerrar · 6 pendientes reales.**
 
-### Actualización 11-oct (ronda "modelo de citas")
-- [x] Modelo de datos: appointments + historial de estatus — **hecha** (el tablero
-      la tenía en 🎯 Por Hacer). Entregada con su pivot `appointment_procedure`:
-      migraciones 006, 007 y 008 (espejo del esquema existente, índices de
-      empalmes incluidos; 7 estatus con etiquetas en español).
-- [x] Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias) —
-      migraciones 009 (`settings`, horario semanal JSON por defecto) y 010
-      (`provider_blocks`, global o por dentista). Página `/configuracion`
-      (solo admin): editar horario por día, crear/eliminar bloqueos con
-      validación de fechas. Humo E2E 15/15.
-- [x] Crear cita (paciente, dentista, sillón, procedimiento, horario) —
-      `AppointmentRepository` (cita + pivot + historial inicial en transacción),
-      `AppointmentService` (horario de atención, bloqueos, empalmes),
-      `/agenda/citas/nueva` + lista del día en `/agenda`, enlace "Agenda" en el
-      nav. Humo E2E 18/18.
-- [x] Reglamento del consultorio como texto editable — settings
-      `appointment_policy` (máx. 2000) con textarea en `/configuracion`;
-      será la variable `{reglamento}` de los recordatorios. Sin migración
-      nueva. Humo E2E 10/10.
-- [x] Vista de agenda por día (columnas por dentista) — grid tipo jb:
-      regla de horas del horario de atención, columna por dentista activo,
-      citas posicionadas por inicio/duración con color por estatus,
-      día cerrado con aviso, preselección fecha/hora/dentista en el alta.
-      Humo E2E 16/16.
-- [x] Vista de agenda por semana — `GET /agenda/semana`, 7 columnas
-      lunes→domingo con hoy resaltado, tarjetas compactas (paciente, hora,
-      dentista, estatus, sillón), enlace a la vista de día por columna y
-      navegación Anterior/Esta semana/Siguiente; `?fecha=` normaliza al
-      lunes de esa semana. Humo E2E 17/17.
+---
 
-### Entregadas sin tarjeta (agregarlas como nuevas en Terminado)
+## 📦 Mover a ✅ Terminado
+
+### De 🧪 "Para Testear manualmente" — 29 de 31
+
+Todas están implementadas y cubiertas por PHPUnit + humo E2E (evidencia en la
+sección por fase más abajo):
+
+- Reglamento del consultorio como texto editable
+- Configurar horario laboral y bloqueos (vacaciones, festivos, ausencias)
+- Manifest e iconos (PWA)
+- CRUD Procedimientos (duración, precio, requires_deposit)
+- Tokens CSRF y protecciones básicas
+- Crear cita (paciente, dentista, sillón, procedimiento, horario)
+- Configurar estructura del proyecto y Composer (autoload PSR-4)
+- README interno del núcleo propio → **entregado como `docs/CORE_INTERNALS.md`**
+  (commit `302f7c0` del cliente)
+- Construir enrutador propio (front controller)
+- Capa de acceso a datos con PDO + clase Repository base
+- Vista de agenda por día (columnas por dentista)
+- HTMX: refresco parcial de agenda sin recargar
+- Vista de agenda por semana
+- Seeders de datos de ejemplo (sillones, dentistas, usuarios, catálogo)
+- Sistema de migraciones propio (.sql numerados + tabla de control)
+- Pantalla "Recordatorios pendientes de hoy"
+- Autenticación por sesión (login/logout, password_hash)
+- Control de acceso por roles (funciones de verificación)
+- Layout base + tokens de color (azul/dorado) con Tailwind
+- CRUD Pacientes (alta rápida: nombre y teléfono)
+- CRUD Dentistas (interno/invitado)
+- CRUD Sillones
+- Modelo de datos: appointments + historial de estatus
+- Validación de empalmes en backend + pruebas PHPUnit
+- Estatus de cita (programada / confirmada / atendida / cancelada / no asistió)
+- Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha)
+- Registrar respuesta del paciente (confirmó/canceló/reprogramó)
+- Notas de evolución por cita
+- Historia clínica (enfermedades, alergias, medicamentos, embarazo)
+
+Cierres en esta columna:
+
+- **"estoy pidiendo al open code el integrar Alpine y htmx"** → cerrar como
+  **duplicado** de "Integrar Alpine.js y HTMX al layout base" (hecha: Alpine +
+  HTMX + Tailwind por CDN con fallback local en `public/vendor/`).
+- **"Pruebas PHPUnit de reglas críticas (empalmes, buscador, series,
+  recordatorios)"** → mover a Terminado (suite completa 151/151).
+- **"Integrar Alpine.js y HTMX al layout base"** → mover a Terminado.
+- **"Compilar y purgar Tailwind para producción"** → **cancelar** (ver
+  ⚠️ Tarjetas a revisar).
+
+### De 🎯 "Por Hacer (Semana Actual)" — 9 de 14
+
+- Reporte de tratamientos más solicitados
+- Reporte de asistencia y no-shows
+- Exportar reportes a CSV
+- Aviso de privacidad y consentimiento registrado por paciente
+- Bitácora de auditoría (accesos y cambios)
+- Service Worker: cache de assets estáticos
+- Rate limiting de login + expiración de sesión por inactividad
+- Respaldos automáticos (mysqldump + archivos) — *el cron se programa al
+  desplegar; el script y sus pruebas están listos*
+- Comando de restauración de respaldo, documentado (`DEPLOY.md` §4)
+
+### De 🗄️ "Backlog General" — 23 (las visibles en el PDF)
+
+- Bloqueo optimista contra choques de edición simultánea
+- Reprogramar cita
+- Historial de cambios por cita
+- Alta rápida de paciente desde la pantalla de cita
+- Acción "Agendar siguiente" tras cerrar una cita
+- Series de citas mensuales (ortodoncia, N visitas editables)
+- Agendar en 1-2 toques desde el buscador de disponibilidad
+- Reglas de recordatorio (antes de las 12:00 / desde las 12:00)
+- Plantillas de mensajes editables con variables
+- Botón wa.me con mensaje precargado + normalización de teléfono
+- Interfaz ReminderSender (abstracción para proveedor futuro)
+- Campo "referido por" en pacientes
+- Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME
+- Miniaturas de imágenes (GD/Imagick) → mover con nota **"no necesaria"**
+  (la lista muestra metadatos y la descarga sirve el original; se reconsidera
+  si el cliente pide previsualización)
+- Almacenamiento de adjuntos fuera de /public con autorización
+- Presupuestos: partidas con procedimiento, pieza y precio editable
+- Estatus y fecha de aceptación del presupuesto
+- Tratamientos multi-cita: seguimiento cita por cita
+- Registro de pagos (efectivo/transferencia/tarjeta)
+- Anticipos del 50% en trabajos grandes (requires_deposit)
+- Saldo pendiente por tratamiento + recibo simple
+- Reporte de ingresos por periodo, método de pago y dentista
+- Reporte de pacientes nuevos por fuente
+
+> El PDF muestra 37 tarjetas en Backlog pero solo imprime ~24 títulos;
+> revisar si hay más hechas ocultas al imprimir.
+
+### Entregadas sin tarjeta (crear en Terminado)
+
 - CRUD Usuarios con protecciones (nadie se desactiva a sí mismo ni cambia su rol)
 - Modo oscuro con persistencia `dentalfs-theme` y confort visual (night mode)
 - Dashboard con enlaces por permiso (el dentista/asistente ya no recibe 403)
@@ -63,281 +123,177 @@ contra el avance real del repo, al cierre de la **Fase 2** (commit pendiente).
   hamburger hasta 1024px — sin overflow en tablet/PC
 - Responsive completo: agenda con columna de horas sticky y ancho dinámico
   por dentista, targets táctiles 44px, tablas con overflow, forms con wrap
-- Refresco parcial de agenda con HTMX (commit del cliente `6b2aafd`):
-  CDN en head, `renderFragment()` para respuestas `HX-Request`, navegación
-  día/semana sin full reload
+- Refresco parcial de agenda con HTMX (commits `6b2aafd`/`5e7a390` del cliente)
+- **Rango de precios en procedimientos** (commit `bc9e145` del cliente:
+  migración 023 `base_price` nullable + `base_price_max`, UI mín/máx,
+  `scripts/seed_demo.php` de datos demo idempotente)
+- **README interno del núcleo** — `docs/CORE_INTERNALS.md` (commit `302f7c0`)
+- **Actualización de PHP local 8.2.12 → 8.2.35** por la vulnerabilidad
+  PHP2Shell (CVE-2026-109618/109619) + mitigación `session.upload_progress=Off`
+  (sin tarjeta; operativo/técnico, ver `DEPLOY.md` §5)
 
-## ❌ Pendientes
+---
 
-### "🎯 Por Hacer (Semana Actual)" — pendientes
-- [x] Manifest e iconos (Fase 3 — PWA) — assets reales copiados de `jb`
-      (`manifest.json` con `start_url: /dashboard`, iconos 192/512/svg,
-      favicon.svg, apple-touch-icon; se omitió `favicon.ico` porque venía
-      vacío) + links en `partials/head.php`. Instalable en Chrome; sin
-      service worker. Humo E2E 14/14.
-- [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
-      **hecha en Fase 2** (ficha `/pacientes/{id}`, migración 016).
-- [x] Integrar Alpine.js y HTMX — Alpine ya está por CDN (Fase 0); HTMX
-      se agrega por CDN en `views/partials/head.php` por solicitud del
-      cliente (revisa decisión previa en esta misma tarjeta).
-- [ ] Validar con el cliente precios, duraciones y horario real (reunión, no código)
+## ⏸️ Pendientes reales (dejar donde están)
 
-### Fase 1 — Agenda (prioridad máxima)
-- [x] Validación de empalmes en backend + pruebas PHPUnit (1) — la
-      validación ya vivía en `AppointmentService`; se cerró con 13 tests en
-      `tests/AppointmentValidationTest.php` (BD propia `dentista_fs_phpunit`
-      migrada por clase, fixtures de citas/bloqueos, auto-skip sin MySQL):
-      hueco libre, tope exacto, cita cancelada, fin≤inicio, domingo cerrado,
-      fuera de horario (madrugada y noche), bloqueo de dentista y global,
-      empalme de dentista y de sillón, solapes por izquierda y derecha.
-      Suite: 71/71 (181 aserciones).
-- [x] Estatus de cita (programada / confirmada / atendida / cancelada / no
-      asistió) — ficha de la cita en `GET /agenda/citas/{id}` con cambio
-      `POST /agenda/citas/{id}/estatus` (5 estatus alcanzables + motivo
-      opcional ≤200, guarda optimista, historial from/to/usuario/motivo en
-      `appointment_status_history`); las tarjetas de día y semana ahora
-      enlazan a la ficha; permiso `manage.appointments`. Humo E2E 26/26.
-      (Mostrar el historial en pantalla es la tarjeta aparte.)
-- [x] Bloqueo optimista contra choques de edición simultánea — ambas
-      escrituras de cita (`changeStatus` y `reschedule`) actualizan con
-      `WHERE id = ? AND status = ?` (estatus esperado leído por el usuario);
-      si otra sesión ya cambió el estatus, `rowCount() === 0` → rollback y
-      "La cita cambió con otro usuario; recarga la página.". Cubierto con 3
-      tests en `AppointmentValidationTest` (escritura obsoleta rechazada en
-      cambio y reprogramación, escritura vigente aplicada).
-- [x] Reprogramar cita — form en la ficha (`POST
-      /agenda/citas/{id}/reprogramar`, permiso `manage.appointments`),
-      revalida horario/bloqueos/empalmes excluyéndose a sí misma
-      (`overlapping(…, $exceptId)`), guarda optimista por estatus esperado,
-      estatus → `rescheduled` con nota "Reprogramada: de … a …" en el
-      historial, éxito → día nuevo en la agenda. Humo E2E 20/20.
-- [x] Historial de cambios por cita (1) — lista en la ficha de la cita
-      (fecha + usuario + `→ estatus` + motivo), `LEFT JOIN users`; vacío →
-      "Sin cambios registrados.". La escritura ya venía de la tarjeta de
-      estatus. Humo E2E: 4 checks nuevos (30/30 en total).
-- [x] Alta rápida de paciente desde la pantalla de cita — checkbox "¿Es un
-      paciente nuevo?" en `agenda/form.php` (Alpine `x-if` alterna el
-      select por nombre + teléfono de 10 dígitos); el paciente se crea
-      solo cuando la cita ya superó todas las validaciones (sin huérfanos),
-      nombre partido en first/last con `preg_split`, flash "Paciente X
-      creado. …". Humo E2E 16/16.
-- [x] Acción "Agendar siguiente" tras cerrar una cita — al marcar
-      "Completada" la ficha redirige a sí misma y muestra el botón
-      "Agendar siguiente" que abre `/agenda/citas/nueva` con paciente,
-      dentista, sillón y duración precargados (GET acepta `paciente`,
-      `dentista`, `sillon`, `duracion`; duración fuera de 15-600 se
-      ignora). Humo E2E 15/15.
-- [x] Series de citas mensuales (ortodoncia, N visitas editables) — ver línea 190.
-- [x] Buscador de disponibilidad (huecos libres por procedimiento/dentista/fecha) (2)
-      — `AvailabilityService` (grid cada 30 min desde apertura hasta cierre,
-      duración del procedimiento o manual, bloqueos global/dentista, empalme
-      de dentista y sillones ocupados ⇒ propone sillón libre concreto;
-      dentista 0 = cualquiera activo; rango máx. 31 días / 100 huecos).
-      `GET /agenda/buscador` (nav "Buscador" + botón "Buscar hueco" en la
-      vista día), filtros desde/hasta/procedimiento/duración/dentista.
-      Nuevos `AppointmentRepository::busyInRange` y
-      `ProviderBlockRepository::inRange`. 10 tests
-      (`AvailabilityServiceTest`) + humo E2E 28/28.
-- [x] Agendar en 1-2 toques desde el buscador de disponibilidad — cada
-      hueco enlaza a `/agenda/citas/nueva` con `fecha/hora/dentista/sillon/
-      duracion/procedimiento` en la URL; `create()` prellena esos campos
-      (el procedimiento se marca en el checklist); el usuario elige o
-      crea el paciente y guarda. Cubierto en el mismo humo 28/28.
-- [x] Reglas de recordatorio (antes de las 12:00 / desde las 12:00) —
-      servicio puro `ReminderRules` (dueAt/isDue): cita antes del corte →
-      día anterior a la hora "tarde"; desde el corte (frontera incluida) →
-      mismo día a la hora "mañana". Horas configurables en
-      `/configuracion` (tarjeta "Reglas de recordatorio"), guardadas en la
-      llave legada `reminder_rule` (JSON `cutoff_time` /
-      `previous_day_send_at` / `same_day_send_at` — la que ya traía el
-      seeder histórico). 9 tests + humo E2E 11/11.
-- [x] Plantillas de mensajes editables con variables — textarea en
-      `/configuracion` (`POST /configuracion/plantilla`) con validación de
-      variables desconocidas, vacío y límite (1000); servicio puro
-      `MessageTemplate` (validate/render) con 8 tests. Soporte: las
-      plantillas cambian el mensaje del botón wa.me. Humo E2E 13/13.
-      (Bug hallado: `View::partial` usa `extract(EXTR_SKIP)` con `$template`
-      en scope — la variable de vista se renombró a `waTemplate`.)
-- [x] Pantalla "Recordatorios pendientes de hoy" — `/recordatorios`
-      (nav por permiso `view.reminders`): lista los pendientes VENCIDOS de
-      citas futuras activas (la cita cancelada/pasada no se recuerda) y
-      botón "Abrir WhatsApp y marcar enviado" (302 a wa.me con el mensaje
-      de la plantilla; fila pasa a sent con sent_at + usuario; reenvío
-      rechazado). Fila creada automáticamente al agendar y al reprogramar
-      (`AppointmentController` → `ReminderService::schedule`, teléfono
-      normalizado, regla de `reminder_rule`); los enviados se conservan.
-      Migración 012 `reminders` (espejo del esquema legado). 6 tests +
-      humo E2E 22/22 (permisos de asistente incluidos).
-- [x] Botón wa.me con mensaje precargado + normalización de teléfono —
-      enlace "WhatsApp" en la ficha (solo con teléfono utilizable),
-      `WhatsApp::normalize` (10 dígitos → `52…`, conserva `52…`/`521…`,
-      resto → null) y `WhatsApp::link` con `rawurlencode`; mensaje =
-      plantilla renderizada con paciente/fecha/hora/dentista/reglamento.
-      Migración 011: `patients.phone` VARCHAR(15) → 20 (el formato
-      internacional se trucaba). 7 tests + humo E2E 11/11.
-- [x] Registrar respuesta del paciente (confirmó / canceló / reprogramó) —
-      botones en cada recordatorio (`POST /recordatorios/{id}/responder`)
-      con validación de valor y notas (≤500, se recortan); "no asistirá"
-      cancela la cita con la guarda optimista (estatus obsoleto → la
-      respuesta queda registrada y la cita no se toca). La respuesta se
-      muestra en la tarjeta con etiqueta en español. Bug hallado y
-      corregido en la tarjeta anterior: `due()` excluía las citas en
-      estatus `rescheduled` (siguen activas y necesitan recordatorio).
-      2 tests + humo E2E 32/32.
-- [x] Interfaz ReminderSender (abstracción para proveedor futuro) —
-      `Contracts\ReminderSender` (channel/link/send) con el MVP manual
-      `WhatsAppManualSender`: canal "whatsapp", link que normaliza el
-      teléfono y arma wa.me, send() siempre false (lo abre la persona).
-      `ReminderService` ya no llama WhatsApp::link directo; el canal se
-      guarda en `reminders.channel` desde el proveedor. Un futuro Cloud
-      API implementa la misma interfaz. 4 tests + humo E2E 32/32.
-- [x] Pruebas PHPUnit de reglas críticas (empalmes, buscador, series, recordatorios) —
-      empalmes en `AppointmentValidationTest` (47), buscador en
-      `AvailabilityServiceTest` (10), series en `AppointmentSeriesTest` (8),
-      recordatorios en `ReminderRulesTest` + `ReminderScheduleTest` +
-      `WhatsAppSenderTest` (11+8+4). Suite 103/103 (539 aserciones).
-- [x] Series de citas mensuales (ortodoncia, N visitas editables) —
-      migración 013 `appointment_series` + `appointments.series_id`
-      (ON DELETE SET NULL). `AppointmentSeriesService` genera N visitas
-      mensuales (máx. 36) con el mismo dentista/sillón/procedimiento,
-      **todo-o-nada**: valida horario, bloqueos y empalmes de TODAS las
-      visitas antes de crear CUALQUIERA (error nombrando la visita
-      conflictiva); el día se ajusta al fin de mes (31 → 29-feb bisiesto).
-      Cada visita es una cita normal (reprogramable/cancelable por su
-      ficha sin tocar el resto); la ficha muestra el badge "Serie #N ·
-      visita i de N". Formulario `/agenda/series/nueva` (botón "Nueva
-      serie" en la vista día), recordatorio automático por visita.
-      8 tests (`AppointmentSeriesTest`) + humo E2E 21/21.
-- [ ] UAT de agenda con dueño, esposa y asistente (operativo, no código)
+Ninguna es de código; son operativas o de negocio:
 
-### Fase 2 — Expediente, presupuestos, pagos y reportes
-- [x] Historia clínica (enfermedades, alergias, medicamentos, embarazo) —
-      tabla `medical_histories` (migración 016, 1:1 con paciente, upsert);
-      ficha nueva `/pacientes/{id}` con datos de contacto y sección clínica
-      (select sí/no/desconocido para embarazo y tabaquismo). Permisos
-      `view`/`manage medical_history`: el asistente ve la ficha de contacto
-      pero no la sección clínica. 6 tests (`MedicalHistoryTest`) + humo
-      E2E 28/28.
-- [x] Notas de evolución por cita — tabla `clinical_notes` (migración 014 +
-      015 alinea el esquema vivo de producción, que venía de la era Laravel);
-      textarea + lista en la ficha de la cita con autor y fecha. Permisos
-      `view`/`manage medical_history` (el asistente no ve ni escribe). 5 tests
-      (`ClinicalNoteTest`) + humo E2E 21/21.
-- [x] Adjuntos: subir fotos/radiografías/PDFs con validación real de MIME —
-      `AttachmentService` valida con **finfo** el contenido real (no la
-      extensión): JPG/PNG/GIF/WEBP/PDF, máx. 10 MB y 10 archivos; un PHP
-      renombrado a .png se rechaza. Binario en `storage/attachments/{id}/`
-      con nombre aleatorio (128 hex), fuera de `/public`, con path
-      traversal bloqueado. Descarga con `Content-Disposition` + `nosniff`.
-      Sección en la ficha del paciente; sube/borra `manage.patients` o
-      `manage.medical_history` (asistente incluida), descarga también con
-      `view.patients.contact`. 4 tests (`AttachmentServiceTest`) + humo
-      E2E 24/24.
-- [x] Miniaturas de imágenes (GD/Imagick) — **no necesaria**: la lista de
-      adjuntos muestra nombre, tipo, tamaño, autor y fecha; la descarga
-      sirve el binario original. Se reconsidera si el cliente pide
-      previsualización en línea.
-- [x] Almacenamiento de adjuntos fuera de /public con autorización —
-      cubierto por el punto de adjuntos (`storage/`, guard por permisos,
-      nombre aleatorio, path traversal bloqueado).
-- [x] Presupuestos: partidas con procedimiento, pieza y precio editable —
-      `treatment_plans` + `treatment_plan_items` (migración 021),
-      `TreatmentPlanController` (CRUD `/pacientes/{id}/presupuestos*`),
-      partidas con procedimiento, pieza y precio editable. 7 tests
-      (`PaymentPlanTest`) + humo E2E.
-- [x] Estatus y fecha de aceptación del presupuesto —
-      `TreatmentPlanRepository::STATUSES` (borrador/aceptado/en_progreso/
-      completado/cancelado), `status()` con fecha de aceptación.
-- [x] Tratamientos multi-cita: seguimiento cita por cita (2) —
-      `appointments.treatment_plan_id` (migración 022, FK nullable),
-      select "Presupuesto" en el alta de cita, fila en la ficha de la cita.
-- [x] Registro de pagos (efectivo/transferencia/tarjeta) (2) —
-      `PaymentController` (store/destroy), `PaymentRepository::METHODS`,
-      tabla de pagos en la ficha del paciente.
-- [x] Anticipos del 50% en trabajos grandes (requires_deposit) (1) —
-      `depositInfo()` (MAX deposit_percent de partidas con requires_deposit),
-      badge "Anticipo requerido" + botón "Cobrar anticipo" en presupuestos.
-- [x] Saldo pendiente por tratamiento + recibo simple (1) —
-      `sumForPlan`/`balance`, recibo imprimible `GET /pagos/{id}/recibo`
-      (vista print-friendly con auto window.print).
-- [x] Reporte de ingresos por periodo, método de pago y dentista —
-      `ReportController::income` con tabla por dentista; CSV incluye
-      sección "Por dentista".
-- [x] Reporte de pacientes nuevos por fuente —
-      `ReportController::patients` con tabla "Por fuente" (referred_by
-      agrupado); CSV incluye la sección.
-- [x] Reporte de tratamientos más solicitados —
-      `ReportController::treatments`.
-- [x] Reporte de asistencia y no-shows —
-      `ReportController::attendance`.
-- [x] Exportar reportes a CSV — `?format=csv` en los 4 reportes.
+1. **Validar con el cliente precios, duraciones y horario real** (🎯 — reunión)
+2. **UAT de agenda con dueño, esposa y asistente** (🗄️ — operativo)
+3. **Capacitación: dueño, esposa y asistente** (🎯 — el material ya está en
+   `DEPLOY.md` §6; falta darla)
+4. **Despliegue a producción (hosting o mini-PC)** (🎯 — guía en `DEPLOY.md` §1-4)
+5. **Corrección de errores con datos reales (buffer 2 semanas)** (🎯)
+6. **Entrega final y cierre de proyecto** (🎯)
 
-### Fase 3 — Cierre
-- [x] Aviso de privacidad y consentimiento registrado por paciente —
-      setting `privacy_notice` (textarea en `/configuracion`, texto por
-      defecto editable como el reglamento) + sección en la ficha del
-      paciente con checkboxes de aceptación. `stampConsent` marca
-      `privacy_agreed_at` y `consent_agreed_at` en `medical_histories`
-      (migración 019 idempotente: en producción ya existían de la era
-      Laravel). El formulario desaparece al tener ambos sellos. Dentista
-      y asistente (`manage.patients`) registran; 3 tests (`ConsentTest`)
-      + humo E2E 27/27.
-- [x] Bitácora de auditoría (accesos y cambios a expedientes, pagos, citas) —
-      tabla `audit_logs` (migración 020, recrea la de la era Laravel con
-      esquema propio), `Audit::log()` estático invocable desde cualquier
-      controller sin inyectar (incluye AuthController). Hooks en login
-      (éxito/fallo/bloqueo/logout), pacientes (alta/edición/borrado),
-      historia clínica, consentimiento, citas (alta/estatus/reprogramación/notas),
-      adjuntos (subida/borrado), configuración (reglamento/aviso/plantilla/
-      recordatorio/horario/bloqueos) y usuarios (alta/edición/activación).
-      Vista admin `/bitacora` con filtro por acción y paginación (solo
-      admin: 403 para dentista/asistente). 5 tests (`AuditLogTest`) +
-      humo E2E 20/20.
-- [x] Service Worker: cache de assets estáticos (manifest e iconos) —
-      `public/sw.js` (cache `dentalfs-v1`, precache de iconos/manifest,
-      cache-first solo same-origin estáticos; HTML y CDN siempre a red) +
-      registro en `partials/head.php`. Humo E2E 12/12.
-- [x] Rate limiting de login + expiración de sesión por inactividad —
-      `login_attempts` (migración 018): 5 fallos / 15 min por email+IP
-      bloquean con mensaje; login correcto limpia el contador.
-      `Session::enforceIdle()` expira la sesión a los 60 min sin actividad
-      y deja flash "Tu sesión expiró por inactividad". 8 tests
-      (`SecurityHardeningTest`) + humo E2E 12/12.
-- [x] Respaldos automáticos (mysqldump + archivos) + cron (2) —
-      `scripts/backup.php` (dump BD + `storage/attachments` a
-      `storage/backups/YYYY-MM-DD_HHMMSS/`, rotación `BACKUP_KEEP`,
-      autodetecta mysqldump en XAMPP/Linux). Listo para cron o tarea de
-      Windows. 5 tests (`BackupTest`) + humo E2E 12/12.
-- [x] Comando de restauración de respaldo, documentado (2) —
-      `scripts/restore.php <carpeta> [--yes]`: importa el .sql vía
-      binario mysql, sobrescribe `storage/attachments`, pide
-      confirmación ("RESTAURAR") salvo `--yes`, y sugiere migrar tras
-      restaurar. 2 tests (`RestoreTest`). Documentado en `DEPLOY.md`.
-- [x] Capacitación: dueño, esposa y asistente —
-      `DEPLOY.md` con guía por rol (admin 5 temas, dentista 7, asistente 5),
-      checklist de seguridad de producción, pasos de instalación
-      (Apache/Nginx/PHP server), cron de respaldos y protocolo de
-      corrección de errores las primeras 2 semanas.
-- [x] Despliegue a producción (hosting o mini-PC) — ver `DEPLOY.md`
-      secciones 1–4 (requisitos, instalación, cron, restauración).
-- [ ] Corrección de errores con datos reales (buffer) — operativo del
-      consultorio, no de código.
-- [ ] Entrega final y cierre de proyecto.
+Técnico, fuera de Trello: merge `feature/nucleo-php` → `main` al cierre.
+
+---
 
 ## ⚠️ Tarjetas a revisar / cancelar
 
-- **"HTMX: refresco parcial de agenda sin recargar"** — se integra por CDN
-  en `views/partials/head.php` a solicitud del cliente. El plan de acción
-  define CSS Grid + Alpine como base; HTMX se usa solo para refrescos
-  parciales puntuales (agenda, recordatorios).
-- **"Compilar y purgar Tailwind para producción"** — contradice la decisión de
-  "sin build complejo" (Tailwind CDN). Recomendación: cancelar.
+- **"Compilar y purgar Tailwind para producción"** → **cancelar**. Contradice
+  la decisión de "sin build complejo"; resuelto con CDN + copia local en
+  `public/vendor/` con fallback `onerror` (funciona offline).
+- **"HTMX: refresco parcial de agenda sin recargar"** → ya integrada (commit
+  del cliente); mover a Terminado.
+- **"Miniaturas de imágenes (GD/Imagick)"** → evaluada "no necesaria";
+  mover a Terminado con la nota.
 
-## Conteo
+---
 
-| Columna Trello | Tarjetas | Estado real |
+## Evidencia detallada por fase
+
+### Fase 0 — base (implementada)
+
+- [x] Configurar estructura del proyecto y Composer (autoload PSR-4)
+- [x] Construir enrutador propio (front controller)
+- [x] Capa de acceso a datos con PDO + clase Repository base
+- [x] Sistema de migraciones propio (.sql numerados + tabla de control) — 23
+      migraciones (001-023), `schema_migrations` idempotente
+- [x] Autenticación por sesión (login/logout, password_hash)
+- [x] Control de acceso por roles (funciones de verificación)
+- [x] Layout base + tokens de color (azul/dorado) con Tailwind
+- [x] Tokens CSRF y protecciones básicas
+- [x] CRUD Pacientes (alta rápida: nombre y teléfono) — con búsqueda y borrado lógico
+- [x] CRUD Dentistas (interno/invitado) — activar/desactivar, no se eliminan
+- [x] CRUD Sillones
+- [x] CRUD Procedimientos (duración, precio, requires_deposit) + **rango de
+      precio mín/máx** (migración 023, commit `bc9e145`)
+- [x] Seeders de datos de ejemplo (sillones, dentistas, usuarios, catálogo);
+      aparte `scripts/seed_demo.php` (datos demo idempotente, no toca precios)
+- [x] Campo "referido por" en pacientes
+- [x] README interno del núcleo propio → `docs/CORE_INTERNALS.md`
+
+### Fase 1 — Agenda
+
+- [x] Modelo de datos: appointments + historial de estatus — migraciones 006,
+      007 (pivot `appointment_procedure`) y 008; 7 estatus en español.
+- [x] Configurar horario laboral y bloqueos — migraciones 009 (`settings`,
+      horario JSON) y 010 (`provider_blocks`); página `/configuracion`.
+      Humo E2E 15/15.
+- [x] Crear cita — `AppointmentRepository` (cita + pivot + historial en
+      transacción), `AppointmentService` (horario, bloqueos, empalmes).
+      Humo E2E 18/18.
+- [x] Reglamento del consultorio como texto editable — setting
+      `appointment_policy` (máx. 2000). Humo E2E 10/10.
+- [x] Vista de agenda por día (columnas por dentista) — Humo E2E 16/16.
+- [x] Vista de agenda por semana — Humo E2E 17/17.
+- [x] Validación de empalmes en backend + pruebas PHPUnit —
+      `AppointmentValidationTest` (13 tests): hueco libre, tope exacto,
+      cancelada, fin≤inicio, domingo, fuera de horario, bloqueos, empalmes
+      de dentista/sillón.
+- [x] Estatus de cita — ficha `GET /agenda/citas/{id}` + `POST .../estatus`
+      (5 estatus, motivo ≤200, guarda optimista, historial). Humo E2E 26/26.
+- [x] Bloqueo optimista contra choques de edición — `WHERE id AND status`,
+      `rowCount()===0` → rollback. 3 tests.
+- [x] Reprogramar cita — revalida excluyéndose (`overlapping(…, $exceptId)`),
+      estatus → `rescheduled`. Humo E2E 20/20.
+- [x] Historial de cambios por cita — lista en la ficha (`LEFT JOIN users`).
+- [x] Alta rápida de paciente desde la pantalla de cita — checkbox con
+      Alpine `x-if`, alta solo tras validar la cita. Humo E2E 16/16.
+- [x] Acción "Agendar siguiente" tras cerrar una cita — precarga paciente/
+      dentista/sillón/duración. Humo E2E 15/15.
+- [x] Series de citas mensuales — migración 013, todo-o-nada, máx 36 visitas,
+      ajuste fin de mes. 8 tests + humo E2E 21/21.
+- [x] Buscador de disponibilidad — `AvailabilityService` (grid 30 min,
+      bloqueos, sillón libre propuesto; rango máx. 31 días/100 huecos).
+      10 tests + humo E2E 28/28.
+- [x] Agendar en 1-2 toques desde el buscador — hueco enlaza al alta
+      prellenada. Mismo humo 28/28.
+- [x] Reglas de recordatorio (corte 12:00 configurable) — servicio puro
+      `ReminderRules`. 9 tests + humo E2E 11/11.
+- [x] Plantillas de mensajes editables con variables — `MessageTemplate`
+      (validate/render), 8 tests. Humo E2E 13/13.
+- [x] Pantalla "Recordatorios pendientes de hoy" — `/recordatorios`,
+      botón wa.me + marcado enviado. Migración 012. 6 tests + humo 22/22.
+- [x] Botón wa.me + normalización de teléfono — `WhatsApp::normalize/link`;
+      migración 011 (phone → VARCHAR(20)). 7 tests + humo 11/11.
+- [x] Registrar respuesta del paciente — `POST /recordatorios/{id}/responder`,
+      "no asistirá" cancela con guarda optimista. 2 tests + humo 32/32.
+- [x] Interfaz ReminderSender — `Contracts\ReminderSender` +
+      `WhatsAppManualSender`. 4 tests + humo 32/32.
+- [x] Pruebas PHPUnit de reglas críticas — suite global **151/151 (704)**.
+- [x] Refresco parcial de agenda con HTMX — `renderFragment()`, detección
+      `HX-Request`, wrappers `#agenda-day`/`#agenda-week`.
+
+### Fase 2 — Expediente, presupuestos, pagos y reportes
+
+- [x] Historia clínica — migración 016, upsert 1:1, permisos por sección.
+      6 tests + humo E2E 28/28.
+- [x] Notas de evolución por cita — migraciones 014/015. 5 tests + humo 21/21.
+- [x] Adjuntos con validación real de MIME (finfo) — JPG/PNG/GIF/WEBP/PDF,
+      10 MB/10 archivos, `storage/attachments/` fuera de `/public`, nombre
+      aleatorio, path traversal bloqueado. 4 tests + humo 24/24.
+- [x] Almacenamiento de adjuntos fuera de /public con autorización — cubierto
+      por el punto anterior.
+- [x] Miniaturas de imágenes (GD/Imagick) — evaluada **no necesaria**.
+- [x] Presupuestos: partidas con procedimiento, pieza y precio editable —
+      migración 021. 7 tests + humo E2E.
+- [x] Estatus y fecha de aceptación del presupuesto — 5 estatus con `status()`.
+- [x] Tratamientos multi-cita — migración 022 (`appointments.treatment_plan_id`).
+- [x] Registro de pagos (efectivo/transferencia/tarjeta) — `PaymentController`.
+- [x] Anticipos del 50% (requires_deposit) — `depositInfo()`.
+- [x] Saldo pendiente + recibo imprimible — `GET /pagos/{id}/recibo`.
+- [x] Reporte de ingresos por periodo, método de pago y dentista.
+- [x] Reporte de pacientes nuevos por fuente.
+- [x] Reporte de tratamientos más solicitados.
+- [x] Reporte de asistencia y no-shows.
+- [x] Exportar reportes a CSV — `?format=csv` en los 4 reportes.
+
+### Fase 3 — Cierre
+
+- [x] Aviso de privacidad y consentimiento registrado — `stampConsent()`,
+      migración 019. 3 tests + humo E2E 27/27.
+- [x] Bitácora de auditoría — migración 020, `Audit::log()`, hooks en todos
+      los módulos, `/bitacora` solo admin. 5 tests + humo 20/20.
+- [x] Service Worker: cache de assets estáticos — `public/sw.js`.
+      Humo E2E 12/12.
+- [x] Rate limiting de login + expiración de sesión — migración 018
+      (5 fallos/15 min), `Session::enforceIdle()` 60 min.
+      8 tests + humo E2E 12/12.
+- [x] Respaldos automáticos (mysqldump + archivos) — `scripts/backup.php` con
+      rotación. 5 tests + humo E2E 12/12. *(cron pendiente de programar al desplegar)*
+- [x] Comando de restauración, documentado — `scripts/restore.php [--yes]`,
+      2 tests, `DEPLOY.md` §4.
+- [~] Capacitación: dueño, esposa y asistente — **material listo**
+      (`DEPLOY.md` §6, guía por rol); falta impartirla.
+- [~] Despliegue a producción — **guía lista** (`DEPLOY.md` §1-4); falta
+      ejecutarlo.
+- [ ] Corrección de errores con datos reales (buffer) — operativo.
+- [ ] Entrega final y cierre de proyecto.
+- [ ] Validar precios, duraciones y horario real con el cliente.
+- [ ] UAT de agenda con dueño, esposa y asistente.
+
+---
+
+## Conteo (tablero PDF 25-oct-2026)
+
+| Columna Trello | Tarjetas | Acción |
 |---|---|---|
-| 🎯 Por Hacer (Semana Actual) | 9 | 8 hechas, 1 pendiente (validar precios/horario con cliente) |
-| 🗄 Backlog General | 51 | ~18 hechas todavía ahí, resto pendiente |
-| ✅ Terminado (en Trello) | 12 | mover las tarjetas de Fase 1 y 2 que ya están hechas |
-| 📋 Pendientes reales | — | UAT, corrección post-despliegue, entrega final, merge a main |
+| 🗄️ Backlog General | 37 | **23 → Terminado** (visibles en PDF); UAT queda |
+| 🎯 Por Hacer (Semana Actual) | 14 | **9 → Terminado**; 5 quedan (precios, capacitación, despliegue, corrección, entrega) |
+| ⚠️ Bloqueado | 0 | — |
+| 💻 Haciendo | 1 | cerrar duplicado (Alpine+HTMX informal) |
+| 🧪 Para Testear manualmente | 31 | **29 → Terminado**; 1 cerrar (duplicado); 1 cancelar (Tailwind) |
+| ✅ Terminado | 0 | recibe las ~61 anteriores + ~10 entregadas sin tarjeta |
