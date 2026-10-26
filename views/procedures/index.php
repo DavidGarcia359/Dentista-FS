@@ -37,7 +37,19 @@
                         </span>
                     </td>
                     <td class="px-4 py-3 text-sm"><?= (int) $p['default_duration_minutes'] ?> min</td>
-                    <td class="px-4 py-3 text-sm">$<?= number_format((float) $p['base_price'], 2) ?></td>
+                    <td class="px-4 py-3 text-sm">
+                        <?php
+                        $min = (float) ($p['base_price'] ?? 0);
+                        $max = (float) ($p['base_price_max'] ?? 0);
+                        if ($max > 0 && $max !== $min) {
+                            echo '$' . number_format($min, 2) . ' – $' . number_format($max, 2);
+                        } elseif ($min > 0) {
+                            echo '$' . number_format($min, 2);
+                        } else {
+                            echo '—';
+                        }
+                        ?>
+                    </td>
                     <td class="px-4 py-3 text-sm">
                         <?= $p['requires_deposit'] ? (int) $p['deposit_percent'] . '%' : '—' ?>
                     </td>

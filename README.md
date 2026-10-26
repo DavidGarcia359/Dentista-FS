@@ -349,3 +349,25 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
 ### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
 - [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,
       soporte post-entrega.
+
+### Cambios recientes (esta sesión)
+- Integración de HTMX por CDN en `views/partials/head.php` (versión 1.9.10),
+  junto a Alpine.js ya existente (Tailwind sigue por CDN; sin build).
+- `src/Core/Request.php`: nuevo método `header()` para leer cabeceras HTTP
+  (detecta `HX-Request` de HTMX).
+- `src/Core/Controller.php`: nuevo método `renderFragment()` que devuelve
+  solo el partial (sin layout) para respuestas HTMX.
+- `src/Controllers/AppointmentController.php`: `day()` y `week()` detectan
+  `HX-Request` y devuelven el fragmento correspondiente; HTML completo
+  cuando no es HTMX.
+- `views/agenda/day.php`: contenedor `#agenda-day`; enlaces Ayer/Mañana y
+  selector de fecha usan `hx-get`, `hx-target="#agenda-day"` y
+  `hx-push-url="true"` (refresco parcial sin recargar página).
+- `views/agenda/week.php`: contenedor `#agenda-week`; enlaces Anterior/
+  Siguiente/Esta semana usan `hx-get`, `hx-target="#agenda-week"` y
+  `hx-push-url="true"`.
+- `docs/ESTADO_TRELLO.md`: tarjeta "Integrar Alpine.js y HTMX" pasada de
+  cancelada a integrada por solicitud del cliente.
+- `docs/CORE_INTERNALS.md`: nuevo documento de referencia interna del
+  núcleo propio (router, base de datos PDO, migraciones `.sql` y demás
+  componentes de `src/Core/`).

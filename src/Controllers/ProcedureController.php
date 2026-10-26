@@ -148,11 +148,22 @@ final class ProcedureController extends Controller
     /** @return array<string, mixed> */
     private function data(Request $request): array
     {
+        $basePrice = (float) $request->input('base_price', 0);
+        $basePriceMax = (float) $request->input('base_price_max', 0);
+
+        // Si el máximo es menor o igual al mínimo, se trata como precio fijo (null).
+        if ($basePriceMax > 0 && $basePriceMax > $basePrice) {
+            $max = $basePriceMax;
+        } else {
+            $max = null;
+        }
+
         return [
             'name' => trim((string) $request->input('name', '')),
             'category' => trim((string) $request->input('category', '')),
             'default_duration_minutes' => max(5, (int) $request->input('default_duration_minutes', 30)),
-            'base_price' => number_format(max(0, (float) $request->input('base_price', 0)), 2, '.', ''),
+            'base_price' => $basePrice > 0 ? number_format($basePrice, 2, '.', '') : null,
+            'base_price_max' => $max !== null ? number_format($max, 2, '.', '') : null,
             'requires_deposit' => (bool) $request->input('requires_deposit', ''),
             'deposit_percent' => min(100, max(0, (int) $request->input('deposit_percent', 50))),
         ];
@@ -173,6 +184,19 @@ final class ProcedureController extends Controller
 
         if ($data['default_duration_minutes'] < 5) {
             $errors['default_duration_minutes'] = 'La duración mínima es 5 minutos.';
+        }
+
+        if ($data['base_price'] !== null && $data['base_price'] < 0) {
+            $errors['base_price'] = 'El precio mínimo no puede ser negativo.';
+        }
+
+        if ($data['base_price_max'] !== null && $data['base_price_max'] < 0) {
+            $errors['base_price_max'] = 'El precio máximo no puede ser negativo.';
+        }
+
+        if ($data['base_price'] !== null && $data['base_price_max'] !== null
+            && (float) $data['base_price_max'] < (float) $data['base_price']) {
+            $errors['base_price_max'] = 'El precio máximo debe ser mayor o igual al mínimo.';
         }
 
         if ($data['requires_deposit'] && $data['deposit_percent'] < 1) {

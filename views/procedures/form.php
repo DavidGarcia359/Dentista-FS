@@ -42,9 +42,17 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $procedure[
             </label>
 
             <label class="block">
-                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio base (MXN)</span>
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio mínimo (MXN)</span>
                 <input type="number" name="base_price" min="0" step="0.01" value="<?= $e($val('base_price', '0.00')) ?>"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Si es precio fijo, deja el máximo vacío o igual al mínimo.</span>
+            </label>
+
+            <label class="block">
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio máximo (MXN)</span>
+                <input type="number" name="base_price_max" min="0" step="0.01" value="<?= $e($val('base_price_max', '')) ?>"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Opcional. Si lo dejas vacío, el precio es fijo (solo el mínimo).</span>
             </label>
         </div>
 
