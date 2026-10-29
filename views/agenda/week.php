@@ -16,32 +16,48 @@ $colorFor = static function (string $status): string {
     };
 };
 ?>
-<div id="agenda-week" class="mb-4 flex flex-wrap items-center justify-between gap-3">
-    <div>
-        <h1 class="section-title">Agenda de la semana</h1>
-        <p class="text-sm text-gray-500 dark:text-night-muted">Semana del <?= $e(date('d/m/Y', strtotime($weekStart))) ?></p>
+<div id="agenda-week" class="mb-4">
+
+    <!-- Línea 1: título + rango de la semana -->
+    <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
+        <div>
+            <h1 class="section-title">Agenda de la semana</h1>
+            <p class="mt-1 text-sm text-gray-500 dark:text-night-muted">
+                Semana del <?= $e(date('d/m/Y', strtotime($weekStart))) ?> al <?= $e(date('d/m/Y', strtotime($weekStart . ' +6 days'))) ?>
+            </p>
+        </div>
+        <p class="text-xs font-medium text-gray-400 dark:text-night-muted">
+            Toca un día para ver su agenda completa
+        </p>
     </div>
-    <div class="flex flex-wrap items-center gap-2">
-        <a href="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
-           hx-get="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
-           hx-target="#agenda-week"
-           hx-swap="innerHTML"
-           hx-push-url="true"
-           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Anterior</a>
-        <a href="/agenda/semana"
-           hx-get="/agenda/semana"
-           hx-target="#agenda-week"
-           hx-swap="innerHTML"
-           hx-push-url="true"
-           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Esta semana</a>
-        <a href="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
-           hx-get="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
-           hx-target="#agenda-week"
-           hx-swap="innerHTML"
-           hx-push-url="true"
-           class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Siguiente &rarr;</a>
-        <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
-        <a href="/agenda/citas/nueva?fecha=<?= $e($weekStart) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+
+    <!-- Línea 2: controles (un nivel debajo del título) -->
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-2">
+            <a href="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+               hx-get="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+               hx-target="#agenda-week"
+               hx-swap="innerHTML"
+               hx-push-url="true"
+               class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Anterior</a>
+            <a href="/agenda/semana"
+               hx-get="/agenda/semana"
+               hx-target="#agenda-week"
+               hx-swap="innerHTML"
+               hx-push-url="true"
+               class="btn-touch border border-navy bg-white text-navy hover:bg-navy hover:text-white dark:border-white/25 dark:bg-night-card dark:text-white dark:hover:bg-white/10">Esta semana</a>
+            <a href="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+               hx-get="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+               hx-target="#agenda-week"
+               hx-swap="innerHTML"
+               hx-push-url="true"
+               class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Siguiente &rarr;</a>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
+            <a href="/agenda/citas/nueva?fecha=<?= $e($weekStart) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+        </div>
     </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
@@ -82,6 +98,6 @@ $colorFor = static function (string $status): string {
     </div>
 </div>
 <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
-    Toca un día para ver su agenda completa. Día resaltado = hoy.
+    Día resaltado = hoy. Cada tarjeta abre la ficha de la cita.
 </p>
 </div>
