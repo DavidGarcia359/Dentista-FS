@@ -31,8 +31,7 @@
                     <td class="px-4 py-3 text-sm"><?= htmlspecialchars($u['email'], ENT_QUOTES) ?></td>
                     <td class="px-4 py-3 text-sm">
                         <?php
-                        $roles = ['admin' => 'Administrador', 'dentist' => 'Dentista', 'assistant' => 'Asistente'];
-                        echo htmlspecialchars($roles[$u['role']] ?? $u['role'], ENT_QUOTES);
+                        echo htmlspecialchars(\Dental\Core\Role::label($u['role']), ENT_QUOTES);
                         ?>
                     </td>
                     <td class="px-4 py-3 text-sm">

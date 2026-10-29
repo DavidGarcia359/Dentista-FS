@@ -58,7 +58,3 @@
         </tbody>
     </table>
 </div>
-
-<p class="mt-3 text-sm text-gray-500 dark:text-night-muted">
-    Los dentistas no se eliminan (conservan su historial de citas): se activan o desactivan.
-</p>

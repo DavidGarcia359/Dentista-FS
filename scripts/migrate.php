@@ -136,4 +136,15 @@ if (in_array('--seed', $argv, true)) {
 
         echo "Procedimientos de ejemplo creados.\n";
     }
+
+    // --- Categorías de procedimientos (catálogo de la migración 024) ---
+    // En una BD nueva, 024 corrió antes que el seed (tabla procedures vacía);
+    // aquí se siembra el catálogo con las categorías de los procedimientos.
+    $pdo->exec(
+        "INSERT IGNORE INTO procedure_categories (name, created_at, updated_at)
+         SELECT DISTINCT TRIM(category), NOW(), NOW() FROM procedures
+         WHERE category IS NOT NULL AND TRIM(category) <> ''"
+    );
+
+    echo "Catálogo de categorías sincronizado.\n";
 }

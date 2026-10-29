@@ -55,4 +55,13 @@ final class ChairRepository
         $stmt = $this->pdo->prepare('DELETE FROM chairs WHERE id = ?');
         $stmt->execute([$id]);
     }
+
+    /** ¿Ya hay un sillón con ese orden? (el orden define las columnas de la agenda) */
+    public function sortExists(int $sort, int $exceptId = 0): bool
+    {
+        $stmt = $this->pdo->prepare('SELECT COUNT(*) FROM chairs WHERE sort = ? AND id <> ?');
+        $stmt->execute([$sort, $exceptId]);
+
+        return (int) $stmt->fetchColumn() > 0;
+    }
 }

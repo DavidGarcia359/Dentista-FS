@@ -249,3 +249,66 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
         </tbody>
     </table>
 </div>
+
+<div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Categorías de procedimientos</h2>
+    <p class="mb-4 text-xs text-gray-500 dark:text-night-muted">
+        Catálogo que se elige (sin escribir) al crear o editar un procedimiento.
+        No aparece en la barra de navegación: vive aquí en Configuración.
+    </p>
+
+    <form method="post" action="/configuracion/categorias" class="mb-4 flex flex-wrap items-end gap-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <label class="block min-w-0 flex-1 sm:max-w-xs">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Nueva categoría *</span>
+            <input type="text" name="name" required maxlength="50" placeholder="Ej. Ortodoncia"
+                   class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+        </label>
+
+        <button type="submit" class="btn-touch btn-touch-primary">Agregar</button>
+    </form>
+
+    <div class="overflow-x-auto">
+        <table class="min-w-full divide-y divide-gray-200 dark:divide-white/10">
+            <thead class="bg-gray-50 dark:bg-night-elevated">
+                <tr>
+                    <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Categoría</th>
+                    <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Procedimientos</th>
+                    <th class="px-4 py-3 text-end text-sm font-semibold text-navy dark:text-white">Acciones</th>
+                </tr>
+            </thead>
+            <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                <?php if (empty($categories)): ?>
+                    <tr>
+                        <td colspan="3" class="px-4 py-6 text-center text-sm text-gray-500 dark:text-night-muted">
+                            No hay categorías. Agrega la primera arriba.
+                        </td>
+                    </tr>
+                <?php endif; ?>
+                <?php foreach ($categories as $cat): ?>
+                    <tr class="hover:bg-gold/10 transition">
+                        <td class="px-4 py-2">
+                            <form method="post" action="/configuracion/categorias/<?= (int) $cat['id'] ?>" class="flex items-center gap-2">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <input type="text" name="name" required maxlength="50" value="<?= $e($cat['name']) ?>"
+                                       class="w-56 rounded-lg border border-gray-300 px-2 py-1.5 text-sm focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                                <button type="submit" class="text-sm font-medium text-navy underline hover:text-gold dark:text-white">Renombrar</button>
+                            </form>
+                        </td>
+                        <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text">
+                            <?= (int) $cat['usage_count'] ?><?= (int) $cat['usage_count'] === 1 ? ' procedimiento' : ' procedimientos' ?>
+                        </td>
+                        <td class="px-4 py-3 text-end text-sm">
+                            <form method="post" action="/configuracion/categorias/<?= (int) $cat['id'] ?>/eliminar" class="inline"
+                                  onsubmit="return confirm('¿Eliminar la categoría <?= $e($cat['name']) ?>?')">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                            </form>
+                        </td>
+                    </tr>
+                <?php endforeach; ?>
+            </tbody>
+        </table>
+    </div>
+</div>

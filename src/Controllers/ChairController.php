@@ -106,7 +106,7 @@ final class ChairController extends Controller
         }
 
         $data = $this->data($request);
-        $errors = $this->validate($data);
+        $errors = $this->validate($data, $id);
 
         if ($errors !== []) {
             return $this->render('chairs/form', [
@@ -147,10 +147,18 @@ final class ChairController extends Controller
     }
 
     /** @param array<string, mixed> $data @return array<string, string> */
-    private function validate(array $data): array
+    private function validate(array $data, int $exceptId = 0): array
     {
-        return $data['name'] === ''
-            ? ['name' => 'El nombre es obligatorio.']
-            : [];
+        $errors = [];
+
+        if ($data['name'] === '') {
+            $errors['name'] = 'El nombre es obligatorio.';
+        }
+
+        if ($this->chairs->sortExists((int) $data['sort'], $exceptId)) {
+            $errors['sort'] = 'Ya existe un sillón con ese orden en la agenda. Usa otro número de orden.';
+        }
+
+        return $errors;
     }
 }

@@ -9,6 +9,7 @@ use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\ProcedureCategoryRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
@@ -30,6 +31,7 @@ final class SettingsController extends Controller
         private SettingRepository $settings,
         private ProviderBlockRepository $blocks,
         private ProviderRepository $providers,
+        private ProcedureCategoryRepository $categories,
     ) {
         parent::__construct($auth);
     }
@@ -200,6 +202,7 @@ final class SettingsController extends Controller
             'waTemplate' => $old['waTemplate'] ?? $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT,
             'templateVars' => MessageTemplate::VARIABLES,
             'reminder' => $old['reminder'] ?? $this->reminderTimes(),
+            'categories' => $this->categories->all(),
         ] + $extra;
 
         if ($old !== []) {
@@ -310,6 +313,119 @@ final class SettingsController extends Controller
         Audit::log('settings_update', 'settings', null, ['key' => 'provider_block_delete', 'block_id' => (int) $params['id']]);
 
         return $this->flashTo('/configuracion', 'Bloqueo eliminado.');
+    }
+
+    /** Alta de categoría de procedimientos (catálogo editable). */
+    public function storeCategory(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $name = trim((string) $request->input('name', ''));
+
+        if ($error = $this->validateCategoryName($name)) {
+            return $this->flashTo('/configuracion', $error, 'error');
+        }
+
+        $this->categories->create($name);
+        Audit::log('settings_update', 'settings', null, ['key' => 'procedure_category_create', 'name' => $name]);
+
+        return $this->flashTo('/configuracion', "Categoría \"$name\" creada.");
+    }
+
+    /** Renombra una categoría. Los procedimientos que la usan se actualizan. */
+    public function updateCategory(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) $params['id'];
+        $current = $this->categories->find($id);
+
+        if ($current === null) {
+            return $this->flashTo('/configuracion', 'Categoría no encontrada.', 'error');
+        }
+
+        $name = trim((string) $request->input('name', ''));
+
+        if ($error = $this->validateCategoryName($name, $id)) {
+            return $this->flashTo('/configuracion', $error, 'error');
+        }
+
+        if ($name !== (string) $current['name']) {
+            $this->categories->rename($id, $name);
+            Audit::log('settings_update', 'settings', null, [
+                'key' => 'procedure_category_rename',
+                'from' => (string) $current['name'],
+                'to' => $name,
+            ]);
+        }
+
+        return $this->flashTo('/configuracion', 'Categoría actualizada.');
+    }
+
+    /** Elimina una categoría sin procedimientos asignados. */
+    public function destroyCategory(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) $params['id'];
+        $category = $this->categories->find($id);
+
+        if ($category === null) {
+            return $this->flashTo('/configuracion', 'Categoría no encontrada.', 'error');
+        }
+
+        $usage = $this->categories->usage((string) $category['name']);
+
+        if ($usage > 0) {
+            return $this->flashTo(
+                '/configuracion',
+                "No se puede eliminar \"{$category['name']}\": la usan {$usage} procedimiento(s).",
+                'error'
+            );
+        }
+
+        $this->categories->delete($id);
+        Audit::log('settings_update', 'settings', null, ['key' => 'procedure_category_delete', 'name' => (string) $category['name']]);
+
+        return $this->flashTo('/configuracion', 'Categoría eliminada.');
+    }
+
+    /** @return string|null mensaje de error o null si el nombre es válido */
+    private function validateCategoryName(string $name, int $exceptId = 0): ?string
+    {
+        if ($name === '') {
+            return 'El nombre de la categoría es obligatorio.';
+        }
+
+        if (mb_strlen($name) > 50) {
+            return 'El nombre de la categoría no puede superar 50 caracteres.';
+        }
+
+        $existing = $this->categories->findByName($name);
+
+        if ($existing !== null && (int) $existing['id'] !== $exceptId) {
+            return "Ya existe una categoría llamada \"$name\".";
+        }
+
+        return null;
     }
 
     private function validTime(string $time): bool

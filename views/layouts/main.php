@@ -48,7 +48,7 @@ $navSecondary = $nav['secondary'] ?? [];
                                 <button @click="userOpen = !userOpen"
                                         class="inline-flex items-center gap-2 rounded-lg border border-transparent px-3 py-2 text-sm font-medium text-gold-light transition hover:text-white focus:outline-none">
                                     <div><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></div>
-                                    <span class="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></span>
+                                    <span class="rounded-full bg-white/10 px-2 py-0.5 text-xs text-white"><?= htmlspecialchars(\Dental\Core\Role::label($user['role'] ?? ''), ENT_QUOTES) ?></span>
                                     <span class="ms-1">
                                         <svg class="h-4 w-4 fill-current" xmlns="http://www.w3.org/2000/svg" viewBox="0 0 20 20">
                                             <path fill-rule="evenodd" d="M5.293 7.293a1 1 0 011.414 0L10 10.586l3.293-3.293a1 1 0 111.414 1.414l-4 4a1 1 0 01-1.414 0l-4-4a1 1 0 010-1.414z" clip-rule="evenodd" />
@@ -115,7 +115,7 @@ $navSecondary = $nav['secondary'] ?? [];
                     <div class="space-y-1 border-t border-white/10 pb-3 pt-4">
                         <div class="px-4">
                             <div class="text-base font-medium text-white"><?= htmlspecialchars($user['name'] ?? '', ENT_QUOTES) ?></div>
-                            <div class="text-sm text-gold-light"><?= htmlspecialchars($user['role'] ?? '', ENT_QUOTES) ?></div>
+                            <div class="text-sm text-gold-light"><?= htmlspecialchars(\Dental\Core\Role::label($user['role'] ?? ''), ENT_QUOTES) ?></div>
                         </div>
 
                         <div class="mt-3 space-y-1">

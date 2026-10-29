@@ -24,8 +24,18 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $procedure[
 
             <label class="block">
                 <span class="text-sm font-medium text-gray-700 dark:text-night-text">Categoría *</span>
-                <input type="text" name="category" required value="<?= $e($val('category')) ?>" placeholder="Ej. Prevención"
-                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <select name="category" required
+                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    <option value="">— Selecciona —</option>
+                    <?php foreach (($categories ?? []) as $cat): ?>
+                        <option value="<?= $e($cat) ?>" <?= $val('category') === $cat ? 'selected' : '' ?>><?= $e($cat) ?></option>
+                    <?php endforeach; ?>
+                </select>
+                <?php if (empty($categories ?? [])): ?>
+                    <span class="mt-1 block text-xs text-amber-600 dark:text-amber-400">
+                        No hay categorías: crea la primera en <a class="underline" href="/configuracion">Configuración</a>.
+                    </span>
+                <?php endif; ?>
                 <?php if (isset($errors['category'])): ?>
                     <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['category']) ?></span>
                 <?php endif; ?>
@@ -43,15 +53,21 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $procedure[
 
             <label class="block">
                 <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio mínimo (MXN)</span>
-                <input type="number" name="base_price" min="0" step="0.01" value="<?= $e($val('base_price', '0.00')) ?>"
+                <input type="number" name="base_price" min="0.01" step="0.01" value="<?= $e($val('base_price', '')) ?>"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Si es precio fijo, deja el máximo vacío o igual al mínimo.</span>
+                <?php if (isset($errors['base_price'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['base_price']) ?></span>
+                <?php endif; ?>
+                <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Vacío = sin precio. Si es precio fijo, deja el máximo vacío o igual al mínimo.</span>
             </label>
 
             <label class="block">
                 <span class="text-sm font-medium text-gray-700 dark:text-night-text">Precio máximo (MXN)</span>
-                <input type="number" name="base_price_max" min="0" step="0.01" value="<?= $e($val('base_price_max', '')) ?>"
+                <input type="number" name="base_price_max" min="0.01" step="0.01" value="<?= $e($val('base_price_max', '')) ?>"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['base_price_max'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['base_price_max']) ?></span>
+                <?php endif; ?>
                 <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Opcional. Si lo dejas vacío, el precio es fijo (solo el mínimo).</span>
             </label>
         </div>

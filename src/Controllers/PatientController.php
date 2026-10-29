@@ -295,6 +295,10 @@ final class PatientController extends Controller
             ]);
         }
 
+        // "Referido por" ya no se captura en el formulario; se conserva el
+        // valor histórico del paciente (la columna queda por informes anteriores).
+        $data['referred_by'] = $patient['referred_by'] ?? null;
+
         $this->patients->update($id, $data);
         Audit::log('patient_update', 'patient', $id);
 
@@ -326,7 +330,6 @@ final class PatientController extends Controller
             'phone' => trim((string) $request->input('phone', '')),
             'email' => trim((string) $request->input('email', '')),
             'birth_date' => trim((string) $request->input('birth_date', '')),
-            'referred_by' => trim((string) $request->input('referred_by', '')),
             'notes' => trim((string) $request->input('notes', '')),
         ];
     }
@@ -350,6 +353,15 @@ final class PatientController extends Controller
 
         if ($data['email'] !== '' && !filter_var($data['email'], FILTER_VALIDATE_EMAIL)) {
             $errors['email'] = 'El correo no tiene un formato válido.';
+        }
+
+        if ($data['birth_date'] === '') {
+            $errors['birth_date'] = 'La fecha de nacimiento es obligatoria.';
+        } elseif (preg_match('/^(\d{4})-(\d{2})-(\d{2})$/', $data['birth_date'], $m) !== 1
+            || !checkdate((int) $m[2], (int) $m[3], (int) $m[1])
+            || (int) $m[1] < 1900
+            || $data['birth_date'] > date('Y-m-d')) {
+            $errors['birth_date'] = 'La fecha de nacimiento no es válida (entre 1900 y hoy).';
         }
 
         return $errors;

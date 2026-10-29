@@ -45,6 +45,7 @@ use Dental\Repositories\LoginAttemptRepository;
 use Dental\Repositories\MedicalHistoryRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\PaymentRepository;
+use Dental\Repositories\ProcedureCategoryRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
@@ -174,6 +175,7 @@ $makeChairs = static fn (): ChairController => new ChairController(
 $makeProcedures = static fn (): ProcedureController => new ProcedureController(
     $makeAuth(),
     new ProcedureRepository(Database::instance()),
+    new ProcedureCategoryRepository(Database::instance()),
 );
 $makeUsers = static fn (): UserController => new UserController(
     $makeAuth(),
@@ -184,6 +186,7 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
     new SettingRepository(Database::instance()),
     new ProviderBlockRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
+    new ProcedureCategoryRepository(Database::instance()),
 );
 $makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
     $makeAuth(),
@@ -283,6 +286,7 @@ $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p)
 // ---- Pagos y presupuestos (Fase 2) ------------------------------------
 $router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
 $router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
+$router->get('/pagos', static fn (Request $r): Response => $makePayments()->index($r));
 $router->get('/pagos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
 $router->get('/pacientes/{id}/presupuestos/nuevo', static fn (Request $r, array $p): Response => $makePlans()->create($r, $p));
@@ -332,6 +336,9 @@ $router->post('/configuracion/plantilla', static fn (Request $r): Response => $m
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
+$router->post('/configuracion/categorias', static fn (Request $r): Response => $makeSettings()->storeCategory($r));
+$router->post('/configuracion/categorias/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateCategory($r, $p));
+$router->post('/configuracion/categorias/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyCategory($r, $p));
 
 // ---- Bitácora de auditoría (solo admin) -------------------------------
 $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));

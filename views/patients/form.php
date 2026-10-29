@@ -50,16 +50,13 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $patient[$k
             </label>
 
             <label class="block">
-                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha de nacimiento</span>
-                <input type="date" name="birth_date" value="<?= $e($val('birth_date')) ?>"
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha de nacimiento *</span>
+                <input type="date" name="birth_date" required min="1900-01-01" max="<?= date('Y-m-d') ?>"
+                       value="<?= $e($val('birth_date')) ?>"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-            </label>
-
-            <label class="block">
-                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Referido por</span>
-                <input type="text" name="referred_by" value="<?= $e($val('referred_by')) ?>"
-                       placeholder="Persona que lo recomendó"
-                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <?php if (isset($errors['birth_date'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['birth_date']) ?></span>
+                <?php endif; ?>
             </label>
         </div>
 

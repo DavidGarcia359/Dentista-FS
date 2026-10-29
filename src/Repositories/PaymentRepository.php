@@ -120,4 +120,31 @@ final class PaymentRepository
         );
         $stmt->execute([$id]);
     }
+
+    /** Historial global de pagos (más recientes primero). */
+    /** @return list<array<string, mixed>> */
+    public function recent(int $limit = 200): array
+    {
+        $sql = 'SELECT p.id, p.patient_id, p.amount, p.method, p.received_at, p.notes, p.treatment_plan_id,
+                       CONCAT(pa.first_name, \' \', pa.last_name) AS patient_name,
+                       u.name AS recorded_by_name
+                FROM payments p
+                JOIN patients pa ON pa.id = p.patient_id
+                LEFT JOIN users u ON u.id = p.user_id
+                WHERE p.deleted_at IS NULL
+                ORDER BY p.received_at DESC, p.id DESC
+                LIMIT ' . max(1, $limit);
+
+        return $this->pdo->query($sql)->fetchAll() ?: [];
+    }
+
+    /** @return array{count: int, sum: float} totales globales de pagos */
+    public function totals(): array
+    {
+        $row = $this->pdo->query(
+            'SELECT COUNT(*) AS c, COALESCE(SUM(amount), 0) AS s FROM payments WHERE deleted_at IS NULL'
+        )->fetch();
+
+        return ['count' => (int) ($row['c'] ?? 0), 'sum' => (float) ($row['s'] ?? 0)];
+    }
 }
