@@ -22,6 +22,19 @@ $colorFor = static function (string $status): string {
         <?php if (! empty($series)): ?>
             <p class="mt-1 inline-block rounded bg-purple-50 px-2 py-1 text-xs font-semibold text-purple-800 dark:bg-purple-500/15 dark:text-purple-200"><?= $e($series) ?></p>
         <?php endif; ?>
+        <?php if (($confirmState ?? 'none') !== 'none'): ?>
+            <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">
+                Confirmación del paciente: hasta <strong class="text-navy dark:text-white"><?= $e($confirmBy) ?></strong>
+                (<?= (int) $confirmHours ?> h antes)
+                <?php if ($confirmState === 'ok'): ?>
+                    <span class="ms-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-500/15 dark:text-green-300">Confirmada</span>
+                <?php elseif ($confirmState === 'late'): ?>
+                    <span class="ms-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-500/15 dark:text-red-300">Sin confirmar (plazo vencido)</span>
+                <?php else: ?>
+                    <span class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Esperando confirmación</span>
+                <?php endif; ?>
+            </p>
+        <?php endif; ?>
     </div>
     <div class="flex flex-wrap gap-3">
         <?php if (! empty($waLink)): ?>

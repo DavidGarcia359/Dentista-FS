@@ -17,6 +17,9 @@ final class ReminderRules
     public const DEFAULT_BEFORE = '17:00';
     public const DEFAULT_AFTER = '08:00';
 
+    /** Horas de anticipación con las que el paciente debe confirmar su cita. */
+    public const DEFAULT_CONFIRM_HOURS = 6;
+
     /**
      * Instante en que toca enviar el recordatorio de una cita.
      *
@@ -53,10 +56,10 @@ final class ReminderRules
 
     /**
      * Lee la regla configurada (setting `reminder_rule`, JSON legado con
-     * cutoff_time / previous_day_send_at / same_day_send_at) y devuelve
-     * las tres horas; usa los defaults si la llave no existe o es inválida.
+     * cutoff_time / previous_day_send_at / same_day_send_at / confirm_hours)
+     * y devuelve las horas; usa los defaults si la llave no existe o es inválida.
      *
-     * @return array{cutoff: string, before: string, after: string}
+     * @return array{cutoff: string, before: string, after: string, confirm: int}
      */
     public static function fromSetting(?string $json): array
     {
@@ -66,11 +69,28 @@ final class ReminderRules
             $data = [];
         }
 
+        $confirm = $data['confirm_hours'] ?? null;
+
+        if (! is_numeric($confirm) || (int) $confirm < 1 || (int) $confirm > 48) {
+            $confirm = self::DEFAULT_CONFIRM_HOURS;
+        }
+
         return [
             'cutoff' => (string) ($data['cutoff_time'] ?? self::DEFAULT_CUTOFF),
             'before' => (string) ($data['previous_day_send_at'] ?? self::DEFAULT_BEFORE),
             'after' => (string) ($data['same_day_send_at'] ?? self::DEFAULT_AFTER),
+            'confirm' => (int) $confirm,
         ];
+    }
+
+    /**
+     * Instante límite para que el paciente confirme su asistencia:
+     * N horas antes del inicio de la cita.
+     */
+    public static function confirmBy(string $appointmentStartsAt, int $confirmHours): DateTimeImmutable
+    {
+        return (new DateTimeImmutable($appointmentStartsAt))
+            ->modify('-' . max(1, $confirmHours) . ' hours');
     }
 
     /** @return array{int, int} horas y minutos para DateTimeImmutable::setTime() */

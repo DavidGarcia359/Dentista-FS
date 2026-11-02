@@ -24,6 +24,7 @@ final class SettingsController extends Controller
     private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia'];
     public const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
     public const DEFAULT_PRIVACY = 'Sus datos personales y clínicos se usan únicamente para su atención dental en este consultorio. No se comparten con terceros salvo obligación legal. Puede solicitar acceso o corrección de su expediente en cualquier momento.';
+    public const DEFAULT_DEPOSIT_POLICY = 'El anticipo no es reembolsable y se descuenta del total del tratamiento. El saldo se cubre al finalizar el servicio. Los trabajos que requieren anticipo no se inician hasta cubrirlo.';
     private const POLICY_MAX = 2000;
 
     public function __construct(
@@ -97,6 +98,32 @@ final class SettingsController extends Controller
         return $this->flashTo('/configuracion', 'Aviso de privacidad actualizado.');
     }
 
+    /** Políticas de anticipo (texto editable que se muestra en presupuestos y recibos). */
+    public function updateDepositPolicy(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $text = trim((string) $request->input('deposit_policy', ''));
+
+        if (mb_strlen($text) > self::POLICY_MAX) {
+            return $this->renderIndex(
+                ['depositPolicy' => 'Las políticas de anticipo no pueden exceder ' . self::POLICY_MAX . ' caracteres.'],
+                ['depositPolicy' => $text],
+            );
+        }
+
+        $this->settings->set('deposit_policy', $text);
+        Audit::log('settings_update', 'settings', null, ['key' => 'deposit_policy']);
+
+        return $this->flashTo('/configuracion', 'Políticas de anticipo actualizadas.');
+    }
+
     /** Plantilla del mensaje de WhatsApp (variables {paciente}, {fecha}…). */
     public function updateTemplate(Request $request): Response
     {
@@ -148,6 +175,14 @@ final class SettingsController extends Controller
             $values[$jsonKey] = $value;
         }
 
+        if ($error === null) {
+            if (! preg_match('/^\d{1,2}$/', $posted['confirm']) || (int) $posted['confirm'] < 1 || (int) $posted['confirm'] > 48) {
+                $error = 'La anticipación para confirmar debe ser de 1 a 48 horas.';
+            } else {
+                $values['confirm_hours'] = (int) $posted['confirm'];
+            }
+        }
+
         if ($error !== null) {
             return $this->renderIndex(['reminder' => $error], ['reminder' => $posted]);
         }
@@ -158,30 +193,21 @@ final class SettingsController extends Controller
         return $this->flashTo('/configuracion', 'Reglas de recordatorio actualizadas.');
     }
 
-    /** @return array{cutoff: string, before: string, after: string} horas del form */
+    /** @return array{cutoff: string, before: string, after: string, confirm: string} horas del form */
     private function postedTimes(Request $request): array
     {
         return [
             'cutoff' => trim((string) $request->input('reminder_cutoff', '')),
             'before' => trim((string) $request->input('reminder_before', '')),
             'after' => trim((string) $request->input('reminder_after', '')),
+            'confirm' => trim((string) $request->input('reminder_confirm_hours', '')),
         ];
     }
 
-    /** @return array{cutoff: string, before: string, after: string} horas vigentes */
+    /** @return array{cutoff: string, before: string, after: string, confirm: int} horas vigentes */
     private function reminderTimes(): array
     {
-        $data = json_decode((string) $this->settings->get('reminder_rule'), true);
-
-        if (! is_array($data)) {
-            $data = [];
-        }
-
-        return [
-            'cutoff' => $data['cutoff_time'] ?? ReminderRules::DEFAULT_CUTOFF,
-            'before' => $data['previous_day_send_at'] ?? ReminderRules::DEFAULT_BEFORE,
-            'after' => $data['same_day_send_at'] ?? ReminderRules::DEFAULT_AFTER,
-        ];
+        return ReminderRules::fromSetting($this->settings->get('reminder_rule'));
     }
 
     /** Render común de la página de configuración. */
@@ -203,6 +229,7 @@ final class SettingsController extends Controller
             'templateVars' => MessageTemplate::VARIABLES,
             'reminder' => $old['reminder'] ?? $this->reminderTimes(),
             'categories' => $this->categories->all(),
+            'depositPolicy' => $old['depositPolicy'] ?? $this->settings->get('deposit_policy') ?? self::DEFAULT_DEPOSIT_POLICY,
         ] + $extra;
 
         if ($old !== []) {

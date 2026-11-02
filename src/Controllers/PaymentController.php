@@ -170,6 +170,7 @@ final class PaymentController extends Controller
             'payment' => $payment,
             'clinicName' => $this->settings->get('clinic_name') ?? 'Dental FS',
             'methodLabels' => PaymentRepository::METHODS,
+            'depositPolicy' => (string) ($this->settings->get('deposit_policy') ?? ''),
         ]);
     }
 }

@@ -35,7 +35,7 @@ final class ProcedureRepository
     public function create(array $data): int
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO procedures (name, category, default_duration_minutes, base_price, base_price_max, requires_deposit, deposit_percent, is_active, created_at, updated_at)
+            'INSERT INTO procedures (name, category, default_duration_minutes, base_price, base_price_max, requires_deposit, deposit_amount, is_active, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, ?, 1, ?, ?)'
         );
 
@@ -47,7 +47,7 @@ final class ProcedureRepository
             $data['base_price'] ?? null,
             $data['base_price_max'] ?? null,
             $data['requires_deposit'] ? 1 : 0,
-            (int) $data['deposit_percent'],
+            $data['deposit_amount'] ?? null,
             $now,
             $now,
         ]);
@@ -61,7 +61,7 @@ final class ProcedureRepository
         $stmt = $this->pdo->prepare(
             'UPDATE procedures
              SET name = ?, category = ?, default_duration_minutes = ?, base_price = ?,
-                 base_price_max = ?, requires_deposit = ?, deposit_percent = ?, updated_at = ?
+                 base_price_max = ?, requires_deposit = ?, deposit_amount = ?, updated_at = ?
              WHERE id = ?'
         );
 
@@ -72,7 +72,7 @@ final class ProcedureRepository
             $data['base_price'] ?? null,
             $data['base_price_max'] ?? null,
             $data['requires_deposit'] ? 1 : 0,
-            (int) $data['deposit_percent'],
+            $data['deposit_amount'] ?? null,
             date('Y-m-d H:i:s'),
             $id,
         ]);

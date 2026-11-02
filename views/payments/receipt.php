@@ -97,6 +97,19 @@ $method = $methodLabels[$pay['method']] ?? $pay['method'];
             color: #555;
             margin-top: .5rem;
         }
+        .policy-title {
+            font-size: .75rem;
+            text-transform: uppercase;
+            letter-spacing: .12em;
+            color: #666;
+            margin-top: 1rem;
+        }
+        .policy-text {
+            font-size: .78rem;
+            color: #555;
+            line-height: 1.5;
+            margin-top: .35rem;
+        }
         @media print {
             body { background: #fff; padding: 0; }
             .receipt { border: none; box-shadow: none; max-width: 100%; }
@@ -142,6 +155,11 @@ $method = $methodLabels[$pay['method']] ?? $pay['method'];
             <div class="amount">$<?= number_format((float) $pay['amount'], 2) ?></div>
             <div class="method">Método: <?= $e($method) ?></div>
         </div>
+
+        <?php if (! empty($depositPolicy)): ?>
+            <p class="policy-title">Políticas de anticipo</p>
+            <p class="policy-text"><?= nl2br($e($depositPolicy)) ?></p>
+        <?php endif; ?>
 
         <p class="footer">
             Gracias por su preferencia.<br>

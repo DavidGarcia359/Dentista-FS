@@ -146,6 +146,23 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
 </div>
 
 <div class="card mt-6 p-6">
+    <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Políticas de anticipo</h2>
+    <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
+        Texto que se muestra en los presupuestos con anticipo y en los recibos de pago.
+    </p>
+    <form method="post" action="/configuracion/anticipo" class="space-y-3">
+        <?= \Dental\Core\Csrf::field() ?>
+
+        <textarea name="deposit_policy" rows="4" maxlength="2000"
+                  placeholder="Ej. El anticipo no es reembolsable y se descuenta del total…"
+                  class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text"><?= $e($depositPolicy ?? '') ?></textarea>
+        <span class="block text-xs text-gray-500 dark:text-night-muted">Máximo 2000 caracteres.</span>
+
+        <button type="submit" class="btn-touch btn-touch-primary">Guardar políticas</button>
+    </form>
+</div>
+
+<div class="card mt-6 p-6">
     <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Plantilla de mensaje (WhatsApp)</h2>
     <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
         Mensaje con el que se contacta al paciente desde la ficha de la cita.
@@ -172,8 +189,11 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
         Cita antes de las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['cutoff']) ?></code>
         → se recuerda el día anterior a las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['before']) ?></code>;
         desde esa hora → el mismo día a las <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= $e($reminder['after']) ?></code>.
+        El paciente debe confirmar su asistencia hasta
+        <code class="rounded bg-gray-100 px-1 dark:bg-white/10"><?= (int) $reminder['confirm'] ?> h</code>
+        antes de la cita (se usa la variable <code class="rounded bg-gray-100 px-1 dark:bg-white/10">{confirmar_antes}</code> en la plantilla).
     </p>
-    <form method="post" action="/configuracion/recordatorio" class="grid gap-3 sm:grid-cols-3">
+    <form method="post" action="/configuracion/recordatorio" class="grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
         <?= \Dental\Core\Csrf::field() ?>
 
         <label class="block">
@@ -194,7 +214,13 @@ $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $h
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
 
-        <div class="sm:col-span-3">
+        <label class="block">
+            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Confirmación (horas antes)</span>
+            <input type="number" name="reminder_confirm_hours" min="1" max="48" required value="<?= (int) $reminder['confirm'] ?>"
+                   class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+        </label>
+
+        <div class="sm:col-span-2 lg:col-span-4">
             <button type="submit" class="btn-touch btn-touch-primary">Guardar reglas</button>
         </div>
     </form>

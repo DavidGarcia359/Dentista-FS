@@ -77,6 +77,8 @@ final class ReminderService
     {
         $template = $this->settings->get('whatsapp_template') ?? MessageTemplate::DEFAULT;
         $startsAt = (string) $reminder['starts_at'];
+        $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
+        $confirmBy = ReminderRules::confirmBy($startsAt, (int) $times['confirm']);
 
         return MessageTemplate::render($template, [
             'paciente' => (string) $reminder['patient_name'],
@@ -84,6 +86,7 @@ final class ReminderService
             'hora' => date('H:i', strtotime($startsAt)),
             'dentista' => (string) $reminder['provider_name'],
             'reglamento' => $this->settings->get('appointment_policy') ?? SettingsController::DEFAULT_POLICY,
+            'confirmar_antes' => $confirmBy->format('d/m/Y') . ' a las ' . $confirmBy->format('H:i'),
         ]);
     }
 

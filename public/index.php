@@ -129,7 +129,7 @@ $router->post(
 );
 $router->get(
     '/dashboard',
-    static fn (Request $request): Response => (new DashboardController($makeAuth()))->index($request),
+    static fn (Request $request): Response => (new DashboardController($makeAuth(), new AppointmentRepository(Database::instance())))->index($request),
     'dashboard',
 );
 
@@ -157,6 +157,7 @@ $makePlans = static fn (): TreatmentPlanController => new TreatmentPlanControlle
     new PaymentRepository(Database::instance()),
     new ProcedureRepository(Database::instance()),
     new ProviderRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeAttachments = static fn (): AttachmentController => new AttachmentController(
     $makeAuth(),
@@ -231,6 +232,7 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
             new WhatsAppManualSender(),
         ),
         new AppointmentRepository(Database::instance()),
+        new SettingRepository(Database::instance()),
     );
 };
 $makeAvailability = static fn (): AvailabilityController => new AvailabilityController(
@@ -332,6 +334,7 @@ $router->get('/configuracion', static fn (Request $r): Response => $makeSettings
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/reglamento', static fn (Request $r): Response => $makeSettings()->updateRules($r));
 $router->post('/configuracion/privacidad', static fn (Request $r): Response => $makeSettings()->updatePrivacy($r));
+$router->post('/configuracion/anticipo', static fn (Request $r): Response => $makeSettings()->updateDepositPolicy($r));
 $router->post('/configuracion/plantilla', static fn (Request $r): Response => $makeSettings()->updateTemplate($r));
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));

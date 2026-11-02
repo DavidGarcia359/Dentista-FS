@@ -169,6 +169,8 @@ final class ProcedureController extends Controller
             $basePriceMax = null;
         }
 
+        $rawDeposit = trim((string) $request->input('deposit_amount', ''));
+
         return [
             'name' => trim((string) $request->input('name', '')),
             'category' => trim((string) $request->input('category', '')),
@@ -176,7 +178,7 @@ final class ProcedureController extends Controller
             'base_price' => $basePrice !== null ? number_format($basePrice, 2, '.', '') : null,
             'base_price_max' => $basePriceMax !== null ? number_format($basePriceMax, 2, '.', '') : null,
             'requires_deposit' => (bool) $request->input('requires_deposit', ''),
-            'deposit_percent' => min(100, max(0, (int) $request->input('deposit_percent', 50))),
+            'deposit_amount' => $rawDeposit === '' ? null : number_format((float) $rawDeposit, 2, '.', ''),
         ];
     }
 
@@ -216,8 +218,12 @@ final class ProcedureController extends Controller
             $errors['base_price_max'] = 'El precio máximo debe ser mayor o igual al mínimo.';
         }
 
-        if ($data['requires_deposit'] && $data['deposit_percent'] < 1) {
-            $errors['deposit_percent'] = 'Si requiere anticipo, el porcentaje debe ser al menos 1.';
+        if ($data['requires_deposit'] && $data['deposit_amount'] === null) {
+            $errors['deposit_amount'] = 'Si requiere anticipo, indica la cantidad del anticipo.';
+        }
+
+        if ($data['deposit_amount'] !== null && (float) $data['deposit_amount'] <= 0) {
+            $errors['deposit_amount'] = 'La cantidad del anticipo debe ser mayor a 0.';
         }
 
         return $errors;

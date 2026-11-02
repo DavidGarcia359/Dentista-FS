@@ -126,7 +126,7 @@ final class ReportRepositoryTest extends TestCase
         $procId = $procedures->create([
             'name' => 'Blanqueamiento', 'category' => 'Estética',
             'default_duration_minutes' => 60, 'base_price' => 2000.00,
-            'requires_deposit' => false, 'deposit_percent' => 50,
+            'requires_deposit' => false, 'deposit_amount' => null,
         ]);
 
         $plans = new TreatmentPlanRepository(self::$pdo);

@@ -72,7 +72,7 @@ final class PaymentPlanTest extends TestCase
             'default_duration_minutes' => 45,
             'base_price' => 500.00,
             'requires_deposit' => false,
-            'deposit_percent' => 50,
+            'deposit_amount' => null,
         ]);
     }
 
@@ -206,7 +206,7 @@ final class PaymentPlanTest extends TestCase
             'default_duration_minutes' => 60,
             'base_price' => 2000.00,
             'requires_deposit' => true,
-            'deposit_percent' => 50,
+            'deposit_amount' => 1000.00,
         ]);
 
         $planId = self::$plans->create([
@@ -220,8 +220,7 @@ final class PaymentPlanTest extends TestCase
 
         $info = self::$plans->depositInfo($planId);
         $this->assertNotNull($info, 'Procedimiento con requires_deposit genera anticipo');
-        $this->assertSame(50, $info['percent']);
-        $this->assertSame(1000.00, $info['amount'], '50% de $2000 = $1000');
+        $this->assertSame(1000.00, $info['amount'], 'Cantidad fija del anticipo = $1000');
     }
 
     public function testSinDepositoCuandoProcedimientoNoLoRequiere(): void

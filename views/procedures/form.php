@@ -80,12 +80,13 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $procedure[
             </label>
 
             <label class="block">
-                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Porcentaje de anticipo</span>
-                <input type="number" name="deposit_percent" min="0" max="100" value="<?= $e($val('deposit_percent', 50)) ?>"
+                <span class="text-sm font-medium text-gray-700 dark:text-night-text">Cantidad de anticipo (MXN)</span>
+                <input type="number" name="deposit_amount" min="0.01" step="0.01" value="<?= $e($val('deposit_amount', '')) ?>"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                <?php if (isset($errors['deposit_percent'])): ?>
-                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['deposit_percent']) ?></span>
+                <?php if (isset($errors['deposit_amount'])): ?>
+                    <span class="mt-1 block text-xs text-red-600 dark:text-red-400"><?= $e($errors['deposit_amount']) ?></span>
                 <?php endif; ?>
+                <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Cantidad fija que se cobra de anticipo (solo si el procedimiento requiere anticipo).</span>
             </label>
         </div>
 

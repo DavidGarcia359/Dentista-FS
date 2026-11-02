@@ -14,7 +14,7 @@ final class MessageTemplate
     public const MAX = 1000;
 
     /** Variables admitidas (sin llaves). */
-    public const VARIABLES = ['paciente', 'fecha', 'hora', 'dentista', 'reglamento'];
+    public const VARIABLES = ['paciente', 'fecha', 'hora', 'dentista', 'reglamento', 'confirmar_antes'];
 
     public const DEFAULT = 'Hola {paciente}, te recordamos tu cita el {fecha} a las {hora} con {dentista}. '
         . 'Si no puedes asistir, avísanos con anticipación.' . "\n\n" . '{reglamento}';

@@ -51,7 +51,7 @@
                         ?>
                     </td>
                     <td class="px-4 py-3 text-sm">
-                        <?= $p['requires_deposit'] ? (int) $p['deposit_percent'] . '%' : '—' ?>
+                        <?= $p['requires_deposit'] ? '$' . number_format((float) $p['deposit_amount'], 2) : '-' ?>
                     </td>
                     <td class="px-4 py-3 text-sm">
                         <?php if ($p['is_active']): ?>

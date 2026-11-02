@@ -42,6 +42,20 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
                     Enviar desde <?= $e(date('d/m/Y H:i', strtotime((string) $r['scheduled_at']))) ?>
                     &middot; WhatsApp +<?= $e($r['recipient_phone']) ?>
                 </p>
+                <?php
+                $confirmBy = \Dental\Services\ReminderRules::confirmBy((string) $r['starts_at'], (int) $confirmHours);
+                $confirmVencido = empty($r['response']) && new \DateTimeImmutable('now') > $confirmBy;
+                ?>
+                <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">
+                    Confirmar antes de <strong class="text-navy dark:text-white"><?= $e($confirmBy->format('d/m/Y H:i')) ?></strong>
+                    <?php if (! empty($r['response'])): ?>
+                        <span class="ms-1 rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-500/15 dark:text-green-300">Respondió</span>
+                    <?php elseif ($confirmVencido): ?>
+                        <span class="ms-1 rounded-full bg-red-100 px-2 py-0.5 text-xs font-medium text-red-800 dark:bg-red-500/15 dark:text-red-300">Sin confirmar (plazo vencido)</span>
+                    <?php else: ?>
+                        <span class="ms-1 rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300">Esperando confirmación</span>
+                    <?php endif; ?>
+                </p>
             </div>
 
             <div class="flex flex-wrap items-center gap-2">

@@ -91,20 +91,28 @@ final class ReminderRulesTest extends TestCase
     public function testFromSettingLeeElJsonLegado(): void
     {
         $times = ReminderRules::fromSetting(
-            '{"cutoff_time":"11:00","previous_day_send_at":"16:00","same_day_send_at":"09:00"}',
+            '{"cutoff_time":"11:00","previous_day_send_at":"16:00","same_day_send_at":"09:00","confirm_hours":4}',
         );
 
-        $this->assertSame(['cutoff' => '11:00', 'before' => '16:00', 'after' => '09:00'], $times);
+        $this->assertSame(['cutoff' => '11:00', 'before' => '16:00', 'after' => '09:00', 'confirm' => 4], $times);
     }
 
     public function testFromSettingUsaDefaultsSiFaltaOEsInvalido(): void
     {
-        foreach ([null, '', 'no-es-json', '{"otra":"llave"}'] as $json) {
+        foreach ([null, '', 'no-es-json', '{"otra":"llave"}', '{"confirm_hours":"x"}'] as $json) {
             $times = ReminderRules::fromSetting($json);
 
             $this->assertSame(ReminderRules::DEFAULT_CUTOFF, $times['cutoff']);
             $this->assertSame(ReminderRules::DEFAULT_BEFORE, $times['before']);
             $this->assertSame(ReminderRules::DEFAULT_AFTER, $times['after']);
+            $this->assertSame(ReminderRules::DEFAULT_CONFIRM_HOURS, $times['confirm']);
         }
+    }
+
+    public function testConfirmByRestaLasHorasDeAnticipacion(): void
+    {
+        $deadline = ReminderRules::confirmBy('2026-10-23 14:00:00', 6);
+
+        $this->assertSame('2026-10-23 08:00:00', $deadline->format('Y-m-d H:i:s'));
     }
 }

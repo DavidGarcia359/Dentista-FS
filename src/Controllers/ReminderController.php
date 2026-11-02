@@ -9,6 +9,8 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\AppointmentRepository;
+use Dental\Repositories\SettingRepository;
+use Dental\Services\ReminderRules;
 use Dental\Services\ReminderService;
 
 /**
@@ -23,6 +25,7 @@ final class ReminderController extends Controller
         Auth $auth,
         private ReminderService $reminders,
         private AppointmentRepository $appointments,
+        private SettingRepository $settings,
     ) {
         parent::__construct($auth);
     }
@@ -34,11 +37,13 @@ final class ReminderController extends Controller
         }
 
         $due = $this->reminders->due();
+        $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
 
         return $this->render('reminders/index', [
             'title' => 'Recordatorios pendientes',
             'due' => $due,
             'dueCount' => count($due),
+            'confirmHours' => (int) $times['confirm'],
         ]);
     }
 

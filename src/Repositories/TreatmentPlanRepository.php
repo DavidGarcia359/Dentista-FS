@@ -189,40 +189,27 @@ final class TreatmentPlanRepository
 
     /**
      * Info de anticipo si alguna partida usa un procedimiento con requires_deposit.
+     * El anticipo es una cantidad fija por procedimiento (deposit_amount);
+     * si varias partidas lo requieren, se suman (cantidad × piezas).
      * Devuelve null cuando no se requiere anticipo.
      *
-     * @return array{percent:int, amount:float}|null
+     * @return array{amount: float}|null
      */
     public function depositInfo(int $planId): ?array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT MAX(pr.deposit_percent) AS max_percent
+            'SELECT COALESCE(SUM(pr.deposit_amount * tpi.quantity), 0) AS total_deposit
              FROM treatment_plan_items tpi
              JOIN procedures pr ON pr.id = tpi.procedure_id
              WHERE tpi.treatment_plan_id = ? AND pr.requires_deposit = 1'
         );
         $stmt->execute([$planId]);
-        $percent = $stmt->fetchColumn();
+        $amount = round((float) $stmt->fetchColumn(), 2);
 
-        if ($percent === false || $percent === null || (int) $percent <= 0) {
+        if ($amount <= 0) {
             return null;
         }
 
-        $plan = $this->find($planId);
-
-        if ($plan === null) {
-            return null;
-        }
-
-        $total = (float) $plan['total'];
-
-        if ($total <= 0) {
-            return null;
-        }
-
-        return [
-            'percent' => (int) $percent,
-            'amount' => round($total * (int) $percent / 100, 2),
-        ];
+        return ['amount' => $amount];
     }
 }

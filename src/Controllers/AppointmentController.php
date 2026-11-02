@@ -19,6 +19,7 @@ use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\MessageTemplate;
+use Dental\Services\ReminderRules;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsApp;
@@ -147,9 +148,24 @@ final class AppointmentController extends Controller
             return Response::html('Cita no encontrada.', 404);
         }
 
+        // Confirmación del paciente: debe confirmar hasta N horas antes de la cita.
+        $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
+        $confirmBy = ReminderRules::confirmBy((string) $appointment['starts_at'], (int) $times['confirm']);
+        $apptStatus = (string) $appointment['status'];
+
+        $confirmState = match (true) {
+            in_array($apptStatus, ['cancelled', 'no_show', 'rescheduled'], true) => 'none',
+            in_array($apptStatus, ['confirmed', 'in_attention', 'completed'], true) => 'ok',
+            new \DateTimeImmutable('now') > $confirmBy => 'late',
+            default => 'pending',
+        };
+
         return $this->render('agenda/show', [
             'title' => 'Cita de ' . $appointment['patient_name'],
             'appointment' => $appointment,
+            'confirmBy' => $confirmBy->format('d/m/Y H:i'),
+            'confirmHours' => (int) $times['confirm'],
+            'confirmState' => $confirmState,
             'statuses' => self::STATUS_LABELS,
             'changable' => self::CHANGABLE,
             'history' => $this->appointments->statusHistory((int) $appointment['id']),

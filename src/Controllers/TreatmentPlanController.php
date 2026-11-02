@@ -13,6 +13,7 @@ use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\ProcedureRepository;
+use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
 
 /**
@@ -28,6 +29,7 @@ final class TreatmentPlanController extends Controller
         private PaymentRepository $payments,
         private ProcedureRepository $procedures,
         private ProviderRepository $providers,
+        private SettingRepository $settings,
     ) {
         parent::__construct($auth);
     }
@@ -63,6 +65,7 @@ final class TreatmentPlanController extends Controller
             'patient' => $patient,
             'plans' => $plans,
             'canManage' => $this->auth->can('manage.presupuestos'),
+            'depositPolicy' => (string) ($this->settings->get('deposit_policy') ?? ''),
         ]);
     }
 

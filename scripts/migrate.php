@@ -117,21 +117,22 @@ if (in_array('--seed', $argv, true)) {
     // --- Procedimientos (catálogo) ---
     if ((int) $pdo->query('SELECT COUNT(*) FROM procedures')->fetchColumn() === 0) {
         $stmt = $pdo->prepare(
-            'INSERT INTO procedures (name, category, default_duration_minutes, base_price, requires_deposit, deposit_percent, is_active, created_at, updated_at)
+            'INSERT INTO procedures (name, category, default_duration_minutes, base_price, requires_deposit, deposit_amount, is_active, created_at, updated_at)
              VALUES (?, ?, ?, ?, ?, ?, 1, ?, ?)'
         );
 
+        // [nombre, categoría, minutos, precio, requiere anticipo, cantidad de anticipo]
         $catalogo = [
-            ['Consulta', 'Diagnóstico', 30, '300.00', 0, 50],
-            ['Limpieza', 'Prevención', 45, '500.00', 0, 50],
-            ['Extracción', 'Cirugía', 30, '600.00', 0, 50],
-            ['Resina', 'Restauración', 30, '400.00', 0, 50],
-            ['Radiografía periapical', 'Imagen', 15, '150.00', 0, 50],
-            ['Placa dental', 'Prótesis', 60, '2500.00', 1, 50],
+            ['Consulta', 'Diagnóstico', 30, '300.00', 0, null],
+            ['Limpieza', 'Prevención', 45, '500.00', 0, null],
+            ['Extracción', 'Cirugía', 30, '600.00', 0, null],
+            ['Resina', 'Restauración', 30, '400.00', 0, null],
+            ['Radiografía periapical', 'Imagen', 15, '150.00', 0, null],
+            ['Placa dental', 'Prótesis', 60, '2500.00', 1, '1250.00'],
         ];
 
-        foreach ($catalogo as [$name, $category, $minutes, $price, $deposit, $percent]) {
-            $stmt->execute([$name, $category, $minutes, $price, $deposit, $percent, $now, $now]);
+        foreach ($catalogo as [$name, $category, $minutes, $price, $deposit, $depositAmount]) {
+            $stmt->execute([$name, $category, $minutes, $price, $deposit, $depositAmount, $now, $now]);
         }
 
         echo "Procedimientos de ejemplo creados.\n";
