@@ -152,13 +152,20 @@ php scripts/migrate.php
 - [ ] `APP_DEBUG=false` en `.env`
 - [ ] PHP **≥ 8.2.35** (parche de PHP2Shell: CVE-2026-109618/109619, RCE sin auth, CVSS 9.2)
 - [ ] `session.upload_progress.enabled = Off` en `php.ini` (mitigación de respaldo si no se puede actualizar)
-- [ ] Contraseña de MySQL fuerte y distinta de la de desarrollo
+- [ ] **Usuario de MySQL dedicado** (no `root`): ejecutar
+      `mysql -u root -p < scripts\crear-usuario-app.sql` con una contraseña fuerte
+      y poner esas credenciales en `.env` (`DB_USERNAME` / `DB_PASSWORD`)
 - [ ] `public/` es el único directorio expuesto por el web server
-- [ ] HTTPS activo (certificado Let's Encrypt o del hosting)
+- [ ] HTTPS activo (certificado Let's Encrypt o del hosting) — con HTTPS la
+      cookie de sesión activa sola su flag `Secure`
 - [ ] `storage/`, `database/`, `src/`, `tests/`, `vendor/`, `scripts/`, `config/` fuera del web root o denegados
 - [ ] `php scripts/backup.php` programado y probado al menos una vez
 - [ ] Usuarios semilla cambiados de contraseña (`admin@`, `dentista@`, `asistente@`)
 - [ ] `.env` no versionado en git (ya está en `.gitignore`)
+
+> Ya incluidos en el código (no requieren configuración): cabeceras de
+> seguridad (X-Frame-Options, nosniff, CSP de solo origen propio) y cookies
+> de sesión endurecidas (HttpOnly, SameSite=Lax, strict mode).
 
 ---
 

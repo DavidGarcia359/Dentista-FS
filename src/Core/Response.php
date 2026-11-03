@@ -60,11 +60,32 @@ final class Response
         return $this->headers;
     }
 
+    /**
+     * Cabeceras de seguridad aplicadas a TODA respuesta:
+     * - X-Frame-Options / frame-ancestors: evita que la app se cargue en
+     *   iframes de otros sitios (clickjacking).
+     * - nosniff: el navegador no adivina tipos de contenido.
+     * - CSP: solo recursos del propio origen (sin CDNs ni scripts externos).
+     *   'unsafe-inline'/'unsafe-eval' son necesarios para Alpine.js, el
+     *   config de Tailwind y los handlers inline de las vistas.
+     *
+     * @return array<string, string>
+     */
+    public static function securityHeaders(): array
+    {
+        return [
+            'X-Frame-Options' => 'SAMEORIGIN',
+            'X-Content-Type-Options' => 'nosniff',
+            'Referrer-Policy' => 'same-origin',
+            'Content-Security-Policy' => "default-src 'self'; script-src 'self' 'unsafe-inline' 'unsafe-eval'; style-src 'self' 'unsafe-inline'; img-src 'self' data:; font-src 'self'; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'self'",
+        ];
+    }
+
     public function send(): void
     {
         http_response_code($this->status);
 
-        foreach ($this->headers as $name => $value) {
+        foreach ($this->headers + self::securityHeaders() as $name => $value) {
             header($name . ': ' . $value);
         }
 

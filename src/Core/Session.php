@@ -16,10 +16,35 @@ final class Session
     public static function start(): void
     {
         if (session_status() === PHP_SESSION_NONE && !headers_sent()) {
+            self::harden();
             session_start();
         }
 
         self::ageFlash();
+    }
+
+    /**
+     * Endurece la cookie de sesión:
+     * - HttpOnly: el JavaScript no puede leer la cookie (anti robo de sesión).
+     * - SameSite=Lax: no se envía en peticiones de otros sitios (anti CSRF
+     *   adicional al token).
+     * - Secure: se activa solo con HTTPS (en local por http no, para poder
+     *   entrar; en producción detrás de HTTPS queda activo).
+     * - use_strict_mode: rechaza IDs de sesión inventados (anti fijación).
+     */
+    private static function harden(): void
+    {
+        session_set_cookie_params([
+            'lifetime' => 0,
+            'path' => '/',
+            'secure' => isset($_SERVER['HTTPS']) && $_SERVER['HTTPS'] !== 'off',
+            'httponly' => true,
+            'samesite' => 'Lax',
+        ]);
+
+        ini_set('session.use_strict_mode', '1');
+        ini_set('session.use_only_cookies', '1');
+        ini_set('session.cookie_httponly', '1');
     }
 
     /**
