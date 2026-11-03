@@ -13,7 +13,7 @@ $navSecondary = $nav['secondary'] ?? [];
     <div class="min-h-screen bg-surface dark:bg-night">
 
         <!-- Barra principal (patron de navigation.blade.php de jb) -->
-        <nav x-data="{ open: false }" class="bg-navy border-b border-white/10">
+        <nav x-data="{ open: false }" class="border-b-2 border-gold/70 bg-navy">
             <div class="mx-auto max-w-7xl px-4 sm:px-6 lg:px-8">
                 <div class="flex h-16 items-center justify-between">
                     <div class="flex items-center">

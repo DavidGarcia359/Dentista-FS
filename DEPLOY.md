@@ -80,6 +80,31 @@ server {
 
 ## 3. Tareas automáticas (cron / tarea de Windows)
 
+### Servicios locales y funcionamiento sin internet
+
+La aplicación es **100% local**: Tailwind, Alpine, HTMX y las fuentes se sirven
+desde `public/vendor/` (sin CDNs), así que **funciona sin internet**. Solo
+necesita los dos servicios locales:
+
+- **MySQL** (siempre con su configuración: `mysqld --defaults-file=C:\xampp\mysql\bin\my.ini --standalone`)
+- **Servidor web** (`php -S localhost:8111 -t public` en la carpeta del proyecto)
+
+**Forma recomendada (cliente):** doble clic en **`INICIAR DENTAL FS.bat`**
+(carpeta principal del proyecto). Arranca MySQL + el servidor web, abre el
+navegador en `localhost:8111` y, **al cerrar esa ventana, todo se detiene solo**.
+No requiere teclear comandos ni internet.
+
+Alternativas: `scripts\iniciar-servicios.bat` (servicios sin ventana de control)
+o registrar una tarea que arranque al entrar a Windows:
+
+```powershell
+schtasks /create /tn "DentalFS-Servicios" /sc onlogon ^
+  /tr "C:\ruta\dentista-fs\INICIAR DENTAL FS.bat"
+```
+
+Si MySQL no está iniciado, la aplicación muestra una página con instrucciones
+(en vez de un error genérico) y registra el detalle en `storage/logs/app.log`.
+
 ### Respaldo diario (Linux cron)
 ```cron
 # Cada día a las 2:00 AM

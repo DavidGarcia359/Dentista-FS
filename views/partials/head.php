@@ -7,10 +7,8 @@
 <link rel="apple-touch-icon" href="/apple-touch-icon.png">
 <title><?= htmlspecialchars(($title ?? 'Dental FS') . ' · Dental FS', ENT_QUOTES) ?></title>
 
-<!-- Tipografía: Figtree — local primero (offline), CDN después (más pesos/unicode) -->
+<!-- Tipografía: Figtree local en /vendor (funciona sin internet) -->
 <link href="/vendor/fonts-local.css" rel="stylesheet">
-<link rel="preconnect" href="https://fonts.bunny.net">
-<link href="https://fonts.bunny.net/css?family=figtree:400,500,600,700&display=swap" rel="stylesheet">
 
 <!-- Tema: antes del CSS para evitar parpadeo. Persiste en localStorage y respeta el sistema. -->
 <script>
@@ -21,9 +19,8 @@
     })();
 </script>
 
-<!-- Tailwind: CDN con fallback local automático (sin internet) -->
-<script src="https://cdn.tailwindcss.com"
-        onerror="this.onerror=null;document.write('<script src=\x22/vendor/tailwind.js\x22><\/script>')"></script>
+<!-- Tailwind: local en /vendor (funciona sin internet, sin CDNs) -->
+<script src="/vendor/tailwind.js"></script>
 <script>
     tailwind.config = {
         darkMode: 'class',
@@ -33,7 +30,7 @@
                 colors: {
                     navy: { DEFAULT: '#0B2447', dark: '#071A35', light: '#12315F' },
                     gold: { DEFAULT: '#D4AF37', light: '#E6C97C', dark: '#A8871F' },
-                    surface: '#F5F7FB',
+                    surface: '#E3EAF5',
                     night: { DEFAULT: '#0B1526', card: '#111E34', elevated: '#182A44', text: '#E2E9F3', muted: '#9FB0C8' },
                 },
             },
@@ -41,13 +38,11 @@
     };
 </script>
 
-<!-- Alpine: CDN con fallback local -->
-<script defer src="https://cdn.jsdelivr.net/npm/alpinejs@3.x.x/dist/cdn.min.js"
-        onerror="this.onerror=null;var s=document.createElement('script');s.src='/vendor/alpine.min.js';s.defer=true;document.head.appendChild(s)"></script>
+<!-- Alpine: local en /vendor (funciona sin internet) -->
+<script defer src="/vendor/alpine.min.js"></script>
 
-<!-- HTMX: CDN con fallback local -->
-<script defer src="https://unpkg.com/htmx.org@1.9.10"
-        onerror="this.onerror=null;var s=document.createElement('script');s.src='/vendor/htmx.min.js';s.defer=true;document.head.appendChild(s)"></script>
+<!-- HTMX: local en /vendor (funciona sin internet) -->
+<script defer src="/vendor/htmx.min.js"></script>
 
 <!-- Service Worker: cache de assets estáticos (Fase 3). -->
 <script>
@@ -65,10 +60,15 @@
         --color-navy-light: #12315F;
         --color-gold: #D4AF37;
         --color-gold-light: #E6C97C;
-        --color-surface: #F5F7FB;
+        /* Modo claro con color: fondo azul grisáceo y tarjetas tintadas.
+           El blanco puro queda solo para campos de texto. */
+        --color-surface: #E3EAF5;
+        --color-card-light: #F6F9FD;
+        --color-line: #C7D3E4;
         --color-night-card: #111E34;
         --color-night-elevated: #182A44;
         --color-night-text: #E2E9F3;
+        --color-night-muted: #9FB0C8;
         --text-base: #2C3A52;
     }
 
@@ -96,12 +96,19 @@
     .btn-touch-gold:hover { background: var(--color-gold-light); }
 
     .card {
-        background: #fff; border-radius: 1rem; border: 1px solid #e5e7eb;
+        background: var(--color-card-light); border-radius: 1rem; border: 1px solid var(--color-line);
         box-shadow: 0 1px 2px rgb(0 0 0 / .05);
     }
     .dark .card { background: var(--color-night-card); border-color: rgb(255 255 255 / .1); }
 
-    .section-title { font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--color-navy); }
+    /* Campos de texto en blanco para que destaquen sobre las tarjetas tintadas. */
+    input, select, textarea { background: #fff; }
+    .dark input, .dark select, .dark textarea { background: var(--color-night-elevated); }
+
+    .section-title {
+        font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--color-navy);
+        border-inline-start: 4px solid var(--color-gold); padding-inline-start: .625rem;
+    }
     .dark .section-title { color: #fff; }
 
     /* Confort visual (cuidado de la vista): el blanco puro deslumbra en oscuro.

@@ -381,8 +381,24 @@ try {
 } catch (MethodNotAllowedException) {
     $response = Response::text('Método no permitido.', 405);
 } catch (Throwable $e) {
-    error_log($e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine());
-    $response = Response::text('Error interno del servidor.', 500);
+    @mkdir($root . '/storage/logs', 0775, true);
+    @file_put_contents(
+        $root . '/storage/logs/app.log',
+        '[' . date('Y-m-d H:i:s') . '] ' . $e->getMessage() . ' en ' . $e->getFile() . ':' . $e->getLine() . PHP_EOL,
+        FILE_APPEND
+    );
+
+    // MySQL caído es el fallo más común (reinicio/suspensión): se explica
+    // en vez del genérico "Error interno del servidor".
+    $msg = strtolower($e->getMessage());
+    $isDb = $e instanceof PDOException
+        || str_contains($msg, 'sqlstate')
+        || str_contains($msg, 'server has gone')
+        || str_contains($msg, 'connection');
+
+    $response = $isDb
+        ? Response::html(View::render('errors/db', ['title' => 'Sin conexión con la base de datos']), 503)
+        : Response::text('Error interno del servidor.', 500);
 }
 
 $response->send();
