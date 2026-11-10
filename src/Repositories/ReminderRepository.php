@@ -75,18 +75,24 @@ final class ReminderRepository
 
         $placeholders = implode(',', array_fill(0, count($appointmentIds), '?'));
         $stmt = $this->pdo->prepare(
-            "SELECT ap.appointment_id, GROUP_CONCAT(pr.name ORDER BY pr.id SEPARATOR ', ') AS names
+            "SELECT ap.appointment_id, pr.name
              FROM appointment_procedure ap
              JOIN procedures pr ON pr.id = ap.procedure_id
              WHERE ap.appointment_id IN ($placeholders)
-             GROUP BY ap.appointment_id"
+             ORDER BY pr.name"
         );
         $stmt->execute(array_values($appointmentIds));
 
-        $out = [];
+        $grouped = [];
 
         foreach ($stmt->fetchAll(PDO::FETCH_ASSOC) as $row) {
-            $out[(int) $row['appointment_id']] = (string) $row['names'];
+            $grouped[(int) $row['appointment_id']][] = (string) $row['name'];
+        }
+
+        $out = [];
+
+        foreach ($grouped as $appointmentId => $names) {
+            $out[$appointmentId] = implode(', ', $names);
         }
 
         return $out;

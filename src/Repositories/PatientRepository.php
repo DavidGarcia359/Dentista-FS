@@ -23,10 +23,10 @@ final class PatientRepository
             $stmt = $this->pdo->prepare(
                 'SELECT * FROM patients
                  WHERE deleted_at IS NULL
-                   AND (first_name LIKE ? OR last_name LIKE ? OR phone LIKE ?)
+                   AND (LOWER(first_name) LIKE ? OR LOWER(last_name) LIKE ? OR phone LIKE ?)
                  ORDER BY first_name, last_name'
             );
-            $like = '%' . $search . '%';
+            $like = '%' . mb_strtolower($search) . '%';
             $stmt->execute([$like, $like, $like]);
 
             return $stmt->fetchAll();

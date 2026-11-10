@@ -81,22 +81,18 @@ final class AppointmentRepository
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
-                    ch.name AS chair_name,
-                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
+                    ch.name AS chair_name
              FROM appointments a
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
-             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
-             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
-             WHERE DATE(a.starts_at) = ?
+             WHERE a.starts_at >= ? AND a.starts_at < ?
                AND a.status NOT IN (\'cancelled\', \'no_show\')
-             GROUP BY a.id
              ORDER BY a.starts_at'
         );
-        $stmt->execute([$date]);
+        $stmt->execute([$date . ' 00:00:00', date('Y-m-d', strtotime($date . ' +1 day')) . ' 00:00:00']);
 
-        return $stmt->fetchAll();
+        return $this->withProcedures($stmt->fetchAll());
     }
 
     /**
@@ -111,22 +107,18 @@ final class AppointmentRepository
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
-                    ch.name AS chair_name,
-                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
+                    ch.name AS chair_name
              FROM appointments a
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
-             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
-             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
              WHERE a.starts_at >= ? AND a.starts_at < ?
                AND a.status NOT IN (\'cancelled\', \'no_show\')
-             GROUP BY a.id
              ORDER BY a.starts_at'
         );
         $stmt->execute([$from . ' 00:00:00', $to . ' 00:00:00']);
 
-        return $stmt->fetchAll();
+        return $this->withProcedures($stmt->fetchAll());
     }
 
     /**
@@ -142,21 +134,59 @@ final class AppointmentRepository
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
-                    ch.name AS chair_name,
-                    GROUP_CONCAT(pr.name ORDER BY pr.name SEPARATOR \', \') AS procedures
+                    ch.name AS chair_name
              FROM appointments a
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
-             LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
-             LEFT JOIN procedures pr ON pr.id = ap.procedure_id
-             WHERE a.id = ?
-             GROUP BY a.id'
+             WHERE a.id = ?'
         );
         $stmt->execute([$id]);
         $row = $stmt->fetch();
 
-        return $row === false ? null : $row;
+        if ($row === false) {
+            return null;
+        }
+
+        return $this->withProcedures([$row])[0];
+    }
+
+    /**
+     * Adjunta 'procedures' (nombres separados por coma) a filas de citas.
+     * Portable: MySQL y PostgreSQL no comparten función de concatenación
+     * de grupos (GROUP_CONCAT / string_agg), así que se arma en PHP.
+     *
+     * @param list<array<string, mixed>> $rows
+     * @return list<array<string, mixed>>
+     */
+    private function withProcedures(array $rows): array
+    {
+        if ($rows === []) {
+            return $rows;
+        }
+
+        $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
+        $placeholders = implode(',', array_fill(0, count($ids), '?'));
+        $stmt = $this->pdo->prepare(
+            "SELECT ap.appointment_id, pr.name
+             FROM appointment_procedure ap
+             JOIN procedures pr ON pr.id = ap.procedure_id
+             WHERE ap.appointment_id IN ($placeholders)
+             ORDER BY pr.name"
+        );
+        $stmt->execute($ids);
+
+        $grouped = [];
+
+        foreach ($stmt->fetchAll() as $r) {
+            $grouped[(int) $r['appointment_id']][] = (string) $r['name'];
+        }
+
+        foreach ($rows as $i => $row) {
+            $rows[$i]['procedures'] = isset($grouped[(int) $row['id']]) ? implode(', ', $grouped[(int) $row['id']]) : '';
+        }
+
+        return $rows;
     }
 
     /** Citas (activas o no) vinculadas a un presupuesto, por fecha. */

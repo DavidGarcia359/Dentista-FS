@@ -22,12 +22,14 @@ final class LoginAttemptRepository
     /** ¿Se superó el límite de fallos en la ventana? */
     public function isBlocked(string $email, string $ip): bool
     {
+        // El intervalo se calcula en PHP para no depender del dialecto SQL.
+        $since = date('Y-m-d H:i:s', time() - self::WINDOW_MINUTES * 60);
+
         $stmt = $this->pdo->prepare(
             'SELECT COUNT(*) FROM login_attempts
-             WHERE email = ? AND ip = ?
-               AND attempted_at > (NOW() - INTERVAL ' . self::WINDOW_MINUTES . ' MINUTE)'
+             WHERE email = ? AND ip = ? AND attempted_at > ?'
         );
-        $stmt->execute([$email, $ip]);
+        $stmt->execute([$email, $ip, $since]);
 
         return (int) $stmt->fetchColumn() >= self::MAX_ATTEMPTS;
     }
@@ -50,8 +52,9 @@ final class LoginAttemptRepository
     /** Borra intentos viejos (mantenimiento opcional). */
     public function prune(): void
     {
-        $this->pdo->exec(
-            'DELETE FROM login_attempts WHERE attempted_at < (NOW() - INTERVAL 1 DAY)'
-        );
+        $before = date('Y-m-d H:i:s', time() - 86400);
+
+        $stmt = $this->pdo->prepare('DELETE FROM login_attempts WHERE attempted_at < ?');
+        $stmt->execute([$before]);
     }
 }

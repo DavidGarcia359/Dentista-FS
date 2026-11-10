@@ -223,3 +223,39 @@ Durante los primeros 14 días de uso real:
 - **Rama estable:** `feature/nucleo-php`
 - **Estado del proyecto:** `docs/ESTADO_TRELLO.md`
 - **Decisiones pendientes de negocio:** `docs/DECISIONES_PENDIENTES.md`
+
+---
+
+## 9. Base de datos en Supabase (PostgreSQL)
+
+La app puede trabajar con **Supabase** en lugar de MySQL local. El SQL de los
+repositorios es portable (funciona en ambos motores), así que basta cambiar
+`.env`:
+
+```
+DB_CONNECTION=pgsql          # o mysql para volver al MySQL local
+SUPABASE_HOST=aws-xx-xx.pooler.supabase.com   # usar el "Session pooler" (IPv4)
+SUPABASE_PORT=5432
+SUPABASE_DB=postgres
+SUPABASE_USER=postgres.[PROJECT-REF]
+SUPABASE_PASSWORD=**********
+```
+
+Pasos de migración (ya ejecutados para este proyecto):
+
+1. **Esquema:** `php scripts/migrate_pgsql.php` aplica
+   `database/migrations_pgsql/*.sql` (equivalente PostgreSQL de las
+   migraciones MySQL 001-025).
+2. **Datos:** `php scripts/copiar_datos_a_supabase.php` copia todas las
+   tablas del MySQL local a Supabase conservando los IDs.
+
+Notas:
+
+- **Requiere internet.** Si se corta la red, cambiar `DB_CONNECTION=mysql`
+  en `.env` para volver al MySQL local (los datos quedan en ambos lados;
+  sincronizar con `copiar_datos_a_supabase.php` cuando vuelva la red).
+- Conexión directa de Supabase = IPv6; en redes IPv4 usar el **Session
+  pooler** (el host termina en `pooler.supabase.com`).
+- **Respaldos:** los de la plataforma Supabase (dashboard → Database →
+  Backups) o `pg_dump`. El `scripts/backup.php` con `mysqldump` aplica solo
+  al modo MySQL.

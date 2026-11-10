@@ -7,8 +7,13 @@ namespace Dental\Core;
 use PDO;
 
 /**
- * Conexión PDO única (MySQL/MariaDB en producción, SQLite en tests).
- * La conexión es perezosa: la BD solo se toca cuando una ruta la necesita.
+ * Conexión PDO única (MySQL/MariaDB o PostgreSQL/Supabase según .env,
+ * SQLite en algunos tests). La conexión es perezosa: la BD solo se toca
+ * cuando una ruta la necesita.
+ *
+ * DB_CONNECTION=mysql  (por defecto) — MySQL/MariaDB local o de producción.
+ * DB_CONNECTION=pgsql  — PostgreSQL (Supabase). Requiere DB_SSLMODE
+ *                        (Supabase exige TLS; usar 'require').
  */
 final class Database
 {
@@ -31,6 +36,36 @@ final class Database
 
     public static function connect(): PDO
     {
+        $options = [
+            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
+            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
+            PDO::ATTR_EMULATE_PREPARES => false,
+        ];
+
+        if (Env::get('DB_CONNECTION', 'mysql') === 'pgsql') {
+            // PostgreSQL (Supabase): credenciales SUPABASE_* si existen;
+            // si no, las DB_* normales. sslmode=require es obligatorio en Supabase.
+            $dsn = sprintf(
+                'pgsql:host=%s;port=%s;dbname=%s;sslmode=%s',
+                Env::get('SUPABASE_HOST') ?? Env::get('DB_HOST', '127.0.0.1'),
+                Env::get('SUPABASE_PORT') ?? Env::get('DB_PORT', '5432'),
+                Env::get('SUPABASE_DB') ?? Env::get('DB_DATABASE', 'postgres'),
+                Env::get('DB_SSLMODE', 'require'),
+            );
+
+            $pdo = new PDO(
+                $dsn,
+                Env::get('SUPABASE_USER') ?? Env::get('DB_USERNAME', 'postgres'),
+                Env::get('SUPABASE_PASSWORD') ?? Env::get('DB_PASSWORD') ?? '',
+                $options,
+            );
+
+            // La BD en la nube vive en UTC; la app trabaja en America/Hermosillo.
+            $pdo->exec("SET TIME ZONE 'America/Hermosillo'");
+
+            return $pdo;
+        }
+
         $dsn = sprintf(
             'mysql:host=%s;port=%s;dbname=%s;charset=utf8mb4',
             Env::get('DB_HOST', '127.0.0.1'),
@@ -38,11 +73,7 @@ final class Database
             Env::get('DB_DATABASE', 'dentista_fs'),
         );
 
-        $pdo = new PDO($dsn, Env::get('DB_USERNAME', 'root'), Env::get('DB_PASSWORD') ?? '', [
-            PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION,
-            PDO::ATTR_DEFAULT_FETCH_MODE => PDO::FETCH_ASSOC,
-            PDO::ATTR_EMULATE_PREPARES => false,
-        ]);
+        $pdo = new PDO($dsn, Env::get('DB_USERNAME', 'root'), Env::get('DB_PASSWORD') ?? '', $options);
 
         $pdo->exec("SET time_zone = '-07:00'"); // America/Hermosillo
 

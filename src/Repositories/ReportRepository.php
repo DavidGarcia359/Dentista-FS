@@ -24,14 +24,14 @@ final class ReportRepository
     public function incomeByDay(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT DATE(received_at) AS day,
+            "SELECT CAST(received_at AS DATE) AS day,
                     COALESCE(SUM(CASE WHEN method = 'cash' THEN amount END), 0) AS cash,
                     COALESCE(SUM(CASE WHEN method = 'transfer' THEN amount END), 0) AS transfer,
                     COALESCE(SUM(CASE WHEN method = 'card' THEN amount END), 0) AS card,
                     COALESCE(SUM(amount), 0) AS total
              FROM payments
-             WHERE deleted_at IS NULL AND DATE(received_at) BETWEEN ? AND ?
-             GROUP BY DATE(received_at)
+             WHERE deleted_at IS NULL AND CAST(received_at AS DATE) BETWEEN ? AND ?
+             GROUP BY CAST(received_at AS DATE)
              ORDER BY day"
         );
         $stmt->execute([$from, $to]);
@@ -49,7 +49,7 @@ final class ReportRepository
                     COALESCE(SUM(amount), 0) AS total,
                     COUNT(*) AS payments_count
              FROM payments
-             WHERE deleted_at IS NULL AND DATE(received_at) BETWEEN ? AND ?"
+             WHERE deleted_at IS NULL AND CAST(received_at AS DATE) BETWEEN ? AND ?"
         );
         $stmt->execute([$from, $to]);
 
@@ -60,10 +60,10 @@ final class ReportRepository
     public function newPatients(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT DATE(created_at) AS day, COUNT(*) AS qty
+            "SELECT CAST(created_at AS DATE) AS day, COUNT(*) AS qty
              FROM patients
-             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?
-             GROUP BY DATE(created_at)
+             WHERE deleted_at IS NULL AND CAST(created_at AS DATE) BETWEEN ? AND ?
+             GROUP BY CAST(created_at AS DATE)
              ORDER BY day"
         );
         $stmt->execute([$from, $to]);
@@ -76,7 +76,7 @@ final class ReportRepository
     {
         $stmt = $this->pdo->prepare(
             'SELECT COUNT(*) FROM patients
-             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?'
+             WHERE deleted_at IS NULL AND CAST(created_at AS DATE) BETWEEN ? AND ?'
         );
         $stmt->execute([$from, $to]);
 
@@ -95,7 +95,7 @@ final class ReportRepository
             "SELECT COALESCE(NULLIF(TRIM(referred_by), ''), 'Sin fuente') AS source,
                     COUNT(*) AS qty
              FROM patients
-             WHERE deleted_at IS NULL AND DATE(created_at) BETWEEN ? AND ?
+             WHERE deleted_at IS NULL AND CAST(created_at AS DATE) BETWEEN ? AND ?
              GROUP BY source
              ORDER BY qty DESC, source"
         );
@@ -120,7 +120,7 @@ final class ReportRepository
              JOIN treatment_plans tp ON tp.id = tpi.treatment_plan_id AND tp.deleted_at IS NULL
              LEFT JOIN procedures pr ON pr.id = tpi.procedure_id
              WHERE tp.status = 'completed'
-               AND DATE(tp.updated_at) BETWEEN ? AND ?
+               AND CAST(tp.updated_at AS DATE) BETWEEN ? AND ?
              GROUP BY name, category
              ORDER BY revenue DESC"
         );
@@ -139,7 +139,7 @@ final class ReportRepository
         $stmt = $this->pdo->prepare(
             "SELECT status, COUNT(*) AS qty
              FROM appointments
-             WHERE deleted_at IS NULL AND DATE(starts_at) BETWEEN ? AND ?
+             WHERE deleted_at IS NULL AND CAST(starts_at AS DATE) BETWEEN ? AND ?
              GROUP BY status
              ORDER BY qty DESC"
         );
@@ -158,7 +158,7 @@ final class ReportRepository
              FROM appointments a
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
-             WHERE a.deleted_at IS NULL AND DATE(a.starts_at) BETWEEN ? AND ?
+             WHERE a.deleted_at IS NULL AND CAST(a.starts_at AS DATE) BETWEEN ? AND ?
              ORDER BY a.starts_at"
         );
         $stmt->execute([$from, $to]);
@@ -182,7 +182,7 @@ final class ReportRepository
              LEFT JOIN treatment_plans tp ON tp.id = pay.treatment_plan_id AND tp.deleted_at IS NULL
              LEFT JOIN providers pv ON pv.id = COALESCE(tp.provider_id,
                  (SELECT a2.provider_id FROM appointments a2 WHERE a2.id = pay.appointment_id AND a2.deleted_at IS NULL))
-             WHERE pay.deleted_at IS NULL AND DATE(pay.received_at) BETWEEN ? AND ?
+             WHERE pay.deleted_at IS NULL AND CAST(pay.received_at AS DATE) BETWEEN ? AND ?
              GROUP BY provider
              ORDER BY total DESC"
         );

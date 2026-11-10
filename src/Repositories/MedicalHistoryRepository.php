@@ -32,11 +32,20 @@ final class MedicalHistoryRepository
     {
         $now = date('Y-m-d H:i:s');
 
-        // Asegura que exista la fila (1:1) antes de marcar.
-        $stmt = $this->pdo->prepare(
-            'INSERT IGNORE INTO medical_histories (patient_id, created_at, updated_at) VALUES (?, ?, ?)'
-        );
-        $stmt->execute([$patientId, $now, $now]);
+        // Asegura que exista la fila (1:1) antes de marcar (portable MySQL/PG).
+        $exists = $this->pdo->prepare('SELECT 1 FROM medical_histories WHERE patient_id = ?');
+        $exists->execute([$patientId]);
+
+        if ($exists->fetchColumn() === false) {
+            try {
+                $stmt = $this->pdo->prepare(
+                    'INSERT INTO medical_histories (patient_id, created_at, updated_at) VALUES (?, ?, ?)'
+                );
+                $stmt->execute([$patientId, $now, $now]);
+            } catch (\PDOException) {
+                // Otra sesión la creó en paralelo (unique): no pasa nada.
+            }
+        }
 
         if ($privacy) {
             $stmt = $this->pdo->prepare(
@@ -53,35 +62,42 @@ final class MedicalHistoryRepository
         }
     }
 
-    /** Inserta o actualiza la historia del paciente (upsert por patient_id unique). */
+    /** Inserta o actualiza la historia del paciente (upsert portable MySQL/PG). */
     public function save(int $patientId, array $data): void
     {
         $now = date('Y-m-d H:i:s');
-        $stmt = $this->pdo->prepare(
-            'INSERT INTO medical_histories
-                (patient_id, pathological_history, allergies, medications, pregnancy, smoking, dental_observations, created_at, updated_at)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)
-             ON DUPLICATE KEY UPDATE
-                pathological_history = VALUES(pathological_history),
-                allergies = VALUES(allergies),
-                medications = VALUES(medications),
-                pregnancy = VALUES(pregnancy),
-                smoking = VALUES(smoking),
-                dental_observations = VALUES(dental_observations),
-                updated_at = VALUES(updated_at)'
-        );
 
-        $stmt->execute([
-            $patientId,
+        $values = [
             $data['pathological_history'] ?: null,
             $data['allergies'] ?: null,
             $data['medications'] ?: null,
             $data['pregnancy'] === null || $data['pregnancy'] === '' ? null : (int) $data['pregnancy'],
             $data['smoking'] === null || $data['smoking'] === '' ? null : (int) $data['smoking'],
             $data['dental_observations'] ?: null,
-            $now,
-            $now,
-        ]);
+        ];
+
+        $exists = $this->pdo->prepare('SELECT 1 FROM medical_histories WHERE patient_id = ?');
+        $exists->execute([$patientId]);
+
+        if ($exists->fetchColumn() !== false) {
+            $stmt = $this->pdo->prepare(
+                'UPDATE medical_histories
+                    SET pathological_history = ?, allergies = ?, medications = ?, pregnancy = ?,
+                        smoking = ?, dental_observations = ?, updated_at = ?
+                  WHERE patient_id = ?'
+            );
+            $stmt->execute([...$values, $now, $patientId]);
+
+            return;
+        }
+
+        $stmt = $this->pdo->prepare(
+            'INSERT INTO medical_histories
+                (patient_id, pathological_history, allergies, medications, pregnancy, smoking, dental_observations, created_at, updated_at)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?)'
+        );
+
+        $stmt->execute([$patientId, ...$values, $now, $now]);
     }
 
     /**

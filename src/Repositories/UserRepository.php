@@ -33,7 +33,7 @@ final class UserRepository
 
     public function findByEmail(string $email): ?array
     {
-        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE email = ? LIMIT 1');
+        $stmt = $this->pdo->prepare('SELECT * FROM users WHERE LOWER(email) = LOWER(?) LIMIT 1');
         $stmt->execute([$email]);
         $row = $stmt->fetch();
 
