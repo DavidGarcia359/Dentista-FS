@@ -1,10 +1,16 @@
+# Front controller de Dental FS (para despliegues donde la raíz
+# del sitio ES esta carpeta public/). En InfinityFree manda el
+# .htaccess de la raíz del proyecto; este cubre el caso estándar.
 <IfModule mod_rewrite.c>
     RewriteEngine On
 
-    # Archivos y directorios reales se sirven tal cual
     RewriteCond %{REQUEST_FILENAME} !-f
     RewriteCond %{REQUEST_FILENAME} !-d
-
-    # Todo lo demás pasa al punto de entrada único
     RewriteRule ^ index.php [L]
 </IfModule>
+
+Options -Indexes
+
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

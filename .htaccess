@@ -1,0 +1,32 @@
+# ============================================================
+#  Dental FS — hosting compartido (InfinityFree)
+#
+#  En InfinityFree TODO el proyecto vive DENTRO de htdocs (la
+#  única carpeta accesible). Este .htaccess asegura que SOLO se
+#  sirvan archivos de public/ y que todo lo demás (src/, config/,
+#  vendor/, storage/, scripts/, .env, etc.) pase por el front
+#  controller sin exponerse a la web.
+#
+#  Nota: si el sitio se publica en un SUBdirectorio (ej.
+#  midominio.com/dental/) cambia "RewriteBase /" por
+#  "RewriteBase /dental/".
+# ============================================================
+
+RewriteEngine On
+RewriteBase /
+
+# 1) Si el archivo pedido existe dentro de public/, sírvelo tal cual
+#    (ej. /vendor/tailwind.js -> public/vendor/tailwind.js).
+RewriteCond %{DOCUMENT_ROOT}/public/$1 -f
+RewriteRule ^(.+)$ public/$1 [L]
+
+# 2) Todo lo demás -> front controller (nunca expone PHP del proyecto).
+RewriteRule ^ public/index.php [L]
+
+# Sin listados de directorios (doble seguridad).
+Options -Indexes
+
+# Bloquea archivos ocultos (.env, .git, .user.ini...) por si acaso.
+<FilesMatch "^\.">
+    Require all denied
+</FilesMatch>

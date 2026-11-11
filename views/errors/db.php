@@ -9,8 +9,11 @@
         <p class="font-semibold">Para solucionarlo:</p>
         <ol class="mt-2 list-decimal space-y-1 ps-5">
             <li>
-                Ejecuta <code class="rounded bg-white/60 px-1 dark:bg-white/10">scripts\iniciar-servicios.bat</code>
+                En la PC del consultorio: ejecuta
+                <code class="rounded bg-white/60 px-1 dark:bg-white/10">scripts\iniciar-servicios.bat</code>
                 (o abre XAMPP y presiona <strong>Start</strong> junto a MySQL).
+                <br>En hosting (InfinityFree): revisa las credenciales de BD en el archivo
+                <code class="rounded bg-white/60 px-1 dark:bg-white/10">.env</code>.
             </li>
             <li>Espera unos segundos y presiona <strong>Reintentar</strong>.</li>
         </ol>

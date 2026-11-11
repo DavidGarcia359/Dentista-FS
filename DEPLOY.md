@@ -169,6 +169,93 @@ php scripts/migrate.php
 
 ---
 
+## 10. Despliegue en InfinityFree (hosting gratis)
+
+InfinityFree corre **PHP 8.4** con Apache y **MySQL propio** (no alcanza
+PostgreSQL externo: el firewall bloquea puertos salientes). Nuestro SQL es
+portable, así que la app funciona igual. **Sin terminal, sin cron y sin mail()**.
+
+### 10.1 Crear la cuenta y la base de datos
+
+1. Crea el sitio en **infinityfree.com** (subdominio, ej. `dentalfs.rf.gd`).
+2. En su panel (VistaPanel) crea una **Base de datos MySQL** y anota:
+   `DB_HOST` (ej. `sqlXXX.infinityfree.com`), `DB_DATABASE`, `DB_USERNAME`,
+   `DB_PASSWORD`.
+
+### 10.2 Generar la copia de la BD (desde tu PC)
+
+```powershell
+C:\xampp\php\php.exe scripts\generar_dump_mysql.php
+```
+
+Produce `storage/backups/dentista_fs_infinityfree.sql` (esquema + datos +
+control de migraciones). Regenerarlo justo antes de subir para llevar los
+datos más frescos.
+
+### 10.3 Subir archivos (FTP: FileZilla o el gestor de archivos)
+
+En InfinityFree **todo va dentro de `htdocs/`** (es la única carpeta
+accesible). Sube el proyecto completo ahí:
+
+```
+htdocs/
+├── .htaccess              ← ya incluido (todo pasa por public/index.php)
+├── .env                   ← configurar (ver 10.4)
+├── public/                ← index.php + assets (.htaccess y .user.ini incluidos)
+├── src/  views/  config/  database/  vendor/  storage/  scripts/  tests/  docs/
+```
+
+La seguridad no depende de ocultar carpetas: el `.htaccess` de la raíz solo
+sirve archivos de `public/` y enruta todo lo demás por el front controller
+(`src/`, `scripts/`, `.env`, `storage/`, etc. nunca se exponen).
+
+### 10.4 Configurar `.env`
+
+```
+APP_DEBUG=false
+APP_URL=https://tu-dominio.com
+DB_CONNECTION=mysql
+DB_HOST=sqlXXX.infinityfree.com
+DB_PORT=3306
+DB_DATABASE=if0_XXXXX_nombre
+DB_USERNAME=if0_XXXXX_usuario
+DB_PASSWORD=(la del panel)
+INSTALADOR_CLAVE=una-clave-larga-y-secreta
+```
+
+### 10.5 Importar la base de datos
+
+En el panel abre **phpMyAdmin** → selecciona tu BD → **Importar** →
+`dentista_fs_infinityfree.sql`. Listo: incluye esquema, datos y las 25
+migraciones ya registradas.
+
+### 10.6 Probar y afinar
+
+1. Abre el sitio: debe mostrar el login con el mismo usuario/contraseña de siempre.
+2. **SSL**: en el panel activa el certificado gratuito (Settings → SSL) para
+   que la cookie segura se active sola.
+3. PHP 8.4 ya viene activo; los ajustes de PHP van en `public/.user.ini`
+   (subidas de archivos, zona horaria, mitigación PHP2Shell).
+
+### 10.7 Actualizaciones futuras (sin terminal)
+
+- **Datos**: vuelve a correr `generar_dump_mysql.php` e importa con phpMyAdmin.
+- **Esquema (migraciones nuevas)**: agrega `INSTALADOR_CLAVE` al `.env` y abre
+  `https://tu-dominio.com/migrar.php?clave=...` (aplica solo lo pendiente).
+  **Borra `public/migrar.php` después de usarlo.**
+
+### 10.8 Limitaciones del plan gratis
+
+- **Sin cron**: `scripts/backup.php` no corre automáticamente; usa el botón
+  de respaldos de la app o exporta con phpMyAdmin periódicamente.
+- **Sin `mail()`**: los avisos por correo no aplican (la app usa WhatsApp
+  manual, que sí funciona).
+- **MySQL de InfinityFree**: Supabase no es alcanzable desde allí; si se
+  quiere volver a Supabase, la app funciona con `DB_CONNECTION=pgsql` desde
+  una máquina que sí llegue (p. ej. el PC del consultorio).
+
+---
+
 ## 6. Capacitación — Guía por rol
 
 ### Administrador (dueño/a)
