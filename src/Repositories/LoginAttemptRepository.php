@@ -37,9 +37,9 @@ final class LoginAttemptRepository
     public function recordFailure(string $email, string $ip): void
     {
         $stmt = $this->pdo->prepare(
-            'INSERT INTO login_attempts (email, ip, attempted_at) VALUES (?, ?, NOW())'
+            'INSERT INTO login_attempts (email, ip, attempted_at) VALUES (?, ?, ?)'
         );
-        $stmt->execute([$email, $ip]);
+        $stmt->execute([$email, $ip, date('Y-m-d H:i:s')]);
     }
 
     /** Limpia los fallos de ese usuario (al autenticarse bien). */

@@ -12,6 +12,9 @@ use Dental\Repositories\UserRepository;
  */
 final class Auth
 {
+    /** @var array<int, array|null> usuario por id, cacheado durante la petición */
+    private array $userCache = [];
+
     public function __construct(
         private UserRepository $users,
         private Gate $gate,
@@ -41,6 +44,8 @@ final class Auth
         // Token CSRF nuevo al iniciar sesión (fijación de sesión).
         $_SESSION['_token'] = bin2hex(random_bytes(32));
 
+        $this->invalidate();
+
         return true;
     }
 
@@ -48,11 +53,23 @@ final class Auth
     {
         $id = $_SESSION['user_id'] ?? null;
 
-        if (!is_int($id)) {
+        if (! is_int($id)) {
             return null;
         }
 
-        return $this->users->find($id);
+        // En web el usuario se cachea durante la petición (guard/can()/vistas
+        // lo piden muchas veces y cada consulta a la nube cuesta un viaje red).
+        // En CLI (tests) no, para que cada prueba vea el estado real de la
+        // sesión y la BD.
+        if (PHP_SAPI === 'cli') {
+            return $this->users->find($id);
+        }
+
+        if (! array_key_exists($id, $this->userCache)) {
+            $this->userCache[$id] = $this->users->find($id);
+        }
+
+        return $this->userCache[$id];
     }
 
     public function id(): ?int
@@ -70,6 +87,13 @@ final class Auth
     public function logout(): void
     {
         Session::destroy();
+        $this->invalidate();
+    }
+
+    /** Limpia el usuario cacheado (al entrar o salir de la sesión). */
+    private function invalidate(): void
+    {
+        $this->userCache = [];
     }
 
     /** Verificación de permisos al inicio de cada acción. */

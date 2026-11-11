@@ -45,6 +45,10 @@ final class Database
         if (Env::get('DB_CONNECTION', 'mysql') === 'pgsql') {
             // PostgreSQL (Supabase): credenciales SUPABASE_* si existen;
             // si no, las DB_* normales. sslmode=require es obligatorio en Supabase.
+            // Conexión PERSISTENTE: reutiliza el apretón de manos TLS entre
+            // peticiones (el handshake cuesta ~1s contra la nube). Las fechas
+            // las escribe siempre PHP en horario local, así que no hace falta
+            // SET TIME ZONE (ahorra un viaje red por petición).
             $dsn = sprintf(
                 'pgsql:host=%s;port=%s;dbname=%s;sslmode=%s',
                 Env::get('SUPABASE_HOST') ?? Env::get('DB_HOST', '127.0.0.1'),
@@ -57,11 +61,8 @@ final class Database
                 $dsn,
                 Env::get('SUPABASE_USER') ?? Env::get('DB_USERNAME', 'postgres'),
                 Env::get('SUPABASE_PASSWORD') ?? Env::get('DB_PASSWORD') ?? '',
-                $options,
+                $options + [PDO::ATTR_PERSISTENT => true],
             );
-
-            // La BD en la nube vive en UTC; la app trabaja en America/Hermosillo.
-            $pdo->exec("SET TIME ZONE 'America/Hermosillo'");
 
             return $pdo;
         }

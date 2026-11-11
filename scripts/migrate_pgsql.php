@@ -44,6 +44,12 @@ $pdo = new PDO($dsn, Env::get('SUPABASE_USER'), Env::get('SUPABASE_PASSWORD') ??
 
 $pdo->exec("SET TIME ZONE 'America/Hermosillo'");
 
+// Fija la zona horaria a nivel de BASE DE DATOS: aplica a toda conexión nueva
+// (incluidas las persistentes) sin costo de red por petición. Las funciones
+// como NOW() devuelven hora local de Hermosillo.
+$dbName = str_replace("'", "''", (string) Env::get('SUPABASE_DB', 'postgres'));
+$pdo->exec("ALTER DATABASE \"$dbName\" SET TimeZone = 'America/Hermosillo'");
+
 $ran = (new Migrator($pdo, $root . '/database/migrations_pgsql'))->migrate();
 
 echo $ran === []
