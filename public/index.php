@@ -199,9 +199,10 @@ $makeReports = static fn (): ReportController => new ReportController(
 );
 $makeAppointments = static function () use ($makeAuth): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
+    $blocks = new ProviderBlockRepository(Database::instance());
     $schedule = new ScheduleService(
         new SettingRepository(Database::instance()),
-        new ProviderBlockRepository(Database::instance()),
+        $blocks,
     );
 
     return new AppointmentController(
@@ -221,6 +222,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         ),
         new ClinicalNoteRepository(Database::instance()),
         new TreatmentPlanRepository(Database::instance()),
+        $blocks,
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {
@@ -354,12 +356,15 @@ $router->get('/reportes/tratamientos', static fn (Request $r): Response => $make
 $router->get('/reportes/asistencia', static fn (Request $r): Response => $makeReports()->attendance($r));
 
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
+$router->get('/agenda/timeline', static fn (Request $r): Response => $makeAppointments()->timeline($r));
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
 $router->get('/agenda/buscador', static fn (Request $r): Response => $makeAvailability()->index($r));
 $router->get('/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
 $router->post('/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
+$router->post('/agenda/bloqueos', static fn (Request $r): Response => $makeAppointments()->storeBlock($r));
+$router->post('/agenda/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeAppointments()->destroyBlock($r, $p));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.
 $router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
 $router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));

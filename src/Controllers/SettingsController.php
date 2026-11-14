@@ -21,7 +21,7 @@ use Dental\Services\ScheduleService;
 final class SettingsController extends Controller
 {
     private const DAYS = ['lunes', 'martes', 'miércoles', 'jueves', 'viernes', 'sábado', 'domingo'];
-    private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia'];
+    private const TYPES = ['vacation' => 'Vacaciones', 'holiday' => 'Festivo', 'absence' => 'Ausencia', 'dead_time' => 'Hora muerta'];
     public const DEFAULT_POLICY = 'Por favor, si no puede asistir avísenos con al menos 24 horas de anticipación para reprogramar. Las cancelaciones con menos de 24 horas pueden sujetarse a la política del consultorio. ¡Gracias por su comprensión!';
     public const DEFAULT_PRIVACY = 'Sus datos personales y clínicos se usan únicamente para su atención dental en este consultorio. No se comparten con terceros salvo obligación legal. Puede solicitar acceso o corrección de su expediente en cualquier momento.';
     public const DEFAULT_DEPOSIT_POLICY = 'El anticipo no es reembolsable y se descuenta del total del tratamiento. El saldo se cubre al finalizar el servicio. Los trabajos que requieren anticipo no se inician hasta cubrirlo.';

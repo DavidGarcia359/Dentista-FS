@@ -68,9 +68,9 @@ final class ScheduleService
         return $this->businessHours()[$day] ?? null;
     }
 
-    /** ¿La franja [startsAt, endsAt) choca con un bloqueo del dentista o global? */
-    public function isBlocked(?int $providerId, string $startsAt, string $endsAt): bool
+    /** ¿La franja [startsAt, endsAt) choca con un bloqueo duro (vacaciones, festivo, ausencia)? */
+    public function isBlocked(?int $providerId, string $startsAt, string $endsAt, bool $includeDeadTime = false): bool
     {
-        return $this->blocks->overlaps($providerId, $startsAt, $endsAt);
+        return $this->blocks->overlaps($providerId, $startsAt, $endsAt, $includeDeadTime);
     }
 }

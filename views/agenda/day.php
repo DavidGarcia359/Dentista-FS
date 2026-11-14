@@ -18,12 +18,66 @@ $openEnd = $closed ? '18:00' : $open['c'];
 $startMin = ((int) substr($openStart, 0, 2)) * 60 + (int) substr($openStart, 3, 2);
 $endMin = ((int) substr($openEnd, 0, 2)) * 60 + (int) substr($openEnd, 3, 2);
 $totalMin = max(60, $endMin - $startMin);
-$pxPerMin = 1.0;
+$pxPerMin = 1.5;
 $totalHeight = (int) ($totalMin * $pxPerMin);
 
 // Línea de "ahora" (solo si es hoy y estamos dentro del horario).
 $nowMin = ((int) date('G')) * 60 + (int) date('i');
 $showNow = $isToday && ! $closed && $nowMin >= $startMin && $nowMin <= $endMin;
+
+// Línea de tiempo por bloques de 30 min para el selector visual de Hora Muerta (tablet).
+$agendaTimeline = [];
+if (! $closed && ! empty($providers)) {
+    $buildSlots = static function (array $appts, array $blks) use ($date, $startMin, $endMin): array {
+        $slots = [];
+        for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30) {
+            if ($m < $startMin) {
+                continue;
+            }
+            $sTime = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT);
+            $eMin = $m + 30;
+            $eTime = str_pad((string) intdiv($eMin, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($eMin % 60), 2, '0', STR_PAD_LEFT);
+            $sDt = $date . ' ' . $sTime . ':00';
+            $eDt = $date . ' ' . $eTime . ':00';
+
+            $state = 'free';
+            $label = 'Libre';
+
+            foreach ($appts as $a) {
+                if ((string) $a['starts_at'] < $eDt && (string) $a['ends_at'] > $sDt) {
+                    $state = 'appointment';
+                    $label = 'Cita';
+                    break;
+                }
+            }
+
+            if ($state === 'free') {
+                foreach ($blks as $b) {
+                    if ((string) $b['starts_at'] < $eDt && (string) $b['ends_at'] > $sDt) {
+                        $state = 'block';
+                        $label = 'Ocupado';
+                        break;
+                    }
+                }
+            }
+
+            $slots[] = ['start' => $sTime, 'end' => $eTime, 'state' => $state, 'label' => $label];
+        }
+        return $slots;
+    };
+
+    $allAppts = [];
+    $allBlks = $globalBlocks ?? [];
+    foreach ($providers as $pv) {
+        $pid = (int) $pv['id'];
+        $pAppts = $byProvider[$pid] ?? [];
+        $pBlks = array_merge($globalBlocks ?? [], $blocksByProvider[$pid] ?? []);
+        $agendaTimeline[(string) $pid] = $buildSlots($pAppts, $pBlks);
+        $allAppts = array_merge($allAppts, $pAppts);
+        $allBlks = array_merge($allBlks, $blocksByProvider[$pid] ?? []);
+    }
+    $agendaTimeline['0'] = $buildSlots($allAppts, $allBlks);
+}
 
 $colorFor = static function (string $status): string {
     return match ($status) {
@@ -35,7 +89,8 @@ $colorFor = static function (string $status): string {
     };
 };
 ?>
-<div id="agenda-day" class="mb-4">
+<div id="agenda-day" class="mb-4"
+     x-data="agendaDayBoard(<?= $e(json_encode($agendaTimeline, JSON_UNESCAPED_UNICODE)) ?>, '<?= ! empty($providers) ? (int) $providers[0]['id'] : 0 ?>')">
 
     <!-- Línea 1: título + fecha -->
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -50,7 +105,7 @@ $colorFor = static function (string $status): string {
         </div>
         <?php if (! $closed && ! empty($providers)): ?>
             <p class="text-xs font-medium text-gray-400 dark:text-night-muted">
-                Haz clic en un horario libre para agendar una cita
+                Toca un espacio libre para agendar o marcar hora muerta
             </p>
         <?php endif; ?>
     </div>
@@ -97,6 +152,11 @@ $colorFor = static function (string $status): string {
                 <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
                    class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
             </div>
+            <button type="button"
+                    @click="openBlock()"
+                    class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
+                + Hora muerta
+            </button>
             <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
         </div>
     </div>
@@ -148,18 +208,51 @@ $colorFor = static function (string $status): string {
                                 <div class="absolute inset-x-0 border-t border-gray-100 dark:border-white/10" style="top: <?= ($m - $startMin) * $pxPerMin ?>px"></div>
                             <?php endfor; ?>
 
-                            <!-- Horarios libres: clic = crear cita prellenada
-                                 (fecha, hora y dentista de la columna). -->
+                            <!-- Horarios libres: toque en tablet o clic = elegir entre agendar cita o marcar hora muerta -->
                             <?php for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30): ?>
                                 <?php if ($m < $startMin) continue;
                                 $slotHora = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT); ?>
-                                <a href="/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&amp;hora=<?= rawurlencode($slotHora) ?>&amp;dentista=<?= (int) $pv['id'] ?>"
-                                   title="Agendar cita a las <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
-                                   class="group absolute inset-x-0 flex items-start justify-center transition hover:bg-gold/15"
-                                   style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
-                                    <span class="mt-1 text-[10px] font-semibold text-navy opacity-0 transition group-hover:opacity-100 dark:text-gold-light">+ Agendar</span>
-                                </a>
+                                <button type="button"
+                                        @click="openSlotAction(<?= (int) $pv['id'] ?>, '<?= $e($pv['name']) ?>', '<?= $e($slotHora) ?>')"
+                                        title="Opciones para <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
+                                        class="absolute inset-x-0 flex items-center justify-center border-b border-dashed border-gray-100/80 text-gray-300 transition active:bg-gold/25 hover:bg-gold/10 dark:border-white/5 dark:text-white/15"
+                                        style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
+                                    <span class="text-xs font-medium">+</span>
+                                </button>
                             <?php endfor; ?>
+
+                            <?php
+                            $providerBlocks = array_merge($globalBlocks ?? [], $blocksByProvider[(int) $pv['id']] ?? []);
+                            foreach ($providerBlocks as $blk):
+                                $blkStartDt = max($date . ' ' . $openStart . ':00', (string) $blk['starts_at']);
+                                $blkEndDt = min($date . ' ' . $openEnd . ':00', (string) $blk['ends_at']);
+                                if ($blkStartDt >= $blkEndDt) continue;
+                                $bStartMin = (int) date('H', strtotime($blkStartDt)) * 60 + (int) date('i', strtotime($blkStartDt));
+                                $bEndMin = (int) date('H', strtotime($blkEndDt)) * 60 + (int) date('i', strtotime($blkEndDt));
+                                $bTop = max(1, ($bStartMin - $startMin) * $pxPerMin);
+                                $bHeight = max(26, ($bEndMin - $bStartMin) * $pxPerMin);
+                            ?>
+                                <div class="absolute left-1 right-1 z-10 flex items-center justify-between gap-1 rounded-md border border-dashed border-gray-400 bg-gray-200/85 px-2 py-0.5 text-gray-800 shadow-sm dark:border-white/25 dark:bg-white/10 dark:text-gray-200"
+                                     style="top: <?= (int) $bTop ?>px; height: <?= (int) $bHeight ?>px"
+                                     title="<?= $e($blk['reason'] ?: 'Hora muerta') ?>">
+                                    <div class="min-w-0 truncate text-[11px]">
+                                        <span class="font-semibold">Ocupado</span>
+                                        <span class="opacity-80">· <?= $e(date('H:i', strtotime($blkStartDt))) ?>–<?= $e(date('H:i', strtotime($blkEndDt))) ?></span>
+                                        <?php if (! empty($blk['reason'])): ?>
+                                            <span class="opacity-75">· <?= $e($blk['reason']) ?></span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <form method="post" action="/agenda/bloqueos/<?= (int) $blk['id'] ?>/eliminar" class="shrink-0">
+                                        <?= \Dental\Core\Csrf::field() ?>
+                                        <input type="hidden" name="date" value="<?= $e($date) ?>">
+                                        <button type="submit"
+                                                title="Liberar este espacio"
+                                                class="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700 hover:bg-red-100 hover:text-red-700 dark:bg-black/30 dark:text-gray-200 dark:hover:bg-red-500/30">
+                                            Liberar
+                                        </button>
+                                    </form>
+                                </div>
+                            <?php endforeach; ?>
 
                             <?php foreach ($byProvider[(int) $pv['id']] ?? [] as $a):
                                 $apptStart = (int) date('H', strtotime($a['starts_at'])) * 60 + (int) date('i', strtotime($a['starts_at']));
@@ -199,4 +292,232 @@ $colorFor = static function (string $status): string {
         </p>
     <?php endif; ?>
 <?php endif; ?>
+
+    <!-- Hoja de acción rápida táctil al tocar un hueco libre -->
+    <div x-show="slotMenu"
+         x-cloak
+         @keydown.escape.window="slotMenu = false"
+         class="fixed inset-0 z-50 flex items-end justify-center bg-black/50 p-4 sm:items-center">
+        <div @click.outside="slotMenu = false"
+             class="card w-full max-w-sm space-y-3 p-5 shadow-xl">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-2 dark:border-white/10">
+                <div>
+                    <p class="text-sm font-bold text-navy dark:text-white" x-text="slotProviderName"></p>
+                    <p class="text-xs text-gray-500 dark:text-night-muted">Horario: <span class="font-semibold" x-text="slotHora"></span></p>
+                </div>
+                <button type="button" @click="slotMenu = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
+            </div>
+            <div class="grid gap-2.5">
+                <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slotHora) + '&dentista=' + slotProviderId"
+                   class="btn-touch btn-touch-primary w-full justify-center py-3 text-base">
+                    + Agendar cita aquí
+                </a>
+                <button type="button"
+                        @click="slotMenu = false; openBlock(slotProviderId, slotHora)"
+                        class="btn-touch w-full justify-center border border-amber-400 bg-amber-50 py-3 text-base text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200">
+                    Marcar hora muerta
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <!-- Modal visual para marcar hora muerta / espacio ocupado (diseño táctil para tablet) -->
+    <div x-show="blockModal"
+         x-cloak
+         @keydown.escape.window="blockModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+        <div @click.outside="blockModal = false"
+             class="card max-h-[92vh] w-full max-w-xl space-y-4 overflow-y-auto p-5 shadow-xl">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3 dark:border-white/10">
+                <div>
+                    <h2 class="text-base font-bold text-navy dark:text-white">Marcar hora muerta / ocupado</h2>
+                    <p class="text-xs text-gray-500 dark:text-night-muted">Toca los bloques libres que deseas ocupar (pueden ser seguidos o separados).</p>
+                </div>
+                <button type="button" @click="blockModal = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
+            </div>
+
+            <form method="post" action="/agenda/bloqueos" class="space-y-4">
+                <?= \Dental\Core\Csrf::field() ?>
+                <input type="hidden" name="date" value="<?= $e($date) ?>">
+                <input type="hidden" name="provider_id" :value="blockProvider">
+                <input type="hidden" name="slots_json" :value="slotsPayload()">
+
+                <!-- Selector táctil de dentista -->
+                <div>
+                    <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-night-text">Dentista</label>
+                    <div class="flex flex-wrap gap-2">
+                        <?php foreach ($providers as $pv): ?>
+                            <button type="button"
+                                    @click="selectProvider('<?= (int) $pv['id'] ?>')"
+                                    :class="blockProvider === '<?= (int) $pv['id'] ?>'
+                                        ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                        : 'border-gray-300 bg-white text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-white'"
+                                    class="min-h-[42px] rounded-lg border px-3 py-2 text-xs font-semibold transition">
+                                <?= $e($pv['name']) ?>
+                            </button>
+                        <?php endforeach; ?>
+                        <button type="button"
+                                @click="selectProvider('0')"
+                                :class="blockProvider === '0'
+                                    ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                    : 'border-gray-300 bg-white text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-white'"
+                                class="min-h-[42px] rounded-lg border px-3 py-2 text-xs font-semibold transition">
+                            Todos
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Grilla visual de horarios del día -->
+                <div>
+                    <div class="mb-1.5 flex items-center justify-between">
+                        <label class="text-xs font-semibold text-gray-700 dark:text-night-text">Agenda del día (bloques de 30 min)</label>
+                        <div class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-night-muted">
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded border border-gray-300 bg-white"></span>Libre</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-blue-100 border border-blue-300"></span>Cita</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-gray-200 border border-gray-400"></span>Ocupado</span>
+                        </div>
+                    </div>
+
+                    <div class="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                        <template x-for="(slot, idx) in currentSlots()" :key="slot.start">
+                            <button type="button"
+                                    :disabled="slot.state !== 'free'"
+                                    @click="tapSlot(idx)"
+                                    :class="{
+                                        'border-gold bg-navy text-white shadow-sm ring-2 ring-gold/40': isSelected(idx),
+                                        'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white': slot.state === 'free' && !isSelected(idx),
+                                        'cursor-not-allowed border-blue-200 bg-blue-50 text-blue-800/70 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300/70': slot.state === 'appointment',
+                                        'cursor-not-allowed border-dashed border-gray-300 bg-gray-100 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'block'
+                                    }"
+                                    class="flex min-h-[48px] flex-col items-center justify-center rounded-lg border px-2 py-1.5 text-center transition">
+                                <span class="text-xs font-bold" x-text="slot.start"></span>
+                                <span class="text-[10px] opacity-80" x-text="isSelected(idx) ? 'Seleccionado' : slot.label"></span>
+                            </button>
+                        </template>
+                    </div>
+
+                    <div class="mt-2 flex flex-wrap items-center justify-between gap-2">
+                        <span class="text-xs text-gray-500 dark:text-night-muted" x-show="selectedIndices.length > 0">
+                            <span class="font-semibold text-navy dark:text-white" x-text="selectedIndices.length"></span> bloque(s) seleccionado(s)
+                        </span>
+                        <button type="button" x-show="selectedIndices.length > 0" @click="selectedIndices = []"
+                                class="text-xs font-semibold text-navy underline hover:text-gold dark:text-gold-light">
+                            Limpiar selección
+                        </button>
+                    </div>
+                </div>
+
+                <!-- Resumen del rango elegido -->
+                <div class="rounded-lg border border-gray-200 bg-gray-50 px-3 py-2.5 text-sm dark:border-white/10 dark:bg-white/5">
+                    <template x-if="selectedIndices.length > 0">
+                        <span class="font-semibold text-navy dark:text-white">
+                            Horario a ocupar: <span x-text="summaryText()"></span>
+                        </span>
+                    </template>
+                    <template x-if="selectedIndices.length === 0">
+                        <span class="text-xs text-gray-500 dark:text-night-muted">Toca uno o más bloques libres en la grilla.</span>
+                    </template>
+                </div>
+
+                <div>
+                    <label class="mb-1 block text-xs font-semibold text-gray-700 dark:text-night-text">Motivo (opcional)</label>
+                    <input type="text" name="reason" x-model="blockReason" maxlength="255"
+                           placeholder="Motivo del bloqueo"
+                           class="min-h-[44px] w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+                </div>
+
+                <div class="flex justify-end gap-2 pt-2">
+                    <button type="button" @click="blockModal = false"
+                            class="btn-touch border border-gray-300 bg-white text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-white">
+                        Cancelar
+                    </button>
+                    <button type="submit"
+                            :disabled="selectedIndices.length === 0"
+                            :class="selectedIndices.length === 0 ? 'opacity-50 cursor-not-allowed' : ''"
+                            class="btn-touch btn-touch-primary">
+                        Marcar ocupado
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
 </div>
+
+<script>
+function agendaDayBoard(timeline, defaultProvider) {
+    return {
+        timeline: timeline || {},
+        slotMenu: false,
+        slotProviderId: defaultProvider,
+        slotProviderName: '',
+        slotHora: '',
+        blockModal: false,
+        blockProvider: String(defaultProvider),
+        selectedIndices: [],
+        blockReason: '',
+        openSlotAction(providerId, providerName, hora) {
+            this.slotProviderId = String(providerId);
+            this.slotProviderName = providerName;
+            this.slotHora = hora;
+            this.slotMenu = true;
+        },
+        openBlock(providerId = null, startHora = null) {
+            if (providerId !== null) {
+                this.blockProvider = String(providerId);
+            }
+            this.selectedIndices = [];
+            if (startHora) {
+                const slots = this.currentSlots();
+                const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
+                if (idx !== -1) {
+                    this.selectedIndices = [idx];
+                }
+            }
+            this.blockModal = true;
+        },
+        selectProvider(pid) {
+            this.blockProvider = String(pid);
+            this.selectedIndices = [];
+        },
+        currentSlots() {
+            return this.timeline[this.blockProvider] || [];
+        },
+        tapSlot(idx) {
+            const slots = this.currentSlots();
+            if (!slots[idx] || slots[idx].state !== 'free') return;
+            const pos = this.selectedIndices.indexOf(idx);
+            if (pos !== -1) {
+                this.selectedIndices.splice(pos, 1);
+            } else {
+                this.selectedIndices.push(idx);
+                this.selectedIndices.sort((a, b) => a - b);
+            }
+        },
+        isSelected(idx) {
+            return this.selectedIndices.includes(idx);
+        },
+        mergedRanges() {
+            const slots = this.currentSlots();
+            const sorted = [...this.selectedIndices].sort((a, b) => a - b);
+            const ranges = [];
+            for (const i of sorted) {
+                const s = slots[i];
+                if (!s) continue;
+                const last = ranges[ranges.length - 1];
+                if (last && last.end === s.start) {
+                    last.end = s.end;
+                } else {
+                    ranges.push({ start: s.start, end: s.end });
+                }
+            }
+            return ranges;
+        },
+        summaryText() {
+            return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
+        },
+        slotsPayload() {
+            return JSON.stringify(this.mergedRanges());
+        }
+    };
+}
+</script>
