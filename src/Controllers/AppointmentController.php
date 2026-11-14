@@ -467,22 +467,34 @@ final class AppointmentController extends Controller
             }
         }
 
+        $providers = $this->activeProviders();
+        $chairs = $this->activeChairs();
+        $defaultProviderId = (int) $request->query('dentista', 0);
+        if ($defaultProviderId <= 0 && $providers !== []) {
+            $defaultProviderId = (int) $providers[0]['id'];
+        }
+        $defaultChairId = (int) $request->query('sillon', 0);
+        if ($defaultChairId <= 0 && $chairs !== []) {
+            $defaultChairId = (int) $chairs[0]['id'];
+        }
+
         return $this->render('agenda/form', [
             'title' => 'Nueva cita',
             'appointment' => null,
             'patients' => $this->activePatients(),
-            'providers' => $this->activeProviders(),
-            'chairs' => $this->activeChairs(),
+            'providers' => $providers,
+            'chairs' => $chairs,
             'procedures' => $procedures,
             'selectedProcedures' => $selectedProcedures,
             'plans' => $this->activePlans(),
+            'initialTimeline' => $this->buildTimeline($fecha, $defaultProviderId, $defaultChairId),
             'presets' => [
                 'fecha' => $fecha,
                 'hora' => $hora,
                 'patient_id' => (int) $request->query('paciente', 0),
-                'provider_id' => (int) $request->query('dentista', 0),
-                'chair_id' => (int) $request->query('sillon', 0),
-                'duration' => $duracion >= 15 && $duracion <= 600 ? (string) $duracion : '',
+                'provider_id' => $defaultProviderId,
+                'chair_id' => $defaultChairId,
+                'duration' => $duracion >= 15 && $duracion <= 600 ? (string) $duracion : '30',
                 'treatment_plan_id' => (int) $request->query('presupuesto', 0),
             ],
             'errors' => [],
@@ -608,6 +620,11 @@ final class AppointmentController extends Controller
             'procedures' => $this->activeProcedures(),
             'selectedProcedures' => $data['procedures'],
             'plans' => $this->activePlans(),
+            'initialTimeline' => $this->buildTimeline(
+                (string) ($data['fecha'] ?? date('Y-m-d')),
+                (int) ($data['provider_id'] ?? 0),
+                (int) ($data['chair_id'] ?? 0),
+            ),
             'presets' => $data,
             'errors' => $errors,
         ]);
@@ -690,7 +707,7 @@ final class AppointmentController extends Controller
         return $errors;
     }
 
-    /** JSON con los bloques de 30 min del día para un dentista (usado por Nueva Cita). */
+    /** JSON con los bloques de 30 min del día para un dentista y sillón (usado por Nueva Cita). */
     public function timeline(Request $request): Response
     {
         if ($deny = $this->guard('view.appointments')) {
@@ -699,25 +716,32 @@ final class AppointmentController extends Controller
 
         $date = trim((string) $request->query('fecha', date('Y-m-d')));
         $providerId = (int) $request->query('dentista', 0);
+        $chairId = (int) $request->query('sillon', 0);
 
+        return Response::json($this->buildTimeline($date, $providerId, $chairId));
+    }
+
+    /**
+     * Construye los bloques de 30 min para la fecha, dentista y sillón dados.
+     *
+     * @return array{closed: bool, open?: array{v: string, c: string}, slots: list<array{start: string, end: string, state: string, label: string}>}
+     */
+    private function buildTimeline(string $date, int $providerId, int $chairId = 0): array
+    {
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
-            return Response::json(['closed' => true, 'slots' => []]);
+            return ['closed' => true, 'slots' => []];
         }
 
         $open = $this->schedule->openIntervalFor($date);
 
         if ($open === null) {
-            return Response::json(['closed' => true, 'slots' => []]);
+            return ['closed' => true, 'slots' => []];
         }
 
         $startMin = ((int) substr($open['v'], 0, 2)) * 60 + (int) substr($open['v'], 3, 2);
         $endMin = ((int) substr($open['c'], 0, 2)) * 60 + (int) substr($open['c'], 3, 2);
 
-        $appts = array_values(array_filter(
-            $this->appointments->byDate($date),
-            static fn (array $a): bool => $providerId <= 0 || (int) $a['provider_id'] === $providerId,
-        ));
-
+        $dayAppts = $this->appointments->byDate($date);
         $blocks = array_values(array_filter(
             $this->blocks->forDate($date),
             static fn (array $b): bool => $b['provider_id'] === null || $providerId <= 0 || (int) $b['provider_id'] === $providerId,
@@ -739,11 +763,18 @@ final class AppointmentController extends Controller
             $state = 'free';
             $label = 'Libre';
 
-            foreach ($appts as $a) {
+            foreach ($dayAppts as $a) {
                 if ((string) $a['starts_at'] < $eDt && (string) $a['ends_at'] > $sDt) {
-                    $state = 'appointment';
-                    $label = 'Cita';
-                    break;
+                    if ($providerId <= 0 || (int) $a['provider_id'] === $providerId) {
+                        $state = 'appointment';
+                        $label = 'Cita';
+                        break;
+                    }
+                    if ($chairId > 0 && (int) $a['chair_id'] === $chairId) {
+                        $state = 'appointment';
+                        $label = 'Sillón ocupado';
+                        break;
+                    }
                 }
             }
 
@@ -752,7 +783,7 @@ final class AppointmentController extends Controller
                     if ((string) $b['starts_at'] < $eDt && (string) $b['ends_at'] > $sDt) {
                         if ((string) ($b['type'] ?? '') === 'dead_time') {
                             $state = 'dead_time';
-                            $label = 'Hora muerta';
+                            $label = 'Ocupado';
                         } else {
                             $state = 'hard_block';
                             $label = 'Bloqueado';
@@ -765,7 +796,7 @@ final class AppointmentController extends Controller
             $slots[] = ['start' => $sTime, 'end' => $eTime, 'state' => $state, 'label' => $label];
         }
 
-        return Response::json(['closed' => false, 'open' => $open, 'slots' => $slots]);
+        return ['closed' => false, 'open' => $open, 'slots' => $slots];
     }
 
     /** Registro rápido de hora muerta / espacio ocupado desde la vista de agenda. */
@@ -828,19 +859,22 @@ final class AppointmentController extends Controller
             return $this->flashTo($redirectTo, 'Selecciona al menos un bloque de horario válido.', 'error');
         }
 
-        // Ordenar y fusionar bloques contiguos para guardar tramos limpios.
-        usort($ranges, static fn (array $a, array $b): int => $a[0] <=> $b[0]);
-        $merged = [];
+        // Desglosar cualquier rango en bloques individuales de 30 minutos.
+        $slots30 = [];
         foreach ($ranges as [$s, $e]) {
-            $last = count($merged) - 1;
-            if ($last >= 0 && $merged[$last][1] === $s) {
-                $merged[$last][1] = $e;
-            } else {
-                $merged[] = [$s, $e];
+            $cur = strtotime($date . ' ' . $s . ':00');
+            $endTs = strtotime($date . ' ' . $e . ':00');
+            while ($cur + 1800 <= $endTs) {
+                $slots30[] = [date('H:i', $cur), date('H:i', $cur + 1800)];
+                $cur += 1800;
             }
         }
 
-        foreach ($merged as [$s, $e]) {
+        if ($slots30 === []) {
+            return $this->flashTo($redirectTo, 'Selecciona al menos un bloque de 30 minutos.', 'error');
+        }
+
+        foreach ($slots30 as [$s, $e]) {
             $startsAt = $date . ' ' . $s . ':00';
             $endsAt = $date . ' ' . $e . ':00';
 
@@ -850,16 +884,16 @@ final class AppointmentController extends Controller
 
             foreach ($this->appointments->overlapping($startsAt, $endsAt) as $row) {
                 if ($providerId === null || (int) $row['provider_id'] === $providerId) {
-                    return $this->flashTo($redirectTo, 'No se puede marcar hora muerta: el tramo ' . $s . '–' . $e . ' se cruza con una cita.', 'error');
+                    return $this->flashTo($redirectTo, 'No se puede marcar hora muerta: el bloque ' . $s . '–' . $e . ' se cruza con una cita.', 'error');
                 }
             }
 
             if ($this->blocks->overlaps($providerId, $startsAt, $endsAt, true)) {
-                return $this->flashTo($redirectTo, 'El tramo ' . $s . '–' . $e . ' ya está ocupado por otro bloqueo.', 'error');
+                return $this->flashTo($redirectTo, 'El bloque ' . $s . '–' . $e . ' ya está ocupado.', 'error');
             }
         }
 
-        foreach ($merged as [$s, $e]) {
+        foreach ($slots30 as [$s, $e]) {
             $startsAt = $date . ' ' . $s . ':00';
             $endsAt = $date . ' ' . $e . ':00';
             $id = $this->blocks->create($providerId, $startsAt, $endsAt, mb_substr($reason, 0, 255), 'dead_time');
@@ -871,9 +905,50 @@ final class AppointmentController extends Controller
             ]);
         }
 
-        return $this->flashTo($redirectTo, count($merged) === 1
-            ? 'Espacio marcado como ocupado (' . $merged[0][0] . '–' . $merged[0][1] . ').'
-            : count($merged) . ' bloques marcados como hora muerta.');
+        return $this->flashTo($redirectTo, count($slots30) === 1
+            ? 'Hora muerta registrada (' . $slots30[0][0] . '–' . $slots30[0][1] . ').'
+            : count($slots30) . ' bloques de 30 min marcados como hora muerta.');
+    }
+
+    /** Libera únicamente un bloque de 30 min de hora muerta (desde Agenda del día o Nueva Cita). */
+    public function releaseSlot(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.appointments')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $date = trim((string) $request->input('date', date('Y-m-d')));
+        $startTime = trim((string) $request->input('start_time', ''));
+        $endTime = trim((string) $request->input('end_time', ''));
+        $providerId = (int) $request->input('provider_id', 0);
+        $chairId = (int) $request->input('chair_id', 0);
+        $wantsJson = (string) $request->input('json', '0') === '1';
+
+        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1
+            && preg_match('/^\d{2}:\d{2}$/', $startTime) === 1
+            && preg_match('/^\d{2}:\d{2}$/', $endTime) === 1
+            && $endTime > $startTime) {
+            $startsAt = $date . ' ' . $startTime . ':00';
+            $endsAt = $date . ' ' . $endTime . ':00';
+            $this->blocks->supplantDeadTime($providerId, $startsAt, $endsAt);
+            Audit::log('appointment_block_release_slot', 'provider_blocks', null, [
+                'provider_id' => $providerId,
+                'starts_at' => $startsAt,
+                'ends_at' => $endsAt,
+            ]);
+        }
+
+        if ($wantsJson) {
+            return Response::json($this->buildTimeline($date, $providerId, $chairId));
+        }
+
+        return $this->flashTo($redirectTo, 'Bloque ' . $startTime . '–' . $endTime . ' liberado.');
     }
 
     /** Elimina un bloqueo rápido / hora muerta desde la agenda. */

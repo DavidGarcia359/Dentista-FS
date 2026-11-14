@@ -116,12 +116,12 @@ $colorFor = static function (string $status): string {
             <a href="/agenda?fecha=<?= $e($prev) ?>"
                hx-get="/agenda?fecha=<?= $e($prev) ?>"
                hx-target="#agenda-day"
-               hx-swap="innerHTML"
+               hx-swap="outerHTML"
                hx-push-url="true"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
             <form hx-get="/agenda"
                   hx-target="#agenda-day"
-                  hx-swap="innerHTML"
+                  hx-swap="outerHTML"
                   hx-push-url="true"
                   class="flex items-center gap-2">
                 <input type="date" name="fecha" value="<?= $e($date) ?>"
@@ -131,14 +131,14 @@ $colorFor = static function (string $status): string {
             <a href="/agenda?fecha=<?= $e($next) ?>"
                hx-get="/agenda?fecha=<?= $e($next) ?>"
                hx-target="#agenda-day"
-               hx-swap="innerHTML"
+               hx-swap="outerHTML"
                hx-push-url="true"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
             <?php if (! $isToday): ?>
                 <a href="/agenda"
                    hx-get="/agenda"
                    hx-target="#agenda-day"
-                   hx-swap="innerHTML"
+                   hx-swap="outerHTML"
                    hx-push-url="true"
                    class="btn-touch border border-navy bg-white text-navy hover:bg-navy hover:text-white dark:border-white/25 dark:bg-night-card dark:text-white dark:hover:bg-white/10">Hoy</a>
             <?php endif; ?>
@@ -229,30 +229,42 @@ $colorFor = static function (string $status): string {
                                 if ($blkStartDt >= $blkEndDt) continue;
                                 $bStartMin = (int) date('H', strtotime($blkStartDt)) * 60 + (int) date('i', strtotime($blkStartDt));
                                 $bEndMin = (int) date('H', strtotime($blkEndDt)) * 60 + (int) date('i', strtotime($blkEndDt));
-                                $bTop = max(1, ($bStartMin - $startMin) * $pxPerMin);
-                                $bHeight = max(26, ($bEndMin - $bStartMin) * $pxPerMin);
+
+                                // Renderizar en bloques individuales de 30 min para poder liberar solo 30 min a la vez
+                                for ($chunkStart = $bStartMin; $chunkStart < $bEndMin; $chunkStart = min($bEndMin, $chunkStart + 30)):
+                                    $chunkEnd = min($bEndMin, $chunkStart + 30);
+                                    $chunkStartStr = str_pad((string) intdiv($chunkStart, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($chunkStart % 60), 2, '0', STR_PAD_LEFT);
+                                    $chunkEndStr = str_pad((string) intdiv($chunkEnd, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($chunkEnd % 60), 2, '0', STR_PAD_LEFT);
+                                    $bTop = max(1, ($chunkStart - $startMin) * $pxPerMin);
+                                    $bHeight = max(26, ($chunkEnd - $chunkStart) * $pxPerMin - 2);
                             ?>
                                 <div class="absolute left-1 right-1 z-10 flex items-center justify-between gap-1 rounded-md border border-dashed border-gray-400 bg-gray-200/85 px-2 py-0.5 text-gray-800 shadow-sm dark:border-white/25 dark:bg-white/10 dark:text-gray-200"
                                      style="top: <?= (int) $bTop ?>px; height: <?= (int) $bHeight ?>px"
                                      title="<?= $e($blk['reason'] ?: 'Hora muerta') ?>">
                                     <div class="min-w-0 truncate text-[11px]">
                                         <span class="font-semibold">Ocupado</span>
-                                        <span class="opacity-80">· <?= $e(date('H:i', strtotime($blkStartDt))) ?>–<?= $e(date('H:i', strtotime($blkEndDt))) ?></span>
+                                        <span class="opacity-80">· <?= $e($chunkStartStr) ?>–<?= $e($chunkEndStr) ?></span>
                                         <?php if (! empty($blk['reason'])): ?>
                                             <span class="opacity-75">· <?= $e($blk['reason']) ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <form method="post" action="/agenda/bloqueos/<?= (int) $blk['id'] ?>/eliminar" class="shrink-0">
+                                    <form method="post" action="/agenda/bloqueos/liberar-tramo" class="shrink-0">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <input type="hidden" name="date" value="<?= $e($date) ?>">
+                                        <input type="hidden" name="provider_id" value="<?= (int) $pv['id'] ?>">
+                                        <input type="hidden" name="start_time" value="<?= $e($chunkStartStr) ?>">
+                                        <input type="hidden" name="end_time" value="<?= $e($chunkEndStr) ?>">
                                         <button type="submit"
-                                                title="Liberar este espacio"
-                                                class="rounded bg-white/80 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700 hover:bg-red-100 hover:text-red-700 dark:bg-black/30 dark:text-gray-200 dark:hover:bg-red-500/30">
+                                                title="Liberar solo <?= $e($chunkStartStr) ?>–<?= $e($chunkEndStr) ?>"
+                                                class="rounded bg-white/90 px-1.5 py-0.5 text-[10px] font-semibold text-gray-700 hover:bg-red-100 hover:text-red-700 dark:bg-black/30 dark:text-gray-200 dark:hover:bg-red-500/30">
                                             Liberar
                                         </button>
                                     </form>
                                 </div>
-                            <?php endforeach; ?>
+                            <?php
+                                endfor;
+                            endforeach;
+                            ?>
 
                             <?php foreach ($byProvider[(int) $pv['id']] ?? [] as $a):
                                 $apptStart = (int) date('H', strtotime($a['starts_at'])) * 60 + (int) date('i', strtotime($a['starts_at']));

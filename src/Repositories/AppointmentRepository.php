@@ -77,7 +77,7 @@ final class AppointmentRepository
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -103,7 +103,7 @@ final class AppointmentRepository
     public function byWeek(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,

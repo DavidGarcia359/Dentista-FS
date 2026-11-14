@@ -364,6 +364,7 @@ $router->post('/agenda/series', static fn (Request $r): Response => $makeSeries(
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
 $router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
 $router->post('/agenda/bloqueos', static fn (Request $r): Response => $makeAppointments()->storeBlock($r));
+$router->post('/agenda/bloqueos/liberar-tramo', static fn (Request $r): Response => $makeAppointments()->releaseSlot($r));
 $router->post('/agenda/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeAppointments()->destroyBlock($r, $p));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.
 $router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
