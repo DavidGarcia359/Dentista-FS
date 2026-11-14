@@ -85,7 +85,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha de la primera visita *</span>
-            <input type="date" name="fecha" required value="<?= $e($val('fecha')) ?>"
+            <input type="date" name="fecha" required min="<?= date('Y-m-d') ?>" value="<?= $e($val('fecha')) ?>"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
 

@@ -47,7 +47,12 @@
 <!-- Service Worker: cache de assets estáticos (Fase 3). -->
 <script>
     if ('serviceWorker' in navigator) {
-        navigator.serviceWorker.register('/sw.js').catch(function () {});
+        if ('caches' in window) {
+            caches.delete('dentalfs-v1').catch(function () {});
+        }
+        navigator.serviceWorker.register('/sw.js', { updateViaCache: 'none' }).then(function (reg) {
+            reg.update();
+        }).catch(function () {});
     }
 </script>
 

@@ -362,6 +362,10 @@ final class AppointmentController extends Controller
             return $this->flashTo($ficha, 'Indica una fecha y una hora válidas.', 'error');
         }
 
+        if ($fecha < date('Y-m-d')) {
+            return $this->flashTo($ficha, 'No se puede reprogramar una cita a una fecha pasada.', 'error');
+        }
+
         $newStart = $fecha . ' ' . $hora . ':00';
 
         if ($newStart === (string) $appointment['starts_at']) {
@@ -377,6 +381,7 @@ final class AppointmentController extends Controller
             $newStart,
             $newEnd,
             (int) $appointment['id'],
+            false,
         );
 
         if ($conflict !== null) {
@@ -441,7 +446,7 @@ final class AppointmentController extends Controller
 
         $fecha = (string) $request->query('fecha', date('Y-m-d'));
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1 || $fecha < date('Y-m-d')) {
             $fecha = date('Y-m-d');
         }
 
@@ -532,7 +537,7 @@ final class AppointmentController extends Controller
         $startsAt = $data['fecha'] . ' ' . $data['hora'] . ':00';
         $endsAt = date('Y-m-d H:i:s', strtotime($startsAt) + $data['duration'] * 60);
 
-        $conflict = $this->service->validate($data['provider_id'], $data['chair_id'], $startsAt, $endsAt);
+        $conflict = $this->service->validate($data['provider_id'], $data['chair_id'], $startsAt, $endsAt, null, false);
 
         if ($conflict !== null) {
             return $this->form($data, ['form' => $conflict]);
@@ -694,6 +699,8 @@ final class AppointmentController extends Controller
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['fecha']) !== 1) {
             $errors['fecha'] = 'Indica una fecha válida.';
+        } elseif ($data['fecha'] < date('Y-m-d')) {
+            $errors['fecha'] = 'No puedes agendar citas en fechas pasadas.';
         }
 
         if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data['hora']) !== 1) {
@@ -817,6 +824,10 @@ final class AppointmentController extends Controller
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
             return $this->flashTo($redirectTo, 'Indica una fecha válida.', 'error');
+        }
+
+        if ($date < date('Y-m-d')) {
+            return $this->flashTo($redirectTo, 'No se pueden registrar horas muertas en fechas pasadas.', 'error');
         }
 
         $open = $this->schedule->openIntervalFor($date);

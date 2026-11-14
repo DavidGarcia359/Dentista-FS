@@ -36,7 +36,7 @@ final class AvailabilityController extends Controller
 
         $desde = (string) $request->query('desde', date('Y-m-d'));
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde) !== 1) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $desde) !== 1 || $desde < date('Y-m-d')) {
             $desde = date('Y-m-d');
         }
 

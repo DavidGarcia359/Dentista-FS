@@ -15,12 +15,12 @@ $dayNames = [
     <form method="get" action="/agenda/buscador" class="grid gap-4 sm:grid-cols-2 lg:grid-cols-5">
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Desde</span>
-            <input type="date" name="desde" value="<?= $e($f['desde']) ?>"
+            <input type="date" name="desde" min="<?= date('Y-m-d') ?>" value="<?= $e($f['desde']) ?>"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Hasta</span>
-            <input type="date" name="hasta" value="<?= $e($f['hasta']) ?>"
+            <input type="date" name="hasta" min="<?= date('Y-m-d') ?>" value="<?= $e($f['hasta']) ?>"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
         <label class="block">

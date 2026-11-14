@@ -17,7 +17,10 @@ final class Response
 
     public static function html(string $body, int $status = 200): self
     {
-        return new self($body, $status, ['Content-Type' => 'text/html; charset=utf-8']);
+        return new self($body, $status, [
+            'Content-Type' => 'text/html; charset=utf-8',
+            'Cache-Control' => 'no-store, no-cache, must-revalidate',
+        ]);
     }
 
     public static function text(string $body, int $status = 200): self
@@ -31,7 +34,10 @@ final class Response
         return new self(
             (string) json_encode($data, JSON_UNESCAPED_UNICODE),
             $status,
-            ['Content-Type' => 'application/json; charset=utf-8'],
+            [
+                'Content-Type' => 'application/json; charset=utf-8',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ],
         );
     }
 

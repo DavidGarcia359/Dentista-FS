@@ -3,6 +3,7 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
 $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 $isToday = $date === date('Y-m-d');
+$isPast = $date < date('Y-m-d');
 
 // Fecha larga en español: "lunes 26 de octubre de 2026".
 $diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
@@ -89,8 +90,86 @@ $colorFor = static function (string $status): string {
     };
 };
 ?>
-<div id="agenda-day" class="mb-4"
-     x-data="agendaDayBoard(<?= $e(json_encode($agendaTimeline, JSON_UNESCAPED_UNICODE)) ?>, '<?= ! empty($providers) ? (int) $providers[0]['id'] : 0 ?>')">
+<div id="agenda-day" class="mb-4">
+<script>
+window.agendaDayBoard = function (timeline, defaultProvider) {
+    return {
+        timeline: timeline || {},
+        slotMenu: false,
+        slotProviderId: defaultProvider,
+        slotProviderName: '',
+        slotHora: '',
+        blockModal: false,
+        blockProvider: String(defaultProvider),
+        selectedIndices: [],
+        blockReason: '',
+        openSlotAction(providerId, providerName, hora) {
+            this.slotProviderId = String(providerId);
+            this.slotProviderName = providerName;
+            this.slotHora = hora;
+            this.slotMenu = true;
+        },
+        openBlock(providerId = null, startHora = null) {
+            if (providerId !== null) {
+                this.blockProvider = String(providerId);
+            }
+            this.selectedIndices = [];
+            if (startHora) {
+                const slots = this.currentSlots();
+                const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
+                if (idx !== -1) {
+                    this.selectedIndices = [idx];
+                }
+            }
+            this.blockModal = true;
+        },
+        selectProvider(pid) {
+            this.blockProvider = String(pid);
+            this.selectedIndices = [];
+        },
+        currentSlots() {
+            return this.timeline[this.blockProvider] || [];
+        },
+        tapSlot(idx) {
+            const slots = this.currentSlots();
+            if (!slots[idx] || slots[idx].state !== 'free') return;
+            const pos = this.selectedIndices.indexOf(idx);
+            if (pos !== -1) {
+                this.selectedIndices.splice(pos, 1);
+            } else {
+                this.selectedIndices.push(idx);
+                this.selectedIndices.sort((a, b) => a - b);
+            }
+        },
+        isSelected(idx) {
+            return this.selectedIndices.includes(idx);
+        },
+        mergedRanges() {
+            const slots = this.currentSlots();
+            const sorted = [...this.selectedIndices].sort((a, b) => a - b);
+            const ranges = [];
+            for (const i of sorted) {
+                const s = slots[i];
+                if (!s) continue;
+                const last = ranges[ranges.length - 1];
+                if (last && last.end === s.start) {
+                    last.end = s.end;
+                } else {
+                    ranges.push({ start: s.start, end: s.end });
+                }
+            }
+            return ranges;
+        },
+        summaryText() {
+            return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
+        },
+        slotsPayload() {
+            return JSON.stringify(this.mergedRanges());
+        }
+    };
+};
+</script>
+<div x-data="agendaDayBoard(<?= $e(json_encode($agendaTimeline, JSON_UNESCAPED_UNICODE)) ?>, '<?= ! empty($providers) ? (int) $providers[0]['id'] : 0 ?>')">
 
     <!-- Línea 1: título + fecha -->
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -103,7 +182,11 @@ $colorFor = static function (string $status): string {
                 <?php endif; ?>
             </p>
         </div>
-        <?php if (! $closed && ! empty($providers)): ?>
+        <?php if ($isPast): ?>
+            <span class="rounded-lg bg-amber-100 px-2.5 py-1 text-xs font-semibold text-amber-900 dark:bg-amber-500/20 dark:text-amber-200">
+                Fecha pasada (solo lectura)
+            </span>
+        <?php elseif (! $closed && ! empty($providers)): ?>
             <p class="text-xs font-medium text-gray-400 dark:text-night-muted">
                 Toca un espacio libre para agendar o marcar hora muerta
             </p>
@@ -147,17 +230,23 @@ $colorFor = static function (string $status): string {
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
             <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <a href="/agenda/buscador?desde=<?= $e($date) ?>"
+                <a href="/agenda/buscador?desde=<?= $e(max(date('Y-m-d'), $date)) ?>"
                    class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Buscar hueco</a>
-                <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
-                   class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
+                <?php if (! $isPast): ?>
+                    <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
+                       class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
+                <?php endif; ?>
             </div>
-            <button type="button"
-                    @click="openBlock()"
-                    class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
-                + Hora muerta
-            </button>
-            <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+            <?php if (! $isPast): ?>
+                <button type="button"
+                        @click="openBlock()"
+                        class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
+                    + Hora muerta
+                </button>
+                <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+            <?php else: ?>
+                <a href="/agenda/citas/nueva" class="btn-touch btn-touch-primary">+ Nueva cita hoy</a>
+            <?php endif; ?>
         </div>
     </div>
 
@@ -208,18 +297,20 @@ $colorFor = static function (string $status): string {
                                 <div class="absolute inset-x-0 border-t border-gray-100 dark:border-white/10" style="top: <?= ($m - $startMin) * $pxPerMin ?>px"></div>
                             <?php endfor; ?>
 
-                            <!-- Horarios libres: toque en tablet o clic = elegir entre agendar cita o marcar hora muerta -->
-                            <?php for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30): ?>
-                                <?php if ($m < $startMin) continue;
-                                $slotHora = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT); ?>
-                                <button type="button"
-                                        @click="openSlotAction(<?= (int) $pv['id'] ?>, '<?= $e($pv['name']) ?>', '<?= $e($slotHora) ?>')"
-                                        title="Opciones para <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
-                                        class="absolute inset-x-0 flex items-center justify-center border-b border-dashed border-gray-100/80 text-gray-300 transition active:bg-gold/25 hover:bg-gold/10 dark:border-white/5 dark:text-white/15"
-                                        style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
-                                    <span class="text-xs font-medium">+</span>
-                                </button>
-                            <?php endfor; ?>
+                            <!-- Horarios libres: toque en tablet o clic = elegir entre agendar cita o marcar hora muerta (solo si no es fecha pasada) -->
+                            <?php if (! $isPast): ?>
+                                <?php for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30): ?>
+                                    <?php if ($m < $startMin) continue;
+                                    $slotHora = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT); ?>
+                                    <button type="button"
+                                            @click="openSlotAction(<?= (int) $pv['id'] ?>, '<?= $e($pv['name']) ?>', '<?= $e($slotHora) ?>')"
+                                            title="Opciones para <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
+                                            class="absolute inset-x-0 flex items-center justify-center border-b border-dashed border-gray-100/80 text-gray-300 transition active:bg-gold/25 hover:bg-gold/10 dark:border-white/5 dark:text-white/15"
+                                            style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
+                                        <span class="text-xs font-medium">+</span>
+                                    </button>
+                                <?php endfor; ?>
+                            <?php endif; ?>
 
                             <?php
                             $providerBlocks = array_merge($globalBlocks ?? [], $blocksByProvider[(int) $pv['id']] ?? []);
@@ -454,82 +545,4 @@ $colorFor = static function (string $status): string {
         </div>
     </div>
 </div>
-
-<script>
-function agendaDayBoard(timeline, defaultProvider) {
-    return {
-        timeline: timeline || {},
-        slotMenu: false,
-        slotProviderId: defaultProvider,
-        slotProviderName: '',
-        slotHora: '',
-        blockModal: false,
-        blockProvider: String(defaultProvider),
-        selectedIndices: [],
-        blockReason: '',
-        openSlotAction(providerId, providerName, hora) {
-            this.slotProviderId = String(providerId);
-            this.slotProviderName = providerName;
-            this.slotHora = hora;
-            this.slotMenu = true;
-        },
-        openBlock(providerId = null, startHora = null) {
-            if (providerId !== null) {
-                this.blockProvider = String(providerId);
-            }
-            this.selectedIndices = [];
-            if (startHora) {
-                const slots = this.currentSlots();
-                const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
-                if (idx !== -1) {
-                    this.selectedIndices = [idx];
-                }
-            }
-            this.blockModal = true;
-        },
-        selectProvider(pid) {
-            this.blockProvider = String(pid);
-            this.selectedIndices = [];
-        },
-        currentSlots() {
-            return this.timeline[this.blockProvider] || [];
-        },
-        tapSlot(idx) {
-            const slots = this.currentSlots();
-            if (!slots[idx] || slots[idx].state !== 'free') return;
-            const pos = this.selectedIndices.indexOf(idx);
-            if (pos !== -1) {
-                this.selectedIndices.splice(pos, 1);
-            } else {
-                this.selectedIndices.push(idx);
-                this.selectedIndices.sort((a, b) => a - b);
-            }
-        },
-        isSelected(idx) {
-            return this.selectedIndices.includes(idx);
-        },
-        mergedRanges() {
-            const slots = this.currentSlots();
-            const sorted = [...this.selectedIndices].sort((a, b) => a - b);
-            const ranges = [];
-            for (const i of sorted) {
-                const s = slots[i];
-                if (!s) continue;
-                const last = ranges[ranges.length - 1];
-                if (last && last.end === s.start) {
-                    last.end = s.end;
-                } else {
-                    ranges.push({ start: s.start, end: s.end });
-                }
-            }
-            return ranges;
-        },
-        summaryText() {
-            return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
-        },
-        slotsPayload() {
-            return JSON.stringify(this.mergedRanges());
-        }
-    };
-}
-</script>
+</div>

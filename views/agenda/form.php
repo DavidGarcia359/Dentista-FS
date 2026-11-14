@@ -106,7 +106,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 
         <label class="block sm:col-span-2">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha *</span>
-            <input type="date" name="fecha" required x-model="fecha" @change="loadTimeline()"
+            <input type="date" name="fecha" required min="<?= date('Y-m-d') ?>" x-model="fecha" @change="loadTimeline()"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
     </div>
@@ -258,6 +258,10 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
                 this.rangeError = '';
                 this.startIdx = null;
                 this.endIdx = null;
+                const todayStr = new Date().toLocaleDateString('en-CA');
+                if (this.fecha && this.fecha < todayStr) {
+                    this.fecha = todayStr;
+                }
                 if (!this.providerId || !this.fecha) {
                     this.slots = [];
                     return;

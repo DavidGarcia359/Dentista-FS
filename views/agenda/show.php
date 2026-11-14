@@ -1,4 +1,4 @@
-﻿<?php
+<?php
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
 $appt = $appointment;
 $label = $statuses[(string) $appt['status']] ?? (string) $appt['status'];
@@ -129,7 +129,7 @@ $colorFor = static function (string $status): string {
         <?= \Dental\Core\Csrf::field() ?>
         <label class="block text-sm font-medium text-gray-700 dark:text-night-text">
             Fecha
-            <input type="date" name="fecha" required value="<?= $e(date('Y-m-d', strtotime($appt['starts_at']))) ?>"
+            <input type="date" name="fecha" required min="<?= date('Y-m-d') ?>" value="<?= $e(date('Y-m-d', strtotime($appt['starts_at']))) ?>"
                    class="mt-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
         </label>
         <label class="block text-sm font-medium text-gray-700 dark:text-night-text">

@@ -38,13 +38,16 @@ echo "Fecha base: $today\n\n";
 
 $providerIds = array_map('intval', $pdo->query('SELECT id FROM providers WHERE is_active = 1 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
 $chairIds = array_map('intval', $pdo->query('SELECT id FROM chairs WHERE is_active = 1 ORDER BY id')->fetchAll(PDO::FETCH_COLUMN));
-$procedureRows = $pdo->query('SELECT id, default_duration_minutes FROM procedures WHERE is_active = 1 ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
+$procedureRows = $pdo->query('SELECT id, name, default_duration_minutes, base_price FROM procedures WHERE is_active = 1 ORDER BY id')->fetchAll(PDO::FETCH_ASSOC);
 $userId = (int) ($pdo->query('SELECT id FROM users ORDER BY id LIMIT 1')->fetchColumn() ?: 1);
 
 if ($providerIds === [] || $chairIds === [] || $procedureRows === []) {
     fwrite(STDERR, "Faltan catálogos base (providers, chairs o procedures). Ejecuta primero: php scripts/migrate.php --seed\n");
     exit(1);
 }
+
+// Limpiar bloqueos de demostración antiguos ("Congreso de odontología") que tapaban días enteros
+$pdo->exec("DELETE FROM provider_blocks WHERE reason LIKE '%Congreso%'");
 
 // -------- 1. Pacientes ficticios adicionales (18 pacientes en total) --------
 $pacientes = [
@@ -232,7 +235,50 @@ for ($dayOffset = -14; $dayOffset <= 14; $dayOffset++) {
     }
 }
 
-// -------- 3. Horas muertas de ejemplo para hoy y mañana --------
+// -------- 3. Pagos y presupuestos del mes actual para Reportes --------
+$completedAppts = $pdo->query(
+    "SELECT a.id, a.patient_id, a.provider_id, a.starts_at,
+            COALESCE(pr.base_price, 500.00) AS price,
+            COALESCE(pr.id, 1) AS procedure_id,
+            COALESCE(pr.name, 'Consulta') AS procedure_name
+     FROM appointments a
+     LEFT JOIN appointment_procedure ap ON ap.appointment_id = a.id
+     LEFT JOIN procedures pr ON pr.id = ap.procedure_id
+     WHERE a.deleted_at IS NULL AND a.status = 'completed'
+     ORDER BY a.starts_at"
+)->fetchAll(PDO::FETCH_ASSOC);
+
+$findPayment = $pdo->prepare('SELECT id FROM payments WHERE appointment_id = ? AND deleted_at IS NULL LIMIT 1');
+$insertPayment = $pdo->prepare(
+    'INSERT INTO payments (patient_id, appointment_id, treatment_plan_id, amount, method, received_at, notes, user_id, created_at, updated_at)
+     VALUES (?, ?, NULL, ?, ?, ?, ?, ?, ?, ?)'
+);
+
+$methods = ['cash', 'transfer', 'card', 'cash'];
+$paymentsCreated = 0;
+foreach ($completedAppts as $idx => $ca) {
+    $findPayment->execute([(int) $ca['id']]);
+    if ($findPayment->fetchColumn() !== false) {
+        continue;
+    }
+    $method = $methods[$idx % count($methods)];
+    $amount = max(300.00, (float) $ca['price']);
+    $receivedAt = (string) $ca['starts_at'];
+    $insertPayment->execute([
+        (int) $ca['patient_id'],
+        (int) $ca['id'],
+        $amount,
+        $method,
+        $receivedAt,
+        'Pago de cita (' . $ca['procedure_name'] . ')',
+        $userId,
+        $receivedAt,
+        $receivedAt,
+    ]);
+    $paymentsCreated++;
+}
+
+// -------- 4. Horas muertas de ejemplo para hoy y mañana --------
 $blocks = [
     [$providerIds[0], $today . ' 09:30:00', $today . ' 10:00:00', 'Colchón entre citas (tolerancia)', 'dead_time'],
     [$providerIds[0], date('Y-m-d', strtotime('+1 day')) . ' 13:00:00', date('Y-m-d', strtotime('+1 day')) . ' 15:00:00', 'Pulido de placa / guarda', 'dead_time'],
@@ -256,5 +302,6 @@ foreach ($blocks as [$provId, $bStart, $bEnd, $reason, $type]) {
 
 echo "Citas nuevas creadas: $createdCount\n";
 echo "Recordatorios nuevos creados: $remindersCount\n";
+echo "Pagos del mes creados: $paymentsCreated\n";
 echo "Horas muertas de ejemplo creadas: $blocksCreated\n";
 echo "=== Seed intensivo completado ===\n";
