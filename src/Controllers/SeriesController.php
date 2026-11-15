@@ -42,7 +42,7 @@ final class SeriesController extends Controller
 
         $fecha = (string) $request->query('fecha', date('Y-m-d'));
 
-        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1) {
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1 || $fecha < date('Y-m-d')) {
             $fecha = date('Y-m-d');
         }
 
@@ -165,6 +165,8 @@ final class SeriesController extends Controller
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $data['fecha']) !== 1) {
             $errors['fecha'] = 'Indica una fecha de inicio válida.';
+        } elseif ($data['fecha'] < date('Y-m-d')) {
+            $errors['fecha'] = 'No puedes agendar series en fechas pasadas.';
         }
 
         if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data['hora']) !== 1) {

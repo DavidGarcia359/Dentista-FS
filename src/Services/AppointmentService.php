@@ -24,11 +24,22 @@ final class AppointmentService
     /**
      * Mensaje de error o null si la cita se puede agendar.
      * $exceptId: id de la propia cita al reprogramarla (no se empalma consigo).
+     * $allowPast: false para rechazar citas en fechas anteriores a hoy.
      */
-    public function validate(int $providerId, int $chairId, string $startsAt, string $endsAt, ?int $exceptId = null): ?string
-    {
+    public function validate(
+        int $providerId,
+        int $chairId,
+        string $startsAt,
+        string $endsAt,
+        ?int $exceptId = null,
+        bool $allowPast = true,
+    ): ?string {
         if ($endsAt <= $startsAt) {
             return 'La hora de fin debe ser posterior a la hora de inicio.';
+        }
+
+        if (! $allowPast && substr($startsAt, 0, 10) < date('Y-m-d')) {
+            return 'No se pueden agendar citas en fechas pasadas.';
         }
 
         $date = substr($startsAt, 0, 10);

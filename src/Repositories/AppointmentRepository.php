@@ -77,7 +77,7 @@ final class AppointmentRepository
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -103,7 +103,7 @@ final class AppointmentRepository
     public function byWeek(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -313,21 +313,6 @@ final class AppointmentRepository
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
-
-        return $stmt->fetchAll();
-    }
-
-    /** Citas activas (las que ocupan sillón) que tocan el rango de fechas. */
-    public function busyInRange(string $from, string $to): array
-    {
-        $stmt = $this->pdo->prepare(
-            'SELECT id, provider_id, chair_id, starts_at, ends_at
-             FROM appointments
-             WHERE starts_at < ? AND ends_at > ?
-               AND status NOT IN (\'cancelled\', \'no_show\')
-             ORDER BY starts_at, id'
-        );
-        $stmt->execute([$to . ' 23:59:59', $from . ' 00:00:00']);
 
         return $stmt->fetchAll();
     }

@@ -131,6 +131,11 @@ $statusLabels = \Dental\Controllers\AppointmentController::STATUS_LABELS;
         </a>
     <?php endif; ?>
 
+    <a href="/configuracion/accesibilidad" class="card p-4 transition hover:bg-gold/10">
+        <p class="text-sm text-gray-500 dark:text-night-muted">Apariencia</p>
+        <p class="font-semibold text-navy dark:text-white">Accesibilidad</p>
+    </a>
+
     <?php if ($canFn('view.audit_log')): ?>
         <a href="/bitacora" class="card p-4 transition hover:bg-gold/10">
             <p class="text-sm text-gray-500 dark:text-night-muted">Seguridad</p>

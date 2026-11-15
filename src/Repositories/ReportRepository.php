@@ -105,26 +105,47 @@ final class ReportRepository
     }
 
     /**
-     * Tratamientos (partidas de presupuestos completados) en el rango.
+     * Tratamientos realizados (partidas de presupuestos completados y
+     * procedimientos de citas completadas) en el rango.
      *
      * @return list<array{name:string, category:string, qty:int, revenue:float}>
      */
     public function treatments(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            "SELECT COALESCE(pr.name, tpi.description, 'Sin nombre') AS name,
-                    COALESCE(pr.category, 'Sin categoría') AS category,
-                    SUM(tpi.quantity) AS qty,
-                    SUM(tpi.quantity * tpi.price) AS revenue
-             FROM treatment_plan_items tpi
-             JOIN treatment_plans tp ON tp.id = tpi.treatment_plan_id AND tp.deleted_at IS NULL
-             LEFT JOIN procedures pr ON pr.id = tpi.procedure_id
-             WHERE tp.status = 'completed'
-               AND CAST(tp.updated_at AS DATE) BETWEEN ? AND ?
+            "SELECT name,
+                    category,
+                    SUM(qty) AS qty,
+                    SUM(revenue) AS revenue
+             FROM (
+                 SELECT COALESCE(pr.name, tpi.description, 'Sin nombre') AS name,
+                        COALESCE(pr.category, 'Sin categoría') AS category,
+                        tpi.quantity AS qty,
+                        (tpi.quantity * tpi.price) AS revenue
+                 FROM treatment_plan_items tpi
+                 JOIN treatment_plans tp ON tp.id = tpi.treatment_plan_id AND tp.deleted_at IS NULL
+                 LEFT JOIN procedures pr ON pr.id = tpi.procedure_id
+                 WHERE tp.status = 'completed'
+                   AND CAST(tp.updated_at AS DATE) BETWEEN ? AND ?
+
+                 UNION ALL
+
+                 SELECT COALESCE(pr.name, 'Sin nombre') AS name,
+                        COALESCE(pr.category, 'Sin categoría') AS category,
+                        1 AS qty,
+                        COALESCE(pr.base_price, 0) AS revenue
+                 FROM appointment_procedure ap
+                 JOIN appointments a ON a.id = ap.appointment_id AND a.deleted_at IS NULL
+                 JOIN procedures pr ON pr.id = ap.procedure_id
+                 LEFT JOIN treatment_plans tp2 ON tp2.id = a.treatment_plan_id AND tp2.deleted_at IS NULL AND tp2.status = 'completed'
+                 WHERE a.status = 'completed'
+                   AND tp2.id IS NULL
+                   AND CAST(a.starts_at AS DATE) BETWEEN ? AND ?
+             ) AS combined
              GROUP BY name, category
              ORDER BY revenue DESC"
         );
-        $stmt->execute([$from, $to]);
+        $stmt->execute([$from, $to, $from, $to]);
 
         return $stmt->fetchAll();
     }

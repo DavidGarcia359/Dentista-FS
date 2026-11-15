@@ -56,7 +56,7 @@ $colorFor = static function (string $status): string {
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
-            <a href="/agenda/citas/nueva?fecha=<?= $e($weekStart) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+            <a href="/agenda/citas/nueva?fecha=<?= $e(max($today, $weekStart)) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
         </div>
     </div>
 
