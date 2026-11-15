@@ -11,7 +11,6 @@ use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AttachmentController;
 use Dental\Controllers\AuditLogController;
 use Dental\Controllers\AuthController;
-use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
 use Dental\Controllers\PaymentController;
@@ -57,7 +56,6 @@ use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\AppointmentSeriesService;
 use Dental\Services\AttachmentService;
-use Dental\Services\AvailabilityService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsAppManualSender;
@@ -237,21 +235,6 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         new SettingRepository(Database::instance()),
     );
 };
-$makeAvailability = static fn (): AvailabilityController => new AvailabilityController(
-    $makeAuth(),
-    new AvailabilityService(
-        new ScheduleService(
-            new SettingRepository(Database::instance()),
-            new ProviderBlockRepository(Database::instance()),
-        ),
-        new AppointmentRepository(Database::instance()),
-        new ProviderRepository(Database::instance()),
-        new ChairRepository(Database::instance()),
-        new ProviderBlockRepository(Database::instance()),
-    ),
-    new ProcedureRepository(Database::instance()),
-    new ProviderRepository(Database::instance()),
-);
 $makeSeries = static function () use ($makeAuth): SeriesController {
     $repo = new AppointmentRepository(Database::instance());
     $schedule = new ScheduleService(
@@ -333,6 +316,7 @@ $router->post('/usuarios/{id}', static fn (Request $r, array $p): Response => $m
 $router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Response => $makeUsers()->toggle($r, $p));
 
 $router->get('/configuracion', static fn (Request $r): Response => $makeSettings()->index($r));
+$router->get('/configuracion/accesibilidad', static fn (Request $r): Response => $makeSettings()->accessibility($r));
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/reglamento', static fn (Request $r): Response => $makeSettings()->updateRules($r));
 $router->post('/configuracion/privacidad', static fn (Request $r): Response => $makeSettings()->updatePrivacy($r));
@@ -358,7 +342,6 @@ $router->get('/reportes/asistencia', static fn (Request $r): Response => $makeRe
 $router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
 $router->get('/agenda/timeline', static fn (Request $r): Response => $makeAppointments()->timeline($r));
 $router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
-$router->get('/agenda/buscador', static fn (Request $r): Response => $makeAvailability()->index($r));
 $router->get('/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
 $router->post('/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
 $router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));

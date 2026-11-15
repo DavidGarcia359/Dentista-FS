@@ -175,6 +175,9 @@ final class AppointmentController extends Controller
             default => 'pending',
         };
 
+        $apptDate = date('Y-m-d', strtotime((string) $appointment['starts_at']));
+        $rescheduleDate = $apptDate < date('Y-m-d') ? date('Y-m-d') : $apptDate;
+
         return $this->render('agenda/show', [
             'title' => 'Cita de ' . $appointment['patient_name'],
             'appointment' => $appointment,
@@ -187,6 +190,13 @@ final class AppointmentController extends Controller
             'desde' => $this->backTo($request),
             'waLink' => $this->whatsappLink($appointment),
             'series' => $this->seriesInfo($appointment),
+            'rescheduleDate' => $rescheduleDate,
+            'rescheduleTimeline' => $this->buildTimeline(
+                $rescheduleDate,
+                (int) $appointment['provider_id'],
+                (int) $appointment['chair_id'],
+                (int) $appointment['id'],
+            ),
             'clinicalNotes' => $this->auth->can('view.medical_history')
                 ? $this->clinicalNotes->forAppointment((int) $appointment['id'])
                 : [],
@@ -714,7 +724,7 @@ final class AppointmentController extends Controller
         return $errors;
     }
 
-    /** JSON con los bloques de 30 min del día para un dentista y sillón (usado por Nueva Cita). */
+    /** JSON con los bloques de 30 min del día para un dentista y sillón (usado por Nueva Cita y Reprogramar). */
     public function timeline(Request $request): Response
     {
         if ($deny = $this->guard('view.appointments')) {
@@ -724,8 +734,9 @@ final class AppointmentController extends Controller
         $date = trim((string) $request->query('fecha', date('Y-m-d')));
         $providerId = (int) $request->query('dentista', 0);
         $chairId = (int) $request->query('sillon', 0);
+        $excludeId = (int) $request->query('excluir', 0);
 
-        return Response::json($this->buildTimeline($date, $providerId, $chairId));
+        return Response::json($this->buildTimeline($date, $providerId, $chairId, $excludeId));
     }
 
     /**
@@ -733,7 +744,7 @@ final class AppointmentController extends Controller
      *
      * @return array{closed: bool, open?: array{v: string, c: string}, slots: list<array{start: string, end: string, state: string, label: string}>}
      */
-    private function buildTimeline(string $date, int $providerId, int $chairId = 0): array
+    private function buildTimeline(string $date, int $providerId, int $chairId = 0, int $excludeAppointmentId = 0): array
     {
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
             return ['closed' => true, 'slots' => []];
@@ -771,6 +782,9 @@ final class AppointmentController extends Controller
             $label = 'Libre';
 
             foreach ($dayAppts as $a) {
+                if ($excludeAppointmentId > 0 && (int) $a['id'] === $excludeAppointmentId) {
+                    continue;
+                }
                 if ((string) $a['starts_at'] < $eDt && (string) $a['ends_at'] > $sDt) {
                     if ($providerId <= 0 || (int) $a['provider_id'] === $providerId) {
                         $state = 'appointment';
@@ -937,6 +951,7 @@ final class AppointmentController extends Controller
         $endTime = trim((string) $request->input('end_time', ''));
         $providerId = (int) $request->input('provider_id', 0);
         $chairId = (int) $request->input('chair_id', 0);
+        $excludeId = (int) $request->input('exclude_appointment_id', 0);
         $wantsJson = (string) $request->input('json', '0') === '1';
 
         $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
@@ -956,7 +971,7 @@ final class AppointmentController extends Controller
         }
 
         if ($wantsJson) {
-            return Response::json($this->buildTimeline($date, $providerId, $chairId));
+            return Response::json($this->buildTimeline($date, $providerId, $chairId, $excludeId));
         }
 
         return $this->flashTo($redirectTo, 'Bloque ' . $startTime . '–' . $endTime . ' liberado.');

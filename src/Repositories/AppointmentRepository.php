@@ -317,21 +317,6 @@ final class AppointmentRepository
         return $stmt->fetchAll();
     }
 
-    /** Citas activas (las que ocupan sillón) que tocan el rango de fechas. */
-    public function busyInRange(string $from, string $to): array
-    {
-        $stmt = $this->pdo->prepare(
-            'SELECT id, provider_id, chair_id, starts_at, ends_at
-             FROM appointments
-             WHERE starts_at < ? AND ends_at > ?
-               AND status NOT IN (\'cancelled\', \'no_show\')
-             ORDER BY starts_at, id'
-        );
-        $stmt->execute([$to . ' 23:59:59', $from . ' 00:00:00']);
-
-        return $stmt->fetchAll();
-    }
-
     /**
      * Reprogramación atómica: mueve inicio/fin, pone estatus rescheduled y
      * registra el movimiento (con guarda optimista sobre el estatus actual).

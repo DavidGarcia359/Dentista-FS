@@ -229,14 +229,12 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
             <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
-            <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                <a href="/agenda/buscador?desde=<?= $e(max(date('Y-m-d'), $date)) ?>"
-                   class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Buscar hueco</a>
-                <?php if (! $isPast): ?>
+            <?php if (! $isPast): ?>
+                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
                     <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
                        class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
-                <?php endif; ?>
-            </div>
+                </div>
+            <?php endif; ?>
             <?php if (! $isPast): ?>
                 <button type="button"
                         @click="openBlock()"

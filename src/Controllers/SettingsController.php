@@ -46,6 +46,19 @@ final class SettingsController extends Controller
         return $this->renderIndex();
     }
 
+    /** Pestaña de accesibilidad (tonos, fuente y zoom) disponible para cualquier usuario autenticado. */
+    public function accessibility(Request $request): Response
+    {
+        if (!$this->auth->check()) {
+            return Response::redirect('/login');
+        }
+
+        return $this->render('settings/accessibility', [
+            'title' => 'Accesibilidad — Configuración',
+            'canManageSettings' => $this->auth->can('manage.settings'),
+        ]);
+    }
+
     /** Reglamento/política de cancelación del consultorio (texto libre). */
     public function updateRules(Request $request): Response
     {

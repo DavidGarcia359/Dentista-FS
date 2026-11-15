@@ -123,27 +123,330 @@ $colorFor = static function (string $status): string {
 </div>
 
 <!-- Reprogramar -->
-<div class="card mt-4 p-4">
-    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Reprogramar</h3>
-    <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" class="flex flex-wrap items-end gap-3">
+<?php
+$resDate = $rescheduleDate ?? max(date('Y-m-d'), date('Y-m-d', strtotime($appt['starts_at'])));
+$resHora = date('H:i', strtotime($appt['starts_at']));
+$resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
+?>
+<div class="card mt-4 p-4"
+     x-data="rescheduleBoard({
+         appointmentId: <?= (int) $appt['id'] ?>,
+         providerId: '<?= (int) $appt['provider_id'] ?>',
+         chairId: '<?= (int) $appt['chair_id'] ?>',
+         durationMinutes: <?= max(15, (int) $appt['duration_minutes']) ?>,
+         minDate: '<?= date('Y-m-d') ?>',
+         origDate: '<?= $e(date('Y-m-d', strtotime($appt['starts_at']))) ?>',
+         origHora: '<?= $e($resHora) ?>',
+         fecha: '<?= $e($resDate) ?>',
+         hora: '<?= $e($resHora) ?>',
+         initialClosed: <?= ! empty($resTimeline['closed']) ? 'true' : 'false' ?>,
+         initialSlots: <?= $e(json_encode($resTimeline['slots'] ?? [], JSON_UNESCAPED_UNICODE)) ?>
+     })">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Reprogramar</h3>
+        <span class="rounded-full bg-navy/10 px-2.5 py-0.5 text-xs font-medium text-navy dark:bg-gold/15 dark:text-gold-light">
+            Dura <?= (int) $appt['duration_minutes'] ?> min · Sillón <?= $e($appt['chair_name'] ?? '') ?>
+        </span>
+    </div>
+
+    <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" @submit="if (!canSubmit()) { $event.preventDefault(); }" class="space-y-4">
         <?= \Dental\Core\Csrf::field() ?>
-        <label class="block text-sm font-medium text-gray-700 dark:text-night-text">
-            Fecha
-            <input type="date" name="fecha" required min="<?= date('Y-m-d') ?>" value="<?= $e(date('Y-m-d', strtotime($appt['starts_at']))) ?>"
-                   class="mt-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
-        </label>
-        <label class="block text-sm font-medium text-gray-700 dark:text-night-text">
-            Hora
-            <input type="time" name="hora" required step="300" value="<?= $e(date('H:i', strtotime($appt['starts_at']))) ?>"
-                   class="mt-1 rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
-        </label>
-        <button type="submit" class="btn-touch btn-touch-primary">Reprogramar</button>
+        <input type="hidden" name="hora" :value="hora">
+
+        <!-- Selector rápido de fecha (calendario + recorrer día por botón) -->
+        <div class="space-y-2">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="reprogramar-fecha" class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha</label>
+                <span class="text-xs font-semibold text-navy dark:text-gold-light" x-text="formatDateLabel(fecha)"></span>
+            </div>
+
+            <div class="flex flex-wrap items-center gap-2">
+                <button type="button"
+                        @click="stepDay(-1)"
+                        :disabled="fecha <= minDate || loading"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    &larr; Día ant.
+                </button>
+
+                <input id="reprogramar-fecha"
+                       type="date"
+                       name="fecha"
+                       required
+                       min="<?= date('Y-m-d') ?>"
+                       x-model="fecha"
+                       @change="loadTimeline()"
+                       class="min-h-[44px] flex-1 min-w-[150px] rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white">
+
+                <button type="button"
+                        @click="stepDay(1)"
+                        :disabled="loading"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-2 text-sm font-medium text-navy transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    Sig. día &rarr;
+                </button>
+
+                <button type="button"
+                        x-show="fecha !== minDate"
+                        x-cloak
+                        @click="fecha = minDate; loadTimeline()"
+                        :disabled="loading"
+                        class="inline-flex min-h-[44px] items-center justify-center rounded-lg border border-navy/40 bg-gold/10 px-3 py-2 text-sm font-semibold text-navy transition hover:bg-gold/20 dark:border-gold/40 dark:text-gold-light">
+                    Hoy
+                </button>
+            </div>
+        </div>
+
+        <!-- Cuadro visual de horarios y horas muertas -->
+        <div class="space-y-2.5">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <span class="text-sm font-semibold text-navy dark:text-white">Agenda del día (bloques de 30 min)</span>
+                <div class="flex flex-wrap items-center gap-3 text-xs text-gray-500 dark:text-night-muted">
+                    <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded-full border border-gray-300 bg-white"></span> Libre</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded-full border border-blue-400 bg-blue-100"></span> Cita</span>
+                    <span class="inline-flex items-center gap-1"><span class="h-3 w-3 rounded-full border border-gray-400 bg-gray-200"></span> Ocupado</span>
+                </div>
+            </div>
+
+            <div x-show="loading" x-cloak class="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-4 text-center text-sm text-gray-500 dark:border-white/15 dark:bg-night-elevated dark:text-night-muted">
+                Cargando horarios disponibles…
+            </div>
+
+            <template x-if="!loading && closed">
+                <p class="rounded-xl bg-amber-50 px-4 py-4 text-center text-sm font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-200">
+                    El consultorio está cerrado en esta fecha. Recorre al siguiente día para ver horarios disponibles.
+                </p>
+            </template>
+
+            <template x-if="!loading && !closed && slots.length > 0">
+                <div class="space-y-2.5">
+                    <div class="grid grid-cols-3 gap-2.5 sm:grid-cols-4">
+                        <template x-for="(slot, idx) in slots" :key="slot.start">
+                            <div :class="{
+                                     'border-gold bg-navy text-white shadow-sm ring-2 ring-gold/40': isSelected(idx),
+                                     'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white': slot.state === 'free' && !isSelected(idx),
+                                     'border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:border-white/20 dark:bg-white/10 dark:text-gray-200': slot.state === 'dead_time',
+                                     'border-blue-200 bg-blue-50 text-blue-800/70 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300/70': slot.state === 'appointment',
+                                     'border-gray-300 bg-gray-200 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'hard_block'
+                                 }"
+                                 class="relative flex min-h-[58px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition">
+                                <button type="button"
+                                        x-show="slot.state !== 'dead_time'"
+                                        :disabled="slot.state !== 'free'"
+                                        @click="tapSlot(idx)"
+                                        :class="slot.state === 'free' ? 'cursor-pointer' : 'cursor-not-allowed'"
+                                        class="flex h-full w-full flex-col items-center justify-center">
+                                    <span class="text-sm font-bold" x-text="slot.start"></span>
+                                    <span class="text-xs opacity-80" x-text="isSelected(idx) ? 'Seleccionado' : slot.label"></span>
+                                </button>
+
+                                <div x-show="slot.state === 'dead_time'" class="flex w-full flex-col items-center justify-center gap-1">
+                                    <span class="text-xs font-bold leading-none" x-text="slot.start"></span>
+                                    <button type="button"
+                                            @click="releaseDeadSlot(slot)"
+                                            class="rounded-md bg-white px-2.5 py-0.5 text-[11px] font-bold text-navy shadow-sm ring-1 ring-gray-300 hover:bg-red-50 hover:text-red-700 dark:bg-night-elevated dark:text-gold-light dark:ring-white/20">
+                                        Liberar
+                                    </button>
+                                </div>
+                            </div>
+                        </template>
+                    </div>
+
+                    <p x-show="rangeError" x-text="rangeError" class="rounded-lg bg-red-50 px-3 py-2 text-xs font-medium text-red-700 dark:bg-red-500/15 dark:text-red-300"></p>
+                </div>
+            </template>
+        </div>
+
+        <div class="flex flex-col gap-3 rounded-xl border border-gray-200 bg-gray-50 px-4 py-3 sm:flex-row sm:items-center sm:justify-between dark:border-white/10 dark:bg-white/5">
+            <div class="text-sm">
+                <template x-if="!closed && hora">
+                    <span class="font-semibold text-navy dark:text-white">
+                        <span x-text="isSameSlot() ? 'Horario actual:' : 'Nuevo horario:'"></span>
+                        <span x-text="formatDateLabel(fecha)"></span> ·
+                        <span x-text="hora + '–' + addMinutes(hora, durationMinutes)"></span>
+                        (<span x-text="durationMinutes + ' min'"></span>)
+                    </span>
+                </template>
+                <template x-if="closed || !hora">
+                    <span class="text-xs text-gray-500 dark:text-night-muted">
+                        Toca un horario libre de inicio (requiere <span x-text="blocksNeeded"></span> <span x-text="blocksNeeded === 1 ? 'bloque libre' : 'bloques libres seguidos'"></span>).
+                    </span>
+                </template>
+            </div>
+
+            <button type="submit"
+                    :disabled="!canSubmit()"
+                    class="btn-touch btn-touch-primary shrink-0 disabled:cursor-not-allowed disabled:opacity-50">
+                Reprogramar
+            </button>
+        </div>
     </form>
+
     <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
         La cita quedará con estatus "Reprogramada" y el historial registra de qué hora a qué hora se movió.
         Dura <?= (int) $appt['duration_minutes'] ?> min (se mantiene).
     </p>
 </div>
+
+<script>
+    function rescheduleBoard(cfg) {
+        return {
+            appointmentId: cfg.appointmentId,
+            providerId: cfg.providerId,
+            chairId: cfg.chairId,
+            durationMinutes: cfg.durationMinutes || 30,
+            blocksNeeded: Math.max(1, Math.ceil((cfg.durationMinutes || 30) / 30)),
+            minDate: cfg.minDate,
+            origDate: cfg.origDate,
+            origHora: cfg.origHora,
+            fecha: cfg.fecha,
+            hora: cfg.hora,
+            closed: !!cfg.initialClosed,
+            slots: cfg.initialSlots || [],
+            startIdx: null,
+            endIdx: null,
+            rangeError: '',
+            loading: false,
+            init() {
+                this.syncFromHora();
+            },
+            parseLocalDate(iso) {
+                const parts = String(iso || '').split('-').map(Number);
+                if (parts.length !== 3) return null;
+                return new Date(parts[0], parts[1] - 1, parts[2]);
+            },
+            toIsoDate(d) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return y + '-' + m + '-' + day;
+            },
+            formatDateLabel(iso) {
+                const d = this.parseLocalDate(iso);
+                if (!d) return iso || '';
+                const days = ['Dom', 'Lun', 'Mar', 'Mié', 'Jue', 'Vie', 'Sáb'];
+                const dd = String(d.getDate()).padStart(2, '0');
+                const mm = String(d.getMonth() + 1).padStart(2, '0');
+                return days[d.getDay()] + ' ' + dd + '/' + mm + '/' + d.getFullYear();
+            },
+            addMinutes(hhmm, mins) {
+                const p = String(hhmm || '').split(':').map(Number);
+                if (p.length !== 2) return '';
+                const total = p[0] * 60 + p[1] + mins;
+                const h = Math.floor(total / 60) % 24;
+                const m = total % 60;
+                return String(h).padStart(2, '0') + ':' + String(m).padStart(2, '0');
+            },
+            stepDay(delta) {
+                const d = this.parseLocalDate(this.fecha || this.minDate);
+                if (!d) return;
+                d.setDate(d.getDate() + delta);
+                const next = this.toIsoDate(d);
+                this.fecha = next < this.minDate ? this.minDate : next;
+                this.loadTimeline();
+            },
+            async loadTimeline() {
+                this.rangeError = '';
+                this.startIdx = null;
+                this.endIdx = null;
+                if (this.fecha && this.fecha < this.minDate) {
+                    this.fecha = this.minDate;
+                }
+                if (!this.fecha) return;
+                this.loading = true;
+                try {
+                    const url = '/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
+                        + '&dentista=' + encodeURIComponent(this.providerId)
+                        + '&sillon=' + encodeURIComponent(this.chairId)
+                        + '&excluir=' + encodeURIComponent(this.appointmentId);
+                    const res = await fetch(url);
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.closed = !!data.closed;
+                    this.slots = data.slots || [];
+                    this.syncFromHora();
+                } finally {
+                    this.loading = false;
+                }
+            },
+            canFitFrom(idx) {
+                if (idx < 0 || idx + this.blocksNeeded > this.slots.length) return false;
+                for (let i = idx; i < idx + this.blocksNeeded; i++) {
+                    if (!this.slots[i] || this.slots[i].state !== 'free') return false;
+                }
+                return true;
+            },
+            syncFromHora() {
+                this.startIdx = null;
+                this.endIdx = null;
+                if (this.closed || !this.slots.length) {
+                    this.hora = '';
+                    return;
+                }
+                if (this.hora) {
+                    const idx = this.slots.findIndex(s => s.start === this.hora);
+                    if (idx !== -1 && this.canFitFrom(idx)) {
+                        this.startIdx = idx;
+                        this.endIdx = idx + this.blocksNeeded - 1;
+                        return;
+                    }
+                }
+                // Si se cambió de día y la hora previa está ocupada, elegir el primer espacio libre o pedir selección manual.
+                const firstFree = this.slots.findIndex((s, idx) => this.canFitFrom(idx));
+                if (firstFree !== -1) {
+                    this.startIdx = firstFree;
+                    this.endIdx = firstFree + this.blocksNeeded - 1;
+                    this.hora = this.slots[firstFree].start;
+                } else {
+                    this.hora = '';
+                    this.rangeError = 'No hay un espacio continuo de ' + this.durationMinutes + ' min en esta fecha. Libera una hora muerta o cambia de día.';
+                }
+            },
+            tapSlot(idx) {
+                const slot = this.slots[idx];
+                if (!slot || slot.state !== 'free') return;
+                this.rangeError = '';
+                if (!this.canFitFrom(idx)) {
+                    this.rangeError = 'La cita dura ' + this.durationMinutes + ' min (' + this.blocksNeeded + ' bloques seguidos) y no cabe desde las ' + slot.start + '. Libera una hora muerta o elige otro horario.';
+                    return;
+                }
+                this.startIdx = idx;
+                this.endIdx = idx + this.blocksNeeded - 1;
+                this.hora = slot.start;
+            },
+            isSelected(idx) {
+                return this.startIdx !== null && this.endIdx !== null && idx >= this.startIdx && idx <= this.endIdx;
+            },
+            isSameSlot() {
+                return this.fecha === this.origDate && this.hora === this.origHora;
+            },
+            canSubmit() {
+                return !this.loading && !this.closed && !!this.hora && this.rangeError === '';
+            },
+            async releaseDeadSlot(slot) {
+                const tokenInput = document.querySelector('input[name="_token"]');
+                const body = new URLSearchParams({
+                    _token: tokenInput ? tokenInput.value : '',
+                    date: this.fecha,
+                    provider_id: this.providerId,
+                    chair_id: this.chairId,
+                    exclude_appointment_id: String(this.appointmentId),
+                    start_time: slot.start,
+                    end_time: slot.end,
+                    json: '1'
+                });
+                const res = await fetch('/agenda/bloqueos/liberar-tramo', {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
+                    body: body.toString()
+                });
+                if (!res.ok) return;
+                const data = await res.json();
+                this.slots = data.slots || [];
+                this.rangeError = '';
+                this.syncFromHora();
+            }
+        };
+    }
+</script>
 
 <!-- Historial de cambios -->
 <div class="card mt-4 p-4">

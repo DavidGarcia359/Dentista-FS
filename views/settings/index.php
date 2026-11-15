@@ -3,8 +3,10 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
 // $old solo trae valores del horario cuando incluye los días (no cuando
 // vuelve de un error de reglamento o plantilla).
 $hours = (is_array($old ?? null) && array_key_exists('lunes', $old)) ? $old : $hours;
+$activeTab = 'clinic';
+$canManageSettings = true;
+require __DIR__ . '/../partials/settings_tabs.php';
 ?>
-<h1 class="section-title mb-4">Configuración del consultorio</h1>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
 

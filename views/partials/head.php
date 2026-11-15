@@ -10,12 +10,123 @@
 <!-- Tipografía: Figtree local en /vendor (funciona sin internet) -->
 <link href="/vendor/fonts-local.css" rel="stylesheet">
 
-<!-- Tema: antes del CSS para evitar parpadeo. Persiste en localStorage y respeta el sistema. -->
+<!-- Tema y accesibilidad: antes del CSS para evitar parpadeo. Persisten en localStorage. -->
 <script>
     (function () {
-        const stored = localStorage.getItem('dentalfs-theme');
-        const dark = stored ? stored === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
-        document.documentElement.classList.toggle('dark', dark);
+        var LIGHT_TONES = ['clinical', 'pure', 'warm', 'sage', 'contrast'];
+        var DARK_TONES = ['night', 'amoled', 'slate', 'sepia', 'contrast'];
+        var DEFAULT_STATE = {
+            theme: null,
+            lightTone: 'clinical',
+            darkTone: 'night',
+            fontSize: 16,
+            zoom: 100
+        };
+
+        function clampNum(val, min, max, fallback) {
+            var n = parseInt(val, 10);
+            if (!Number.isFinite(n)) return fallback;
+            return Math.min(max, Math.max(min, n));
+        }
+
+        function readState() {
+            var theme = null;
+            var lightTone = DEFAULT_STATE.lightTone;
+            var darkTone = DEFAULT_STATE.darkTone;
+            var fontSize = DEFAULT_STATE.fontSize;
+            var zoom = DEFAULT_STATE.zoom;
+
+            try {
+                var storedTheme = localStorage.getItem('dentalfs-theme');
+                if (storedTheme === 'light' || storedTheme === 'dark') theme = storedTheme;
+
+                var storedLight = localStorage.getItem('dentalfs-light-tone');
+                if (LIGHT_TONES.indexOf(storedLight) !== -1) lightTone = storedLight;
+
+                var storedDark = localStorage.getItem('dentalfs-dark-tone');
+                if (DARK_TONES.indexOf(storedDark) !== -1) darkTone = storedDark;
+
+                fontSize = clampNum(localStorage.getItem('dentalfs-font-size'), 14, 20, DEFAULT_STATE.fontSize);
+                zoom = clampNum(localStorage.getItem('dentalfs-zoom'), 85, 120, DEFAULT_STATE.zoom);
+            } catch (e) {}
+
+            var dark = theme ? theme === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+            return {
+                theme: dark ? 'dark' : 'light',
+                hasExplicitTheme: theme !== null,
+                lightTone: lightTone,
+                darkTone: darkTone,
+                fontSize: fontSize,
+                zoom: zoom
+            };
+        }
+
+        function applyState(state) {
+            var root = document.documentElement;
+            root.classList.toggle('dark', state.theme === 'dark');
+            root.setAttribute('data-light-tone', state.lightTone);
+            root.setAttribute('data-dark-tone', state.darkTone);
+            root.style.setProperty('--ui-font-size', state.fontSize + 'px');
+            root.style.fontSize = state.fontSize + 'px';
+            if (state.zoom === 100) {
+                root.style.removeProperty('--ui-zoom');
+                root.style.zoom = '';
+                root.removeAttribute('data-zoomed');
+            } else {
+                var factor = (state.zoom / 100).toFixed(2);
+                root.style.setProperty('--ui-zoom', factor);
+                root.style.zoom = factor;
+                root.setAttribute('data-zoomed', 'true');
+            }
+            window.dispatchEvent(new CustomEvent('dentalfs:appearance-changed', { detail: state }));
+        }
+
+        var initial = readState();
+        applyState(initial);
+
+        window.DentalAppearance = {
+            LIGHT_TONES: LIGHT_TONES,
+            DARK_TONES: DARK_TONES,
+            get: readState,
+            apply: function () {
+                var s = readState();
+                applyState(s);
+                return s;
+            },
+            set: function (patch) {
+                try {
+                    if (patch.theme === 'light' || patch.theme === 'dark') {
+                        localStorage.setItem('dentalfs-theme', patch.theme);
+                    }
+                    if (patch.lightTone && LIGHT_TONES.indexOf(patch.lightTone) !== -1) {
+                        localStorage.setItem('dentalfs-light-tone', patch.lightTone);
+                    }
+                    if (patch.darkTone && DARK_TONES.indexOf(patch.darkTone) !== -1) {
+                        localStorage.setItem('dentalfs-dark-tone', patch.darkTone);
+                    }
+                    if (patch.fontSize !== undefined) {
+                        localStorage.setItem('dentalfs-font-size', String(clampNum(patch.fontSize, 14, 20, DEFAULT_STATE.fontSize)));
+                    }
+                    if (patch.zoom !== undefined) {
+                        localStorage.setItem('dentalfs-zoom', String(clampNum(patch.zoom, 85, 120, DEFAULT_STATE.zoom)));
+                    }
+                } catch (e) {}
+                var next = readState();
+                applyState(next);
+                return next;
+            },
+            reset: function () {
+                try {
+                    localStorage.removeItem('dentalfs-light-tone');
+                    localStorage.removeItem('dentalfs-dark-tone');
+                    localStorage.removeItem('dentalfs-font-size');
+                    localStorage.removeItem('dentalfs-zoom');
+                } catch (e) {}
+                var next = readState();
+                applyState(next);
+                return next;
+            }
+        };
     })();
 </script>
 
@@ -28,10 +139,16 @@
             extend: {
                 fontFamily: { sans: ['Figtree', 'ui-sans-serif', 'system-ui', 'sans-serif'] },
                 colors: {
-                    navy: { DEFAULT: '#0B2447', dark: '#071A35', light: '#12315F' },
-                    gold: { DEFAULT: '#D4AF37', light: '#E6C97C', dark: '#A8871F' },
-                    surface: '#E3EAF5',
-                    night: { DEFAULT: '#0B1526', card: '#111E34', elevated: '#182A44', text: '#E2E9F3', muted: '#9FB0C8' },
+                    navy: { DEFAULT: 'rgb(var(--color-navy-rgb) / <alpha-value>)', dark: 'var(--color-navy-dark)', light: 'var(--color-navy-light)' },
+                    gold: { DEFAULT: 'rgb(var(--color-gold-rgb) / <alpha-value>)', light: 'var(--color-gold-light)', dark: 'var(--color-gold-dark)' },
+                    surface: 'rgb(var(--color-surface-rgb) / <alpha-value>)',
+                    night: {
+                        DEFAULT: 'rgb(var(--color-night-rgb) / <alpha-value>)',
+                        card: 'rgb(var(--color-night-card-rgb) / <alpha-value>)',
+                        elevated: 'rgb(var(--color-night-elevated-rgb) / <alpha-value>)',
+                        text: 'rgb(var(--color-night-text-rgb) / <alpha-value>)',
+                        muted: 'rgb(var(--color-night-muted-rgb) / <alpha-value>)',
+                    },
                 },
             },
         },
@@ -60,29 +177,185 @@
 <style>
     :root {
         color-scheme: light;
+        --ui-font-size: 16px;
         --color-navy: #0B2447;
+        --color-navy-rgb: 11 36 71;
         --color-navy-dark: #071A35;
         --color-navy-light: #12315F;
         --color-gold: #D4AF37;
+        --color-gold-rgb: 212 175 55;
         --color-gold-light: #E6C97C;
-        /* Modo claro con color: fondo azul grisáceo y tarjetas tintadas.
-           El blanco puro queda solo para campos de texto. */
+        --color-gold-dark: #A8871F;
+        /* Modo claro predeterminado (Azul Clínico): fondo azul grisáceo y tarjetas tintadas. */
         --color-surface: #E3EAF5;
+        --color-surface-rgb: 227 234 245;
         --color-card-light: #F6F9FD;
+        --color-panel-light: #FFFFFF;
+        --color-input-light: #FFFFFF;
+        --color-subtle-light: #EEF3FA;
         --color-line: #C7D3E4;
-        --color-night-card: #111E34;
-        --color-night-elevated: #182A44;
-        --color-night-text: #E2E9F3;
-        --color-night-muted: #9FB0C8;
         --text-base: #2C3A52;
+        --text-muted: #55647D;
+
+        /* Modo oscuro predeterminado (Azul Noche): siempre independiente del tono claro. */
+        --color-night: #0B1526;
+        --color-night-rgb: 11 21 38;
+        --color-night-card: #111E34;
+        --color-night-card-rgb: 17 30 52;
+        --color-night-elevated: #182A44;
+        --color-night-elevated-rgb: 24 42 68;
+        --color-night-text: #E2E9F3;
+        --color-night-text-rgb: 226 233 243;
+        --color-night-muted: #9FB0C8;
+        --color-night-muted-rgb: 159 176 200;
+        --color-night-line: rgb(255 255 255 / .11);
     }
 
+    /* Tonos claros independientes (solo afectan variables de modo claro). */
+    html:not(.dark)[data-light-tone="pure"] {
+        --color-surface: #F3F5F8;
+        --color-surface-rgb: 243 245 248;
+        --color-card-light: #FFFFFF;
+        --color-panel-light: #FFFFFF;
+        --color-input-light: #FFFFFF;
+        --color-subtle-light: #F1F5F9;
+        --color-line: #D4DCE6;
+        --text-base: #1E293B;
+        --text-muted: #475569;
+    }
+
+    html:not(.dark)[data-light-tone="warm"] {
+        --color-surface: #F3ECE0;
+        --color-surface-rgb: 243 236 224;
+        --color-card-light: #FBF8F2;
+        --color-panel-light: #FFFDF8;
+        --color-input-light: #FFFDF9;
+        --color-subtle-light: #EFE6D8;
+        --color-line: #D7C8B2;
+        --text-base: #2E251B;
+        --text-muted: #635544;
+    }
+
+    html:not(.dark)[data-light-tone="sage"] {
+        --color-surface: #E2EFEA;
+        --color-surface-rgb: 226 239 234;
+        --color-card-light: #F5FAF8;
+        --color-panel-light: #FAFCFB;
+        --color-input-light: #FFFFFF;
+        --color-subtle-light: #E8F3EF;
+        --color-line: #B9D3C9;
+        --text-base: #1B342D;
+        --text-muted: #45665D;
+        --color-navy: #0E322C;
+        --color-navy-rgb: 14 50 44;
+        --color-navy-dark: #08221D;
+        --color-navy-light: #164840;
+    }
+
+    html:not(.dark)[data-light-tone="contrast"] {
+        --color-surface: #FFFFFF;
+        --color-surface-rgb: 255 255 255;
+        --color-card-light: #FFFFFF;
+        --color-panel-light: #FFFFFF;
+        --color-input-light: #FFFFFF;
+        --color-subtle-light: #EDF2F7;
+        --color-line: #475569;
+        --text-base: #090E17;
+        --text-muted: #1E293B;
+        --color-navy: #051329;
+        --color-navy-rgb: 5 19 41;
+        --color-navy-dark: #020A17;
+        --color-navy-light: #0F2952;
+    }
+
+    /* Tonos oscuros independientes (solo afectan variables de modo oscuro). */
     .dark {
         color-scheme: dark;
         --text-base: #D3DCE8;
     }
 
-    body { color: var(--text-base); }
+    html.dark[data-dark-tone="amoled"] {
+        --color-night: #000000;
+        --color-night-rgb: 0 0 0;
+        --color-night-card: #0B0F17;
+        --color-night-card-rgb: 11 15 23;
+        --color-night-elevated: #151B26;
+        --color-night-elevated-rgb: 21 27 38;
+        --color-night-text: #F0F6FC;
+        --color-night-text-rgb: 240 246 252;
+        --color-night-muted: #9CA8BA;
+        --color-night-muted-rgb: 156 168 186;
+        --color-night-line: rgb(255 255 255 / .16);
+        --text-base: #E6EDF5;
+    }
+
+    html.dark[data-dark-tone="slate"] {
+        --color-night: #17191E;
+        --color-night-rgb: 23 25 30;
+        --color-night-card: #21242B;
+        --color-night-card-rgb: 33 36 43;
+        --color-night-elevated: #2B303A;
+        --color-night-elevated-rgb: 43 48 58;
+        --color-night-text: #ECEEF2;
+        --color-night-text-rgb: 236 238 242;
+        --color-night-muted: #A4ABB8;
+        --color-night-muted-rgb: 164 171 184;
+        --color-night-line: rgb(255 255 255 / .12);
+        --text-base: #DCE0E7;
+    }
+
+    html.dark[data-dark-tone="sepia"] {
+        --color-night: #161310;
+        --color-night-rgb: 22 19 16;
+        --color-night-card: #211C17;
+        --color-night-card-rgb: 33 28 23;
+        --color-night-elevated: #2D2620;
+        --color-night-elevated-rgb: 45 38 32;
+        --color-night-text: #ECE4D8;
+        --color-night-text-rgb: 236 228 216;
+        --color-night-muted: #B8AA99;
+        --color-night-muted-rgb: 184 170 153;
+        --color-night-line: rgb(240 224 200 / .15);
+        --text-base: #E4DBCE;
+    }
+
+    html.dark[data-dark-tone="contrast"] {
+        --color-night: #05070B;
+        --color-night-rgb: 5 7 11;
+        --color-night-card: #0F141E;
+        --color-night-card-rgb: 15 20 30;
+        --color-night-elevated: #1A2333;
+        --color-night-elevated-rgb: 26 35 51;
+        --color-night-text: #FFFFFF;
+        --color-night-text-rgb: 255 255 255;
+        --color-night-muted: #CBD5E1;
+        --color-night-muted-rgb: 203 213 225;
+        --color-night-line: rgb(226 232 240 / .34);
+        --text-base: #F8FAFC;
+    }
+
+    html {
+        background-color: var(--color-surface);
+        font-size: var(--ui-font-size, 16px);
+        overflow-x: clip;
+    }
+    html.dark { background-color: var(--color-night); }
+
+    body {
+        color: var(--text-base);
+        overflow-x: clip;
+    }
+
+    /* Compensación de alturas vh cuando hay zoom activo para evitar recortes en modales y agenda. */
+    html[data-zoomed="true"] .min-h-screen {
+        min-height: calc(100dvh / var(--ui-zoom, 1)) !important;
+    }
+    html[data-zoomed="true"] .max-h-\[92vh\] {
+        max-height: calc(92dvh / var(--ui-zoom, 1)) !important;
+    }
+    html[data-zoomed="true"] .h-\[calc\(100vh-17rem\)\] {
+        height: max(360px, calc((100dvh / var(--ui-zoom, 1)) - 17rem)) !important;
+    }
 
     /* Evita el parpadeo de los elementos Alpine antes de montarse. */
     [x-cloak] { display: none !important; }
@@ -91,11 +364,13 @@
     .btn-touch {
         display: inline-flex; align-items: center; justify-content: center; gap: .5rem;
         border-radius: .75rem; font-weight: 600; min-height: 44px; padding: .75rem 1rem;
+        max-width: 100%; text-align: center;
         transition: background-color .15s ease, color .15s ease, transform .05s ease;
     }
     .btn-touch:active { transform: scale(.95); }
     .btn-touch-primary { background: var(--color-navy); color: #fff; }
     .btn-touch-primary:hover { background: var(--color-navy-light); }
+    .dark .btn-touch-primary { border: 1px solid rgb(255 255 255 / .18); }
     /* Texto navy sobre dorado para mantener contraste. */
     .btn-touch-gold { background: var(--color-gold); color: var(--color-navy-dark); }
     .btn-touch-gold:hover { background: var(--color-gold-light); }
@@ -104,17 +379,48 @@
         background: var(--color-card-light); border-radius: 1rem; border: 1px solid var(--color-line);
         box-shadow: 0 1px 2px rgb(0 0 0 / .05);
     }
-    .dark .card { background: var(--color-night-card); border-color: rgb(255 255 255 / .1); }
+    .dark .card { background: var(--color-night-card); border-color: var(--color-night-line); }
 
-    /* Campos de texto en blanco para que destaquen sobre las tarjetas tintadas. */
-    input, select, textarea { background: #fff; }
-    .dark input, .dark select, .dark textarea { background: var(--color-night-elevated); }
+    /* Campos de texto destacados y adaptados al tono activo. */
+    input, select, textarea { background: var(--color-input-light); }
+    .dark input, .dark select, .dark textarea {
+        background: var(--color-night-elevated);
+        color: var(--color-night-text);
+        border-color: var(--color-night-line);
+    }
+
+    /* Integración de tonos claros sobre utilidades genéricas de Tailwind. */
+    html:not(.dark):not([data-light-tone="clinical"]) .bg-white:not(.tone-fixed) {
+        background-color: var(--color-panel-light) !important;
+    }
+    html:not(.dark):not([data-light-tone="clinical"]) .bg-gray-50:not(.tone-fixed) {
+        background-color: var(--color-subtle-light) !important;
+    }
+    html:not(.dark)[data-light-tone="contrast"] .text-gray-500:not(.tone-fixed),
+    html:not(.dark)[data-light-tone="contrast"] .text-gray-600:not(.tone-fixed) {
+        color: var(--text-muted) !important;
+    }
+    html:not(.dark)[data-light-tone="contrast"] [class*="border-gray-"]:not(.tone-fixed),
+    html:not(.dark)[data-light-tone="contrast"] input,
+    html:not(.dark)[data-light-tone="contrast"] select,
+    html:not(.dark)[data-light-tone="contrast"] textarea {
+        border-color: var(--color-line) !important;
+    }
+
+    /* Cohesión de topbar y bordes en tonos oscuros alternativos. */
+    html.dark[data-dark-tone="amoled"] nav.bg-navy { background-color: #080C14 !important; }
+    html.dark[data-dark-tone="slate"] nav.bg-navy { background-color: #1D212A !important; }
+    html.dark[data-dark-tone="sepia"] nav.bg-navy { background-color: #241D17 !important; }
+    html.dark[data-dark-tone="contrast"] nav.bg-navy { background-color: #05070B !important; }
+    html.dark[data-dark-tone="contrast"] [class*="dark:border-white/"]:not(.tone-fixed) {
+        border-color: var(--color-night-line) !important;
+    }
 
     .section-title {
         font-size: 1.25rem; font-weight: 600; line-height: 1.25; color: var(--color-navy);
         border-inline-start: 4px solid var(--color-gold); padding-inline-start: .625rem;
     }
-    .dark .section-title { color: #fff; }
+    .dark .section-title { color: var(--color-night-text); }
 
     /* Confort visual (cuidado de la vista): el blanco puro deslumbra en oscuro.
        !important gana al CDN de Tailwind (inyectado despues en el head). */
