@@ -328,6 +328,7 @@ $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, ar
 $router->post('/configuracion/categorias', static fn (Request $r): Response => $makeSettings()->storeCategory($r));
 $router->post('/configuracion/categorias/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateCategory($r, $p));
 $router->post('/configuracion/categorias/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyCategory($r, $p));
+$router->post('/configuracion/memoria-bd', static fn (Request $r): Response => $makeSettings()->updateStorageLimit($r));
 
 // ---- Bitácora de auditoría (solo admin) -------------------------------
 $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));

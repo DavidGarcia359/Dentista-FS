@@ -1,8 +1,10 @@
 <?php
-/** @var string $content @var array|null $user */
+/** @var string $content @var array|null $user @var array<string, mixed>|null $dbStorage */
 $user = $user ?? null;
 $navPrimary = $nav['primary'] ?? [];
 $navSecondary = $nav['secondary'] ?? [];
+$dbStorage = $dbStorage ?? null;
+$dbStorageHref = (($user['role'] ?? '') === 'admin') ? '/configuracion#memoria-bd' : '/dashboard#memoria-bd';
 ?>
 <!DOCTYPE html>
 <html lang="es-MX">
@@ -27,6 +29,33 @@ $navSecondary = $nav['secondary'] ?? [];
                     <!-- Usuario (escritorio) -->
                     <?php if ($user !== null): ?>
                         <div class="relative z-20 hidden shrink-0 lg:flex lg:items-center lg:gap-1.5">
+                            <?php if (is_array($dbStorage)):
+                                $dbLevel = (string) ($dbStorage['level'] ?? 'ok');
+                                $dbPillClass = match ($dbLevel) {
+                                    'critical' => 'border-red-400/60 bg-red-500/20 text-red-100 hover:bg-red-500/30',
+                                    'warning' => 'border-amber-400/60 bg-amber-500/20 text-amber-100 hover:bg-amber-500/30',
+                                    default => 'border-white/15 bg-white/5 text-gold-light hover:bg-white/10 hover:text-white',
+                                };
+                                $dbDotClass = match ($dbLevel) {
+                                    'critical' => 'bg-red-400 animate-pulse',
+                                    'warning' => 'bg-amber-400 animate-pulse',
+                                    default => 'bg-emerald-400',
+                                };
+                            ?>
+                                <a href="<?= htmlspecialchars($dbStorageHref, ENT_QUOTES) ?>"
+                                   title="<?= htmlspecialchars(sprintf('Memoria BD (%s): %s libres de %s (%s ocupado — %s)', (string) ($dbStorage['engine_label'] ?? 'BD'), (string) ($dbStorage['remaining_formatted'] ?? ''), (string) ($dbStorage['limit_formatted'] ?? ''), (string) ($dbStorage['used_formatted'] ?? ''), (string) ($dbStorage['status_label'] ?? '')), ENT_QUOTES) ?>"
+                                   class="inline-flex min-h-[38px] items-center gap-2 rounded-lg border px-2.5 py-1.5 text-xs font-medium transition <?= $dbPillClass ?>">
+                                    <span class="h-2 w-2 shrink-0 rounded-full <?= $dbDotClass ?>"></span>
+                                    <svg class="h-4 w-4 shrink-0 opacity-85" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                                        <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+                                        <path stroke-linecap="round" stroke-linejoin="round" d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
+                                    </svg>
+                                    <span class="whitespace-nowrap">
+                                        BD: <strong><?= htmlspecialchars((string) ($dbStorage['remaining_formatted'] ?? ''), ENT_QUOTES) ?></strong> libres
+                                    </span>
+                                </a>
+                            <?php endif; ?>
+
                             <!-- Tema -->
                             <button type="button"
                                     x-data="{ dark: document.documentElement.classList.contains('dark') }"
@@ -123,6 +152,19 @@ $navSecondary = $nav['secondary'] ?? [];
                         </div>
 
                         <div class="mt-3 space-y-1">
+                            <?php if (is_array($dbStorage)): ?>
+                                <a href="<?= htmlspecialchars($dbStorageHref, ENT_QUOTES) ?>"
+                                   class="flex w-full items-center justify-between px-4 py-3 text-sm text-gold-light transition hover:bg-white/10 hover:text-white">
+                                    <span class="flex items-center gap-2">
+                                        <span class="h-2.5 w-2.5 rounded-full <?= ($dbStorage['level'] ?? 'ok') === 'critical' ? 'bg-red-400 animate-pulse' : (($dbStorage['level'] ?? 'ok') === 'warning' ? 'bg-amber-400' : 'bg-emerald-400') ?>"></span>
+                                        <span>Memoria BD disponible</span>
+                                    </span>
+                                    <span class="font-semibold text-white">
+                                        <?= htmlspecialchars((string) ($dbStorage['remaining_formatted'] ?? ''), ENT_QUOTES) ?> / <?= htmlspecialchars((string) ($dbStorage['limit_formatted'] ?? ''), ENT_QUOTES) ?>
+                                    </span>
+                                </a>
+                            <?php endif; ?>
+
                             <button type="button"
                                     x-data="{ dark: document.documentElement.classList.contains('dark') }"
                                     x-init="window.addEventListener('dentalfs:appearance-changed', function (e) { if (e.detail) dark = e.detail.theme === 'dark'; })"
@@ -149,6 +191,41 @@ $navSecondary = $nav['secondary'] ?? [];
                 <?php endif; ?>
             </div>
         </nav>
+
+        <?php if ($user !== null && is_array($dbStorage) && !empty($dbStorage['is_alert'])):
+            $isCriticalDb = ($dbStorage['level'] ?? '') === 'critical';
+        ?>
+            <div x-data="{ showDbAlert: true }" x-show="showDbAlert"
+                 role="alert"
+                 class="<?= $isCriticalDb
+                     ? 'border-b border-red-300 bg-red-50 text-red-900 dark:border-red-500/40 dark:bg-red-950/60 dark:text-red-200'
+                     : 'border-b border-amber-300 bg-amber-50 text-amber-900 dark:border-amber-500/40 dark:bg-amber-950/60 dark:text-amber-200' ?>">
+                <div class="mx-auto flex max-w-7xl flex-wrap items-center justify-between gap-3 px-4 py-3 sm:px-6 lg:px-8">
+                    <div class="flex items-start gap-3 text-sm">
+                        <svg class="mt-0.5 h-5 w-5 shrink-0 <?= $isCriticalDb ? 'text-red-600 dark:text-red-400' : 'text-amber-600 dark:text-amber-400' ?>" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M12 9v3.75m-9.303 3.376c-.866 1.5.217 3.374 1.948 3.374h14.71c1.73 0 2.813-1.874 1.948-3.374L13.949 3.378c-.866-1.5-3.032-1.5-3.898 0L2.697 16.126zM12 15.75h.007v.008H12v-.008z"/>
+                        </svg>
+                        <div>
+                            <p class="font-semibold"><?= htmlspecialchars((string) ($dbStorage['alert_title'] ?? ''), ENT_QUOTES) ?></p>
+                            <p class="mt-0.5 text-xs opacity-90"><?= htmlspecialchars((string) ($dbStorage['alert_message'] ?? ''), ENT_QUOTES) ?></p>
+                        </div>
+                    </div>
+                    <div class="flex items-center gap-2">
+                        <a href="<?= htmlspecialchars($dbStorageHref, ENT_QUOTES) ?>"
+                           class="rounded-lg px-3 py-1.5 text-xs font-semibold transition <?= $isCriticalDb
+                               ? 'bg-red-600 text-white hover:bg-red-700'
+                               : 'bg-amber-600 text-white hover:bg-amber-700' ?>">
+                            Ver estado de memoria
+                        </a>
+                        <button type="button" @click="showDbAlert = false"
+                                class="rounded-lg p-1.5 text-xs opacity-70 transition hover:opacity-100"
+                                aria-label="Ocultar aviso">
+                            ✕
+                        </button>
+                    </div>
+                </div>
+            </div>
+        <?php endif; ?>
 
         <main class="mx-auto max-w-7xl px-4 py-6 sm:px-6 lg:px-8">
             <?= $content ?>

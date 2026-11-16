@@ -13,6 +13,7 @@ use Dental\Repositories\ProcedureCategoryRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Services\DatabaseStorageService;
 use Dental\Services\MessageTemplate;
 use Dental\Services\ReminderRules;
 use Dental\Services\ScheduleService;
@@ -243,6 +244,7 @@ final class SettingsController extends Controller
             'reminder' => $old['reminder'] ?? $this->reminderTimes(),
             'categories' => $this->categories->all(),
             'depositPolicy' => $old['depositPolicy'] ?? $this->settings->get('deposit_policy') ?? self::DEFAULT_DEPOSIT_POLICY,
+            'dbStorage' => DatabaseStorageService::current(true),
         ] + $extra;
 
         if ($old !== []) {
@@ -446,6 +448,39 @@ final class SettingsController extends Controller
         Audit::log('settings_update', 'settings', null, ['key' => 'procedure_category_delete', 'name' => (string) $category['name']]);
 
         return $this->flashTo('/configuracion', 'Categoría eliminada.');
+    }
+
+    /** Actualiza el límite de memoria (MB) de la base de datos o refresca la medición. */
+    public function updateStorageLimit(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $action = trim((string) $request->input('action', 'save'));
+
+        if ($action === 'refresh') {
+            DatabaseStorageService::clearCache();
+
+            return $this->flashTo('/configuracion#memoria-bd', 'Medición de memoria de la base de datos actualizada.');
+        }
+
+        $rawLimit = trim((string) $request->input('db_storage_limit_mb', ''));
+
+        if (! preg_match('/^\d+$/', $rawLimit) || (int) $rawLimit < 10 || (int) $rawLimit > 1048576) {
+            return $this->renderIndex(['storageLimit' => 'El límite de memoria debe ser un número entero entre 10 y 1,048,576 MB.']);
+        }
+
+        $limitMb = (int) $rawLimit;
+        $this->settings->set(DatabaseStorageService::SETTING_KEY, (string) $limitMb);
+        DatabaseStorageService::clearCache();
+        Audit::log('settings_update', 'settings', null, ['key' => DatabaseStorageService::SETTING_KEY, 'limit_mb' => $limitMb]);
+
+        return $this->flashTo('/configuracion#memoria-bd', "Límite de memoria de la base de datos actualizado a {$limitMb} MB.");
     }
 
     /** @return string|null mensaje de error o null si el nombre es válido */

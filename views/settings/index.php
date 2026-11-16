@@ -18,6 +18,157 @@ require __DIR__ . '/../partials/settings_tabs.php';
     </div>
 <?php endif; ?>
 
+<?php if (is_array($dbStorage ?? null)):
+    $dbLevel = (string) ($dbStorage['level'] ?? 'ok');
+    $barColor = match ($dbLevel) {
+        'critical' => 'bg-red-500',
+        'warning' => 'bg-amber-500',
+        default => 'bg-emerald-500',
+    };
+    $badgeClass = match ($dbLevel) {
+        'critical' => 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
+        'warning' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+        default => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+    };
+    $topTables = array_slice($dbStorage['tables'] ?? [], 0, 8);
+?>
+<div id="memoria-bd" class="card mb-6 p-6">
+    <div class="flex flex-wrap items-start justify-between gap-4">
+        <div>
+            <div class="flex flex-wrap items-center gap-2.5">
+                <h2 class="text-lg font-semibold text-navy dark:text-white">Memoria de la base de datos</h2>
+                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $badgeClass ?>">
+                    <?= $e($dbStorage['status_label'] ?? '') ?>
+                </span>
+            </div>
+            <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">
+                Monitoreo del espacio disponible en <?= $e($dbStorage['engine_label'] ?? 'la base de datos') ?>.
+                El sistema emite una alerta preventiva al superar el <strong>70%</strong> de uso y una alerta crítica al llegar al <strong>85%</strong>.
+                En InfinityFree el plan gratis incluye <strong>5 GB de disco</strong> (web + base de datos).
+            </p>
+        </div>
+
+        <form method="post" action="/configuracion/memoria-bd">
+            <?= \Dental\Core\Csrf::field() ?>
+            <input type="hidden" name="action" value="refresh">
+            <button type="submit"
+                    class="rounded-lg border border-gray-300 px-3 py-1.5 text-xs font-medium text-navy transition hover:bg-gold/10 dark:border-white/15 dark:text-night-text dark:hover:bg-white/5">
+                ↻ Actualizar medición
+            </button>
+        </form>
+    </div>
+
+    <div class="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+        <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-white/10 dark:bg-night-elevated">
+            <p class="text-xs text-gray-500 dark:text-night-muted">Memoria disponible (restante)</p>
+            <p class="mt-1 text-xl font-bold text-navy dark:text-white"><?= $e($dbStorage['remaining_formatted'] ?? '') ?></p>
+            <p class="text-xs font-medium text-emerald-600 dark:text-emerald-400"><?= $e($dbStorage['remaining_percent'] ?? '') ?>% libre</p>
+        </div>
+
+        <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-white/10 dark:bg-night-elevated">
+            <p class="text-xs text-gray-500 dark:text-night-muted">Memoria ocupada</p>
+            <p class="mt-1 text-xl font-bold text-navy dark:text-white"><?= $e($dbStorage['used_formatted'] ?? '') ?></p>
+            <p class="text-xs text-gray-500 dark:text-night-muted">
+                <?= $e($dbStorage['raw_used_percent'] ?? '') ?>% del límite (tablas: <?= $e($dbStorage['tables_formatted'] ?? '') ?>)
+                <?php if (!empty($dbStorage['size_is_estimate'])): ?>
+                    <span title="MySQL estima el tamaño de las tablas InnoDB">(≈)</span>
+                <?php endif; ?>
+            </p>
+        </div>
+
+        <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-white/10 dark:bg-night-elevated">
+            <p class="text-xs text-gray-500 dark:text-night-muted">Capacidad del hosting</p>
+            <p class="mt-1 text-xl font-bold text-navy dark:text-white"><?= $e($dbStorage['limit_formatted'] ?? '') ?></p>
+            <p class="text-xs text-gray-500 dark:text-night-muted">Motor: <?= $e($dbStorage['engine_label'] ?? '') ?></p>
+        </div>
+
+        <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3.5 dark:border-white/10 dark:bg-night-elevated">
+            <p class="text-xs text-gray-500 dark:text-night-muted">Diagnóstico</p>
+            <p class="mt-1 text-sm font-semibold text-navy dark:text-white"><?= $e($dbStorage['alert_title'] ?? '') ?></p>
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-night-muted">Verificado a las <?= $e($dbStorage['checked_at'] ?? '') ?></p>
+        </div>
+    </div>
+
+    <div class="mt-4">
+        <div class="relative h-3 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+            <div class="h-full rounded-full transition-all duration-300 <?= $barColor ?>"
+                 style="width: <?= max(2, (float) ($dbStorage['used_percent'] ?? 0)) ?>%"></div>
+        </div>
+        <div class="mt-1.5 flex justify-between text-[11px] text-gray-500 dark:text-night-muted">
+            <span>0%</span>
+            <span>70% · Alerta preventiva</span>
+            <span>85% · Alerta crítica</span>
+            <span>100% (<?= $e($dbStorage['limit_formatted'] ?? '') ?>)</span>
+        </div>
+    </div>
+
+    <div class="mt-5 grid gap-6 border-t border-gray-100 pt-4 dark:border-white/10 lg:grid-cols-2">
+        <div>
+            <h3 class="text-sm font-semibold text-navy dark:text-white">Límite de memoria según tu servidor</h3>
+            <p class="mt-0.5 text-xs text-gray-500 dark:text-night-muted">
+                Ajusta el tope en MB para calcular el porcentaje restante. En <strong>InfinityFree</strong> el plan gratis da
+                <strong>5 GB de disco</strong> para la web y la base de datos (<?= $e($dbStorage['engine_label'] ?? '') ?>),
+                así que ese es el valor por defecto; ajústalo si tu contenido ocupa menos.
+            </p>
+            <form method="post" action="/configuracion/memoria-bd" class="mt-3 flex flex-wrap items-end gap-2.5">
+                <?= \Dental\Core\Csrf::field() ?>
+                <input type="hidden" name="action" value="save">
+                <label class="block">
+                    <span class="text-xs font-medium text-gray-700 dark:text-night-text">Capacidad total (MB)</span>
+                    <input type="number" id="db-limit-mb-input" name="db_storage_limit_mb" min="10" max="1048576" required
+                           value="<?= (int) ($dbStorage['limit_mb'] ?? 5120) ?>"
+                           class="mt-1 w-36 rounded-lg border border-gray-300 px-3 py-1.5 text-sm dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                </label>
+                <button type="submit" class="btn-touch btn-touch-primary">Guardar límite</button>
+            </form>
+            <div class="mt-2 flex flex-wrap gap-1.5 text-xs">
+                <button type="button" onclick="document.getElementById('db-limit-mb-input').value='5120'"
+                        class="rounded border border-gray-200 px-2 py-1 text-gray-600 hover:bg-gold/10 dark:border-white/10 dark:text-night-muted">
+                    5120 MB (5 GB · plan gratis InfinityFree)
+                </button>
+                <button type="button" onclick="document.getElementById('db-limit-mb-input').value='1024'"
+                        class="rounded border border-gray-200 px-2 py-1 text-gray-600 hover:bg-gold/10 dark:border-white/10 dark:text-night-muted">
+                    1024 MB (1 GB)
+                </button>
+                <button type="button" onclick="document.getElementById('db-limit-mb-input').value='400'"
+                        class="rounded border border-gray-200 px-2 py-1 text-gray-600 hover:bg-gold/10 dark:border-white/10 dark:text-night-muted">
+                    400 MB
+                </button>
+            </div>
+        </div>
+
+        <?php if ($topTables !== []): ?>
+            <div>
+                <h3 class="text-sm font-semibold text-navy dark:text-white">Tablas con mayor uso de memoria</h3>
+                <div class="mt-2 overflow-x-auto rounded-lg border border-gray-200 dark:border-white/10">
+                    <table class="min-w-full divide-y divide-gray-200 text-xs dark:divide-white/10">
+                        <thead class="bg-gray-50 dark:bg-night-elevated">
+                            <tr>
+                                <th class="px-3 py-2 text-start font-semibold text-navy dark:text-white">Tabla</th>
+                                <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Filas aprox.</th>
+                                <th class="px-3 py-2 text-end font-semibold text-navy dark:text-white">Peso</th>
+                            </tr>
+                        </thead>
+                        <tbody class="divide-y divide-gray-100 dark:divide-white/5">
+                            <?php foreach ($topTables as $tb): ?>
+                                <tr>
+                                    <td class="px-3 py-1.5 text-gray-700 dark:text-night-text">
+                                        <span class="font-medium"><?= $e($tb['label']) ?></span>
+                                        <code class="ms-1 text-[10px] text-gray-400">(<?= $e($tb['name']) ?>)</code>
+                                    </td>
+                                    <td class="px-3 py-1.5 text-end text-gray-600 dark:text-night-muted"><?= number_format((int) $tb['rows']) ?></td>
+                                    <td class="px-3 py-1.5 text-end font-semibold text-navy dark:text-white"><?= $e($tb['formatted']) ?></td>
+                                </tr>
+                            <?php endforeach; ?>
+                        </tbody>
+                    </table>
+                </div>
+            </div>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <div class="grid gap-6 lg:grid-cols-2">
 
     <div class="card p-6">

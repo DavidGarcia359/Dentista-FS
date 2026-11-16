@@ -10,6 +10,74 @@ $statusLabels = \Dental\Controllers\AppointmentController::STATUS_LABELS;
     has iniciado sesión con el rol <strong class="text-navy dark:text-white"><?= $e(\Dental\Core\Role::label($user['role'] ?? '')) ?></strong>.
 </p>
 
+<?php if (is_array($dbStorage ?? null)):
+    $dbLevel = (string) ($dbStorage['level'] ?? 'ok');
+    $barColor = match ($dbLevel) {
+        'critical' => 'bg-red-500',
+        'warning' => 'bg-amber-500',
+        default => 'bg-emerald-500',
+    };
+    $badgeClass = match ($dbLevel) {
+        'critical' => 'bg-red-100 text-red-800 dark:bg-red-500/20 dark:text-red-300',
+        'warning' => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-300',
+        default => 'bg-emerald-100 text-emerald-800 dark:bg-emerald-500/20 dark:text-emerald-300',
+    };
+?>
+<div id="memoria-bd" class="card mt-4 p-4 sm:p-5">
+    <div class="flex flex-wrap items-center justify-between gap-3">
+        <div class="flex items-center gap-3">
+            <div class="flex h-10 w-10 shrink-0 items-center justify-center rounded-xl bg-navy/10 text-navy dark:bg-white/10 dark:text-gold-light">
+                <svg class="h-5 w-5" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="1.75">
+                    <ellipse cx="12" cy="5" rx="8" ry="3"></ellipse>
+                    <path stroke-linecap="round" stroke-linejoin="round" d="M4 5v6c0 1.66 3.58 3 8 3s8-1.34 8-3V5M4 11v6c0 1.66 3.58 3 8 3s8-1.34 8-3v-6"></path>
+                </svg>
+            </div>
+            <div>
+                <div class="flex flex-wrap items-center gap-2">
+                    <h2 class="text-sm font-semibold text-navy dark:text-white">Memoria de la base de datos</h2>
+                    <span class="rounded-full px-2.5 py-0.5 text-xs font-medium <?= $badgeClass ?>">
+                        <?= $e($dbStorage['status_label'] ?? '') ?>
+                    </span>
+                </div>
+                <p class="mt-0.5 text-xs text-gray-600 dark:text-night-muted">
+                    Quedan <strong class="text-navy dark:text-white"><?= $e($dbStorage['remaining_formatted'] ?? '') ?> disponibles</strong>
+                    de <?= $e($dbStorage['limit_formatted'] ?? '') ?>
+                    (<?= $e($dbStorage['used_formatted'] ?? '') ?> ocupados · <?= $e($dbStorage['engine_label'] ?? '') ?>)
+                    <?php if (!empty($dbStorage['size_is_estimate'])): ?>
+                        <span title="MySQL estima el tamaño de las tablas InnoDB">(≈)</span>
+                    <?php endif; ?>
+                </p>
+            </div>
+        </div>
+
+        <div class="flex items-center gap-4">
+            <div class="text-right">
+                <p class="text-lg font-bold text-navy dark:text-white"><?= $e($dbStorage['remaining_percent'] ?? '100') ?>% libre</p>
+                <p class="text-xs text-gray-500 dark:text-night-muted"><?= $e($dbStorage['raw_used_percent'] ?? '0') ?>% en uso</p>
+            </div>
+            <?php if ($canFn('manage.settings')): ?>
+                <a href="/configuracion#memoria-bd"
+                   class="rounded-lg border border-gray-200 px-3 py-1.5 text-xs font-medium text-navy transition hover:bg-gold/10 dark:border-white/15 dark:text-night-text dark:hover:bg-white/5">
+                    Detalles
+                </a>
+            <?php endif; ?>
+        </div>
+    </div>
+
+    <div class="mt-3">
+        <div class="h-2.5 w-full overflow-hidden rounded-full bg-gray-200 dark:bg-white/10">
+            <div class="h-full rounded-full transition-all duration-300 <?= $barColor ?>"
+                 style="width: <?= max(2, (float) ($dbStorage['used_percent'] ?? 0)) ?>%"></div>
+        </div>
+        <?php if (!empty($dbStorage['is_alert'])): ?>
+            <p class="mt-2 text-xs font-medium <?= $dbLevel === 'critical' ? 'text-red-600 dark:text-red-400' : 'text-amber-700 dark:text-amber-300' ?>">
+                <?= $e($dbStorage['alert_message'] ?? '') ?>
+            </p>
+        <?php endif; ?>
+    </div>
+</div>
+<?php endif; ?>
+
 <!-- Calendario del día: lo primero que se ve al entrar (pantalla inicial). -->
 <div id="home-agenda" class="mt-6"
      hx-get="/agenda"

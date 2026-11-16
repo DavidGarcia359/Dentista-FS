@@ -48,13 +48,16 @@ abstract class Controller
             : Response::text('Token CSRF inválido o caducado.', 419);
     }
 
-    /** Render con usuario, navegación y mensaje flash (si lo hay). */
+    /** Render con usuario, navegación, estado de memoria de BD y mensaje flash (si lo hay). */
     protected function render(string $template, array $data = []): Response
     {
+        $user = $this->auth->user();
+
         $data += [
-            'user' => $this->auth->user(),
+            'user' => $user,
             'nav' => Nav::for($this->auth),
             'status' => Session::pull('status'),
+            'dbStorage' => $user !== null ? \Dental\Services\DatabaseStorageService::current() : null,
         ];
 
         return Response::html(View::render($template, $data));
