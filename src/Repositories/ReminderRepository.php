@@ -119,7 +119,7 @@ final class ReminderRepository
     }
 
     /** Solo un pendiente puede marcarse enviado (carrera entre sesiones). */
-    public function markSent(int $id, int $userId): bool
+    public function markSent(int $id, ?int $userId = null): bool
     {
         $now = date('Y-m-d H:i:s');
         $stmt = $this->pdo->prepare(
@@ -132,7 +132,7 @@ final class ReminderRepository
     }
 
     /** Registra la contestación del paciente (confirmó / reprogramó / no asistirá). */
-    public function recordResponse(int $id, string $response, ?string $notes, int $userId): bool
+    public function recordResponse(int $id, string $response, ?string $notes, ?int $userId = null): bool
     {
         $stmt = $this->pdo->prepare(
             'UPDATE reminders SET response = ?, notes = ?, user_id = ?, updated_at = ? WHERE id = ?'
@@ -140,5 +140,41 @@ final class ReminderRepository
         $stmt->execute([$response, $notes, $userId, date('Y-m-d H:i:s'), $id]);
 
         return $stmt->rowCount() > 0;
+    }
+
+    /**
+     * Busca el recordatorio activo más reciente asociado a un teléfono
+     * (soporta formato 52+10 dígitos y 521+10 dígitos de WhatsApp/WAHA).
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findLatestByPhone(string $normalizedPhone): ?array
+    {
+        $last10 = substr(preg_replace('/\D+/', '', $normalizedPhone) ?? '', -10);
+        if (strlen($last10) !== 10) {
+            return null;
+        }
+
+        $variant52 = '52' . $last10;
+        $variant521 = '521' . $last10;
+
+        $stmt = $this->pdo->prepare(
+            'SELECT r.id, r.appointment_id, r.scheduled_at, r.sent_at, r.status, r.recipient_phone, r.response, r.notes,
+                    a.starts_at, a.status AS appointment_status,
+                    CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
+                    pv.name AS provider_name
+             FROM reminders r
+             JOIN appointments a ON a.id = r.appointment_id
+             JOIN patients p ON p.id = a.patient_id
+             JOIN providers pv ON pv.id = a.provider_id
+             WHERE r.recipient_phone IN (?, ?)
+               AND a.status IN (\'scheduled\', \'confirmed\', \'rescheduled\')
+             ORDER BY r.sent_at DESC, a.starts_at ASC, r.id DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$variant52, $variant521]);
+        $row = $stmt->fetch(PDO::FETCH_ASSOC);
+
+        return $row === false ? null : $row;
     }
 }

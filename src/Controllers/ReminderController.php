@@ -37,6 +37,11 @@ final class ReminderController extends Controller
         }
 
         $due = $this->reminders->due();
+        foreach ($due as &$row) {
+            $row['wa_link'] = $this->reminders->waLink($row);
+        }
+        unset($row);
+
         $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
 
         return $this->render('reminders/index', [
@@ -47,7 +52,7 @@ final class ReminderController extends Controller
         ]);
     }
 
-    /** Abre WhatsApp con el mensaje y marca el recordatorio como enviado. */
+    /** Envía el mensaje por WAHA (o redirige a wa.me como respaldo) y marca como enviado. */
     public function send(Request $request, array $params): Response
     {
         if ($deny = $this->guard('manage.reminders')) {
@@ -72,6 +77,23 @@ final class ReminderController extends Controller
 
         if ($link === null) {
             return $this->flashTo('/recordatorios', 'El paciente no tiene teléfono válido para WhatsApp.', 'error');
+        }
+
+        if ($this->reminders->sendViaWaha($reminder)) {
+            $this->reminders->markSent((int) $reminder['id'], (int) $this->auth->id());
+
+            return $this->flashTo(
+                '/recordatorios',
+                'Recordatorio enviado por WhatsApp (WAHA) a ' . (string) $reminder['patient_name'] . '.'
+            );
+        }
+
+        if ((string) $request->input('mode', '') === 'waha') {
+            return $this->flashTo(
+                '/recordatorios',
+                'No se pudo enviar por WAHA (localhost:3000). Verifica que la sesión default esté en WORKING.',
+                'error'
+            );
         }
 
         $this->reminders->markSent((int) $reminder['id'], (int) $this->auth->id());

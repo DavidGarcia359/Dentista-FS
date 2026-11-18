@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Rutas → controladores → Response. La BD solo se toca si una ruta la necesita.
  */
 
+use Dental\Controllers\Api\ReminderApiController;
 use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AttachmentController;
 use Dental\Controllers\AuditLogController;
@@ -235,6 +236,16 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         new SettingRepository(Database::instance()),
     );
 };
+$makeReminderApi = static function (): ReminderApiController {
+    return new ReminderApiController(
+        new ReminderService(
+            new ReminderRepository(Database::instance()),
+            new SettingRepository(Database::instance()),
+            new WhatsAppManualSender(),
+        ),
+        new AppointmentRepository(Database::instance()),
+    );
+};
 $makeSeries = static function () use ($makeAuth): SeriesController {
     $repo = new AppointmentRepository(Database::instance());
     $schedule = new ScheduleService(
@@ -360,6 +371,10 @@ $router->post('/agenda/citas/{id}/notas', static fn (Request $r, array $p): Resp
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
 $router->post('/recordatorios/{id}/abrir', static fn (Request $r, array $p): Response => $makeReminders()->send($r, $p));
 $router->post('/recordatorios/{id}/responder', static fn (Request $r, array $p): Response => $makeReminders()->respond($r, $p));
+
+// ---- API externa para automatización (n8n + WAHA + Gemini) -----------
+$router->get('/api/reminders/due', static fn (Request $r): Response => $makeReminderApi()->due($r));
+$router->post('/api/reminders/status', static fn (Request $r): Response => $makeReminderApi()->updateStatus($r));
 
 $request = Request::fromGlobals();
 

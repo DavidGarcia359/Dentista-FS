@@ -1,0 +1,55 @@
+services:
+  waha:
+    image: devlikeapro/waha:latest
+    container_name: dentalfs_waha
+    restart: unless-stopped
+    ports:
+      - "3000:3000"
+    environment:
+      - WAHA_ZIP_LOGS=true
+      - WAHA_PRINT_QR=true
+      - WHATSAPP_DEFAULT_ENGINE=NOWEB
+      - WAHA_BASE_URL=http://localhost:3000
+      - WAHA_DASHBOARD_ENABLED=true
+      - WAHA_DASHBOARD_USERNAME=admin
+      - WAHA_DASHBOARD_PASSWORD=admin
+      - WAHA_API_KEY=dentalfs_waha_key_12345
+      - WHATSAPP_HOOK_URL=http://n8n:5678/webhook/waha-incoming
+      - WHATSAPP_HOOK_EVENTS=message
+    volumes:
+      - waha_data:/app/.sessions
+    networks:
+      - dentalfs_net
+
+  n8n:
+    image: docker.n8n.io/n8nio/n8n:latest
+    container_name: dentalfs_n8n
+    restart: unless-stopped
+    ports:
+      - "5678:5678"
+    environment:
+      - N8N_HOST=localhost
+      - N8N_PORT=5678
+      - N8N_PROTOCOL=http
+      - NODE_ENV=production
+      - WEBHOOK_URL=http://localhost:5678/
+      - GENERIC_TIMEZONE=America/Hermosillo
+      - TZ=America/Hermosillo
+      - DENTALFS_API_URL=http://host.docker.internal:8000
+      - DENTALFS_API_KEY=dentalfs_secret_token_change_me_12345
+    extra_hosts:
+      - "host.docker.internal:host-gateway"
+    volumes:
+      - n8n_data:/home/node/.n8n
+    networks:
+      - dentalfs_net
+    depends_on:
+      - waha
+
+volumes:
+  waha_data:
+  n8n_data:
+
+networks:
+  dentalfs_net:
+    driver: bridge

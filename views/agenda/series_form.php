@@ -30,18 +30,34 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
     <?= \Dental\Core\Csrf::field() ?>
 
     <div class="grid gap-4 sm:grid-cols-2">
-        <label class="block">
-            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</span>
-            <select name="patient_id" required
-                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                <option value="">— Selecciona —</option>
+        <div class="space-y-1.5" x-data="{
+            filtro: '',
+            matches(text) {
+                if (!this.filtro.trim()) return true;
+                return text.toLowerCase().includes(this.filtro.toLowerCase());
+            }
+        }">
+            <div class="flex flex-wrap items-center justify-between gap-2">
+                <label for="series-select-patient" class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</label>
+                <div class="relative">
+                    <input type="text" x-model="filtro" placeholder="🔍 Buscar nombre o cel..."
+                           class="text-xs rounded-md border border-gray-300 px-2 py-0.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text w-48">
+                    <button type="button" x-show="filtro" @click="filtro = ''" class="absolute right-1.5 top-0.5 text-xs text-gray-400 hover:text-gray-600">&times;</button>
+                </div>
+            </div>
+            <select id="series-select-patient" name="patient_id" required
+                    class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <option value="">— Selecciona un paciente —</option>
                 <?php foreach ($patients as $pt): ?>
-                    <option value="<?= (int) $pt['id'] ?>" <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
-                        <?= $e(trim($pt['first_name'] . ' ' . $pt['last_name'])) ?> — <?= $e($pt['phone']) ?>
+                    <?php $fullText = trim($pt['first_name'] . ' ' . $pt['last_name']) . ' — ' . $pt['phone']; ?>
+                    <option value="<?= (int) $pt['id'] ?>"
+                            x-show="matches('<?= $e(addslashes($fullText)) ?>')"
+                            <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
+                        <?= $e($fullText) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
-        </label>
+        </div>
 
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Procedimiento *</span>

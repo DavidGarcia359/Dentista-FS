@@ -61,10 +61,19 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
             <div class="flex flex-wrap items-center gap-2">
                 <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/abrir">
                     <?= \Dental\Core\Csrf::field() ?>
+                    <input type="hidden" name="mode" value="waha">
                     <button type="submit" class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">
-                        Abrir WhatsApp y marcar enviado
+                        Enviar por WhatsApp (Bot)
                     </button>
                 </form>
+
+                <?php if (! empty($r['wa_link'])): ?>
+                    <a href="<?= $e($r['wa_link']) ?>" target="_blank" rel="noopener noreferrer"
+                       class="btn-touch border border-gray-300 bg-white text-xs text-gray-600 hover:border-green-500 dark:border-white/15 dark:bg-night-card dark:text-night-muted"
+                       title="Abrir enlace wa.me en pestaña nueva">
+                        wa.me &nearr;
+                    </a>
+                <?php endif; ?>
 
                 <form method="post" action="/recordatorios/<?= (int) $r['id'] ?>/responder">
                     <?= \Dental\Core\Csrf::field() ?>

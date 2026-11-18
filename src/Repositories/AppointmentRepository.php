@@ -240,7 +240,7 @@ final class AppointmentRepository
      *
      * @return bool false = la cita cambió mientras tanto (no se hizo nada)
      */
-    public function changeStatus(int $id, string $expected, string $to, ?string $notes, int $userId): bool
+    public function changeStatus(int $id, string $expected, string $to, ?string $notes, ?int $userId = null): bool
     {
         $now = date('Y-m-d H:i:s');
         $this->pdo->beginTransaction();

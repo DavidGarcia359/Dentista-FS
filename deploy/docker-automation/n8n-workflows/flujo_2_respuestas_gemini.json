@@ -1,0 +1,137 @@
+{
+  "name": "Dental FS - 2. Recepción de Respuestas WhatsApp con Gemini AI",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-incoming",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook WAHA (Mensaje Entrante)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [220, 300],
+      "webhookId": "waha-incoming"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.body.payload.fromMe }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-2",
+              "leftValue": "={{ $json.body.payload.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Filtrar Mensajes del Paciente",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [440, 300]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=TU_GEMINI_API_KEY_AQUI",
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify(\"Eres el asistente de un consultorio dental. Clasifica el siguiente mensaje de un paciente respecto a su cita dental en UNA SOLA PALABRA exacta de esta lista: confirmed, cannot_attend, rescheduled, other.\\n- Usa 'confirmed' si confirma que sí asistirá.\\n- Usa 'cannot_attend' si dice que no podrá asistir o cancela.\\n- Usa 'rescheduled' si pide cambiar fecha u hora.\\n- Usa 'other' si es cualquier otra duda o saludo sin decisión.\\n\\nMensaje del paciente: \" + $json.body.payload.body) }}\n    }]\n  }]\n}",
+        "options": {
+          "timeout": 10000
+        }
+      },
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Clasificar con Gemini AI",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [660, 280],
+      "onError": "continueRegularOutput"
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/reminders/status",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"phone\": {{ JSON.stringify($('Webhook WAHA (Mensaje Entrante)').item.json.body.payload._data?.key?.remoteJidAlt || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from) }},\n  \"response\": {{ JSON.stringify(($json.candidates?.[0]?.content?.parts?.[0]?.text || 'other').trim().toLowerCase()) }},\n  \"notes\": {{ JSON.stringify('WhatsApp: ' + $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.body) }}\n}",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Actualizar Cita en Dental FS",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [900, 280]
+    }
+  ],
+  "connections": {
+    "Webhook WAHA (Mensaje Entrante)": {
+      "main": [
+        [
+          {
+            "node": "Filtrar Mensajes del Paciente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtrar Mensajes del Paciente": {
+      "main": [
+        [
+          {
+            "node": "Clasificar con Gemini AI",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Clasificar con Gemini AI": {
+      "main": [
+        [
+          {
+            "node": "Actualizar Cita en Dental FS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

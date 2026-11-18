@@ -39,4 +39,23 @@ final class WhatsApp
 
         return 'https://wa.me/' . $number . '?text=' . rawurlencode($message);
     }
+
+    /**
+     * ID de chat de WhatsApp (JID @c.us) para WAHA / motores Baileys/NOWEB.
+     * En México, las cuentas móviles en WhatsApp usan el prefijo 521 + 10 dígitos.
+     */
+    public static function chatId(string $raw): ?string
+    {
+        $normalized = self::normalize($raw);
+
+        if ($normalized === null) {
+            return null;
+        }
+
+        if (strlen($normalized) === 12 && str_starts_with($normalized, '52') && ! str_starts_with($normalized, '521')) {
+            $normalized = '521' . substr($normalized, 2);
+        }
+
+        return $normalized . '@c.us';
+    }
 }
