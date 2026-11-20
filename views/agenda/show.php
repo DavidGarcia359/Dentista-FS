@@ -387,7 +387,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
 </div>
 
 <script>
-    function rescheduleBoard(cfg) {
+    window.rescheduleBoard = function (cfg) {
         return {
             appointmentId: cfg.appointmentId,
             providerId: cfg.providerId,
@@ -700,7 +700,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                                 <?php if (! empty($file['created_at'])): ?> · <?= $e(date('d/m/Y H:i', strtotime((string) $file['created_at']))) ?><?php endif; ?>
                             </p>
                         </div>
-                        <a href="<?= $e($dlUrl) ?>"
+                        <a href="<?= $e($dlUrl) ?>" hx-boost="false"
                            class="shrink-0 font-semibold text-navy underline hover:text-gold dark:text-gold-light">Descargar</a>
                     </div>
                 </div>

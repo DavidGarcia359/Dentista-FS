@@ -297,7 +297,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 </form>
 
 <script>
-    function appointmentSlotPicker(initial) {
+    window.appointmentSlotPicker = function (initial) {
         return {
             nuevo: initial.nuevo,
             providerId: initial.providerId || '',

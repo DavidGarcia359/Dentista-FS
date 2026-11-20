@@ -151,6 +151,8 @@ $makePayments = static fn (): PaymentController => new PaymentController(
     new PatientRepository(Database::instance()),
     new TreatmentPlanRepository(Database::instance()),
     new SettingRepository(Database::instance()),
+    new AttachmentRepository(Database::instance()),
+    new AttachmentService($root . '/storage'),
 );
 $makePlans = static fn (): TreatmentPlanController => new TreatmentPlanController(
     $makeAuth(),

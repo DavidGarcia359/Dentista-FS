@@ -54,7 +54,7 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
                     <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text"><?= $e($p['recorded_by_name'] ?? '—') ?></td>
                     <td class="px-4 py-3 text-end text-sm">
                         <a class="font-medium text-navy underline hover:text-gold dark:text-white"
-                           href="/pagos/<?= (int) $p['id'] ?>/recibo">Recibo</a>
+                           href="/pagos/<?= (int) $p['id'] ?>/recibo" target="_blank" rel="noopener noreferrer">Recibo</a>
                     </td>
                 </tr>
             <?php endforeach; ?>

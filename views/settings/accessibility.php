@@ -327,7 +327,7 @@ require __DIR__ . '/../partials/settings_tabs.php';
 </div>
 
 <script>
-    function dentalAccessibility() {
+    window.dentalAccessibility = function () {
         return {
             state: window.DentalAppearance ? window.DentalAppearance.get() : {
                 theme: 'light',

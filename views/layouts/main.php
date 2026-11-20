@@ -9,7 +9,8 @@ $navSecondary = $nav['secondary'] ?? [];
 <head>
     <?= \Dental\Core\View::partial('partials/head', ['title' => $title ?? 'Dental FS']) ?>
 </head>
-<body class="font-sans antialiased">
+<body class="font-sans antialiased" hx-boost="true">
+    <div id="htmx-progress" class="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 origin-left scale-x-0 bg-gold opacity-0 transition-all duration-200"></div>
     <div class="min-h-screen bg-surface dark:bg-night">
 
         <!-- Barra principal (patron de navigation.blade.php de jb) -->
@@ -61,7 +62,7 @@ $navSecondary = $nav['secondary'] ?? [];
                                        class="block w-full px-4 py-2 text-start text-sm text-navy transition hover:bg-gold/10 dark:text-night-text dark:hover:bg-white/5">
                                         Accesibilidad
                                     </a>
-                                    <form method="post" action="/logout">
+                                    <form method="post" action="/logout" hx-boost="false">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <button type="submit"
                                                 class="block w-full px-4 py-2 text-start text-sm text-navy transition hover:bg-gold/10 dark:text-night-text dark:hover:bg-white/5">
@@ -137,7 +138,7 @@ $navSecondary = $nav['secondary'] ?? [];
                                 <span x-text="dark ? 'Modo claro' : 'Modo oscuro'"></span>
                             </button>
 
-                            <form method="post" action="/logout">
+                            <form method="post" action="/logout" hx-boost="false">
                                 <?= \Dental\Core\Csrf::field() ?>
                                 <button type="submit"
                                         class="block w-full px-4 py-3 text-start text-base text-gold-light transition hover:text-white">

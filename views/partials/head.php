@@ -543,22 +543,71 @@
         };
     };
 
-    document.addEventListener('htmx:afterSwap', function (evt) {
-        if (!window.Alpine || !evt.detail || !evt.detail.target) return;
-        var root = evt.detail.target;
-        var nodes = [];
-        if (root.matches && root.matches('[x-data]')) {
-            nodes.push(root);
+    (function () {
+        var boostScroll = null;
+
+        function setProgress(active) {
+            var bar = document.getElementById('htmx-progress');
+            if (!bar) return;
+            if (active) {
+                bar.classList.remove('opacity-0', 'scale-x-0');
+                bar.classList.add('opacity-100', 'scale-x-75');
+            } else {
+                bar.classList.remove('scale-x-75');
+                bar.classList.add('scale-x-100');
+                setTimeout(function () {
+                    var b = document.getElementById('htmx-progress');
+                    if (!b) return;
+                    b.classList.remove('opacity-100', 'scale-x-100');
+                    b.classList.add('opacity-0', 'scale-x-0');
+                }, 140);
+            }
         }
-        if (root.querySelectorAll) {
-            nodes = nodes.concat(Array.prototype.slice.call(root.querySelectorAll('[x-data]')));
-        }
-        nodes.forEach(function (el) {
-            if (!el._x_dataStack) {
-                try { window.Alpine.initTree(el); } catch (e) {}
+
+        document.addEventListener('htmx:beforeRequest', function (evt) {
+            setProgress(true);
+            if (evt.detail && evt.detail.boosted) {
+                boostScroll = { path: window.location.pathname, y: window.scrollY };
             }
         });
-    });
+
+        document.addEventListener('htmx:afterSwap', function (evt) {
+            if (!window.Alpine || !evt.detail || !evt.detail.target) return;
+            var root = evt.detail.target;
+            var nodes = [];
+            if (root.matches && root.matches('[x-data]')) {
+                nodes.push(root);
+            }
+            if (root.querySelectorAll) {
+                nodes = nodes.concat(Array.prototype.slice.call(root.querySelectorAll('[x-data]')));
+            }
+            nodes.forEach(function (el) {
+                if (!el._x_dataStack) {
+                    try { window.Alpine.initTree(el); } catch (e) {}
+                }
+            });
+        });
+
+        document.addEventListener('htmx:afterSettle', function (evt) {
+            setProgress(false);
+            if (evt.detail && evt.detail.boosted && boostScroll) {
+                var saved = boostScroll;
+                boostScroll = null;
+                if (window.location.pathname === saved.path) {
+                    window.scrollTo(0, saved.y);
+                }
+            }
+        });
+
+        document.addEventListener('htmx:responseError', function () {
+            boostScroll = null;
+            setProgress(false);
+        });
+        document.addEventListener('htmx:sendError', function () {
+            boostScroll = null;
+            setProgress(false);
+        });
+    })();
 </script>
 
 <!-- Alpine: local en /vendor (funciona sin internet) -->

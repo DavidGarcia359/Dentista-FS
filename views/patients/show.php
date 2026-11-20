@@ -208,7 +208,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                         </p>
                     </div>
                     <div class="flex shrink-0 items-center gap-3">
-                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>"
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>" hx-boost="false"
                            class="text-xs font-medium text-navy underline hover:text-gold dark:text-gold-light">Descargar</a>
                         <?php if (! empty($canUploadFiles)): ?>
                             <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
@@ -314,7 +314,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historial de pagos</h3>
 
     <?php if (! empty($canManagePayments)): ?>
-        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos" enctype="multipart/form-data" class="mb-4 flex flex-wrap items-end gap-3">
             <?= \Dental\Core\Csrf::field() ?>
             <label class="block">
                 <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Importe ($)</span>
@@ -351,6 +351,12 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                 <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Notas</span>
                 <input type="text" name="notes" maxlength="1000"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <label class="block w-full sm:flex-1 sm:min-w-[240px]">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Archivo adjunto / comprobante (opcional · JPG, PNG, WEBP, PDF · máx. 10 MB)</span>
+                <input type="file" name="files[]" multiple
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:opacity-90 dark:border-white/15 dark:bg-night-card dark:text-white">
             </label>
             <button type="submit" class="btn-touch btn-touch-primary">Registrar pago</button>
         </form>

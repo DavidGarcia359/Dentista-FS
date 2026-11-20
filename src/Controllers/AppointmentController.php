@@ -83,7 +83,8 @@ final class AppointmentController extends Controller
             $date = date('Y-m-d');
         }
 
-        $isHtmx = (string) $request->header('HX-Request', '') === 'true';
+        $isHtmx = (string) $request->header('HX-Request', '') === 'true'
+            && (string) $request->header('HX-Boosted', '') !== 'true';
 
         $open = $this->schedule->openIntervalFor($date);
         $byProvider = [];
@@ -137,7 +138,8 @@ final class AppointmentController extends Controller
             return $deny;
         }
 
-        $isHtmx = (string) $request->header('HX-Request', '') === 'true';
+        $isHtmx = (string) $request->header('HX-Request', '') === 'true'
+            && (string) $request->header('HX-Boosted', '') !== 'true';
 
         $fecha = (string) $request->query('fecha', date('Y-m-d'));
 
