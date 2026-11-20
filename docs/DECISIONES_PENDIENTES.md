@@ -108,6 +108,10 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
 
 ## Notas técnicas para próximas sesiones
 
+- **19-nov-2026 — Datos de ejemplo masivos**: se agregó `scripts/seed_masivo.php` (solo ficticios,
+  150 pacientes, 8 dentistas/sillones, 34 procedimientos, ~2900 citas con historial de estatus,
+  recordatorios, notas, presupuestos, pagos, series, bloqueos, bitácora y adjuntos PNG reales).
+  Idempotente por llaves naturales; no sustituye a `migrate.php --seed` (catálogo base).
 - `php` NO está en el PATH: usar `C:\xampp\php\php.exe` (Composer: `C:\Tools\composer\composer.phar`).
 - Para dejar MariaDB levantada: `Start-Process C:\xampp\mysql\bin\mysqld.exe --defaults-file=C:\xampp\mysql\bin\my.ini`.
 - Backups: `scripts/backup.php` (dump mysqldump + `storage/attachments` con rotación `BACKUP_KEEP`);
@@ -118,3 +122,14 @@ Registro de ambigüedades resueltas (elección simple + avance) y de pendientes 
   `treatment_plan_items`, `payments`). Tests: `vendor\bin\phpunit` (verde).
 - Fase 3 (usuarios) implementada: `UserController` + migración `is_active`, protección de auto-desactivación,
   login bloqueado para inactivos y sync con `Provider.is_active`.
+- **19-nov-2026 — Agenda duplicada**: el usuario pidió quitar la pestaña y la ruta pública `/agenda`
+  (el contenido ya está en Inicio). Se eligió mover todas las rutas de agenda al prefijo interno
+  `/dashboard/agenda` y actualizar enlaces/JS/redirects; la ruta `/agenda` ya no existe (404) y la
+  agenda embebida en Inicio (`hx-get`) sigue funcionando. Se conservan las vistas, servicios y reglas
+  de negocio; el acceso rápido de Inicio apunta ahora a `#home-agenda`.
+- **19-nov-2026 — Pagos + ingresos en una sola pantalla**: se elimina `GET /pagos` y su vista;
+  `/reportes/ingresos` muestra las cuatro tarjetas (Total/Efectivo/Transferencia/Tarjeta), la tabla
+  "Por dentista" y el detalle de pagos (Fecha, Paciente, Método, Monto, Registró, Acción) filtrado
+  por el mismo rango. El recibo se movió a `/reportes/ingresos/{id}/recibo`. Acceso solo admin
+  (`view.reports`), según pidió el usuario. Se retiró la tabla resumen por día por redundante;
+  el CSV queda igual. Las altas/bajas desde la ficha del paciente no cambian.

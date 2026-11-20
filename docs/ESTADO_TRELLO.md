@@ -203,7 +203,7 @@ Técnico, fuera de Trello: merge `feature/nucleo-php` → `main` al cierre.
       `AppointmentValidationTest` (13 tests): hueco libre, tope exacto,
       cancelada, fin≤inicio, domingo, fuera de horario, bloqueos, empalmes
       de dentista/sillón.
-- [x] Estatus de cita — ficha `GET /agenda/citas/{id}` + `POST .../estatus`
+- [x] Estatus de cita — ficha `GET /dashboard/agenda/citas/{id}` + `POST .../estatus`
       (5 estatus, motivo ≤200, guarda optimista, historial). Humo E2E 26/26.
 - [x] Bloqueo optimista contra choques de edición — `WHERE id AND status`,
       `rowCount()===0` → rollback. 3 tests.
@@ -254,7 +254,7 @@ Técnico, fuera de Trello: merge `feature/nucleo-php` → `main` al cierre.
 - [x] Tratamientos multi-cita — migración 022 (`appointments.treatment_plan_id`).
 - [x] Registro de pagos (efectivo/transferencia/tarjeta) — `PaymentController`.
 - [x] Anticipos del 50% (requires_deposit) — `depositInfo()`.
-- [x] Saldo pendiente + recibo imprimible — `GET /pagos/{id}/recibo`.
+- [x] Saldo pendiente + recibo imprimible — `GET /reportes/ingresos/{id}/recibo`.
 - [x] Reporte de ingresos por periodo, método de pago y dentista.
 - [x] Reporte de pacientes nuevos por fuente.
 - [x] Reporte de tratamientos más solicitados.
