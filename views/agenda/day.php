@@ -100,6 +100,7 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
         slotProviderName: '',
         slotHora: '',
         blockModal: false,
+        waModal: false,
         blockProvider: String(defaultProvider),
         selectedIndices: [],
         blockReason: '',
@@ -228,6 +229,17 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+            <?php $waReqs = $whatsappRequests ?? []; $waCount = count($waReqs); ?>
+            <button type="button"
+                    @click="waModal = true"
+                    class="btn-touch relative border border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25">
+                <span>📱 Citas WhatsApp</span>
+                <?php if ($waCount > 0): ?>
+                    <span class="ms-1 inline-flex h-5 min-w-[20px] items-center justify-center rounded-full bg-emerald-600 px-1.5 text-xs font-bold text-white">
+                        <?= $waCount ?>
+                    </span>
+                <?php endif; ?>
+            </button>
             <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
             <?php if (! $isPast): ?>
                 <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
@@ -540,6 +552,112 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
                     </button>
                 </div>
             </form>
+        </div>
+    </div>
+
+    <!-- Ventana modal de Solicitudes de Cita / Contacto por WhatsApp -->
+    <div x-show="waModal"
+         x-cloak
+         @keydown.escape.window="waModal = false"
+         class="fixed inset-0 z-50 flex items-center justify-center bg-black/50 p-3 sm:p-4">
+        <div @click.outside="waModal = false"
+             class="card max-h-[90vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5 shadow-xl">
+            <div class="flex items-center justify-between border-b border-gray-200 pb-3 dark:border-white/10">
+                <div>
+                    <h2 class="text-base font-bold text-navy dark:text-white">📱 Solicitudes por WhatsApp</h2>
+                    <p class="text-xs text-gray-500 dark:text-night-muted">
+                        Clientes que solicitaron cita o hablar con el dentista. Verifica su anticipo y pasa la cita a la agenda con un clic.
+                    </p>
+                </div>
+                <button type="button" @click="waModal = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
+            </div>
+
+            <?php if (empty($waReqs)): ?>
+                <div class="rounded-xl border border-dashed border-gray-300 p-8 text-center text-sm text-gray-500 dark:border-white/15 dark:text-night-muted">
+                    No hay solicitudes pendientes por WhatsApp en este momento.
+                </div>
+            <?php else: ?>
+                <div class="space-y-3">
+                    <?php foreach ($waReqs as $wr):
+                        $isRegistered = ! empty($wr['patient_id']) && ! empty($wr['registered_patient_name']);
+                        $clientName = $isRegistered
+                            ? (string) $wr['registered_patient_name']
+                            : ((string) ($wr['captured_name'] ?: 'Cliente WhatsApp (' . $wr['phone'] . ')'));
+                        $birthDate = $isRegistered
+                            ? (string) ($wr['registered_birth_date'] ?? '')
+                            : (string) ($wr['captured_birth_date'] ?? '');
+                        $isTalkToDentist = ((string) ($wr['request_type'] ?? '')) === 'talk_to_dentist';
+                        $agendarUrl = '/agenda/citas/nueva?' . http_build_query(array_filter([
+                            'wa_request_id' => (int) $wr['id'],
+                            'fecha' => $wr['target_date'] ?: $date,
+                            'hora' => $wr['target_time'] ?: '09:00',
+                            'dentista' => (int) ($wr['provider_id'] ?? 0),
+                            'procedimiento' => (int) ($wr['procedure_id'] ?? 0),
+                            'duracion' => (int) ($wr['procedure_duration'] ?? 30),
+                            'paciente' => $isRegistered ? (int) $wr['patient_id'] : null,
+                            'nuevo_nombre' => ! $isRegistered ? ($wr['captured_name'] ?? '') : null,
+                            'nuevo_telefono' => ! $isRegistered ? ($wr['phone'] ?? '') : null,
+                            'nuevo_nacimiento' => ! $isRegistered ? ($wr['captured_birth_date'] ?? '') : null,
+                        ], static fn ($v) => $v !== null && $v !== '' && $v !== 0));
+                    ?>
+                        <div class="rounded-xl border border-gray-200 bg-white p-4 shadow-sm dark:border-white/10 dark:bg-night-elevated">
+                            <div class="flex flex-wrap items-start justify-between gap-3">
+                                <div class="space-y-1">
+                                    <div class="flex flex-wrap items-center gap-2">
+                                        <span class="font-bold text-navy dark:text-white"><?= $e($clientName) ?></span>
+                                        <?php if ($isRegistered): ?>
+                                            <span class="rounded-full bg-blue-100 px-2 py-0.5 text-[11px] font-semibold text-blue-800 dark:bg-blue-500/20 dark:text-blue-200">Registrado</span>
+                                        <?php else: ?>
+                                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-[11px] font-semibold text-amber-800 dark:bg-amber-500/20 dark:text-amber-200">Cliente nuevo</span>
+                                        <?php endif; ?>
+                                        <?php if ($isTalkToDentist): ?>
+                                            <span class="rounded-full bg-purple-100 px-2 py-0.5 text-[11px] font-semibold text-purple-800 dark:bg-purple-500/20 dark:text-purple-200">Hablar con dentista</span>
+                                        <?php endif; ?>
+                                    </div>
+                                    <p class="text-xs text-gray-500 dark:text-night-muted">
+                                        📞 WhatsApp: <strong><?= $e($wr['phone']) ?></strong>
+                                        <?php if ($birthDate !== ''): ?>
+                                            &middot; 🎂 Nac: <strong><?= $e(date('d/m/Y', strtotime($birthDate))) ?></strong>
+                                        <?php endif; ?>
+                                    </p>
+                                    <?php if (! $isTalkToDentist && ! empty($wr['target_date'])): ?>
+                                        <p class="text-sm font-medium text-navy dark:text-gold-light">
+                                            📅 <?= $e(date('d/m/Y', strtotime((string) $wr['target_date']))) ?>
+                                            a las <strong><?= $e($wr['target_time'] ?? '09:00') ?></strong>
+                                            con <strong><?= $e($wr['provider_name'] ?? 'Dentista disponible') ?></strong>
+                                        </p>
+                                        <p class="text-xs text-gray-600 dark:text-night-muted">
+                                            🦷 Servicio: <strong><?= $e($wr['procedure_name'] ?? 'Consulta') ?></strong>
+                                            <?php if (! empty($wr['deposit_amount'])): ?>
+                                                &middot; 💳 Anticipo solicitado: <strong class="text-emerald-700 dark:text-emerald-300">$<?= number_format((float) $wr['deposit_amount'], 2) ?> MXN</strong>
+                                            <?php endif; ?>
+                                        </p>
+                                    <?php elseif (! empty($wr['last_message'])): ?>
+                                        <p class="text-xs italic text-gray-600 dark:text-night-muted">
+                                            "<?= $e($wr['last_message']) ?>"
+                                        </p>
+                                    <?php endif; ?>
+                                </div>
+
+                                <div class="flex items-center gap-2">
+                                    <a href="<?= $e($agendarUrl) ?>"
+                                       class="btn-touch btn-touch-primary px-3 py-2 text-xs">
+                                        + Agendar
+                                    </a>
+                                    <form method="post" action="/recordatorios/whatsapp/<?= (int) $wr['id'] ?>/borrar">
+                                        <?= \Dental\Core\Csrf::field() ?>
+                                        <input type="hidden" name="redirect_to" value="/agenda?fecha=<?= $e($date) ?>">
+                                        <button type="submit"
+                                                class="btn-touch border border-red-300 bg-red-50 px-3 py-2 text-xs text-red-700 hover:border-red-500 dark:border-red-500/30 dark:bg-red-500/10 dark:text-red-300">
+                                            Borrar
+                                        </button>
+                                    </form>
+                                </div>
+                            </div>
+                        </div>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
         </div>
     </div>
 </div>

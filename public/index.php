@@ -7,6 +7,7 @@ declare(strict_types=1);
  * Rutas → controladores → Response. La BD solo se toca si una ruta la necesita.
  */
 
+use Dental\Controllers\Api\BotApiController;
 use Dental\Controllers\Api\ReminderApiController;
 use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AttachmentController;
@@ -39,6 +40,7 @@ use Dental\Repositories\AppointmentRepository;
 use Dental\Repositories\AppointmentSeriesRepository;
 use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\AuditLogRepository;
+use Dental\Repositories\BotConversationRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\LoginAttemptRepository;
@@ -222,6 +224,7 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new ClinicalNoteRepository(Database::instance()),
         new TreatmentPlanRepository(Database::instance()),
         $blocks,
+        new BotConversationRepository(Database::instance()),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {
@@ -234,16 +237,46 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         ),
         new AppointmentRepository(Database::instance()),
         new SettingRepository(Database::instance()),
+        new BotConversationRepository(Database::instance()),
     );
 };
 $makeReminderApi = static function (): ReminderApiController {
+    $pdo = Database::instance();
+    $settings = new SettingRepository($pdo);
+    $appointments = new AppointmentRepository($pdo);
+    $reminders = new ReminderService(
+        new ReminderRepository($pdo),
+        $settings,
+        new WhatsAppManualSender(),
+    );
+
     return new ReminderApiController(
-        new ReminderService(
-            new ReminderRepository(Database::instance()),
-            new SettingRepository(Database::instance()),
-            new WhatsAppManualSender(),
-        ),
-        new AppointmentRepository(Database::instance()),
+        $reminders,
+        $appointments,
+    );
+};
+$makeBotApi = static function (): BotApiController {
+    $pdo = Database::instance();
+    $settings = new SettingRepository($pdo);
+    $blocks = new ProviderBlockRepository($pdo);
+    $appointments = new AppointmentRepository($pdo);
+    $reminders = new ReminderService(
+        new ReminderRepository($pdo),
+        $settings,
+        new WhatsAppManualSender(),
+    );
+
+    return new BotApiController(
+        new BotConversationRepository($pdo),
+        new PatientRepository($pdo),
+        new ProviderRepository($pdo),
+        new ChairRepository($pdo),
+        new ProcedureRepository($pdo),
+        $appointments,
+        $blocks,
+        $settings,
+        new ScheduleService($settings, $blocks),
+        $reminders,
     );
 };
 $makeSeries = static function () use ($makeAuth): SeriesController {
@@ -371,10 +404,15 @@ $router->post('/agenda/citas/{id}/notas', static fn (Request $r, array $p): Resp
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
 $router->post('/recordatorios/{id}/abrir', static fn (Request $r, array $p): Response => $makeReminders()->send($r, $p));
 $router->post('/recordatorios/{id}/responder', static fn (Request $r, array $p): Response => $makeReminders()->respond($r, $p));
+$router->post('/recordatorios/whatsapp/{id}/borrar', static fn (Request $r, array $p): Response => $makeReminders()->dismissWhatsapp($r, $p));
 
 // ---- API externa para automatización (n8n + WAHA + Gemini) -----------
 $router->get('/api/reminders/due', static fn (Request $r): Response => $makeReminderApi()->due($r));
 $router->post('/api/reminders/status', static fn (Request $r): Response => $makeReminderApi()->updateStatus($r));
+$router->get('/api/bot/context', static fn (Request $r): Response => $makeBotApi()->context($r));
+$router->get('/api/bot/availability', static fn (Request $r): Response => $makeBotApi()->availability($r));
+$router->post('/api/bot/request', static fn (Request $r): Response => $makeBotApi()->createRequest($r));
+$router->post('/api/bot/appointment-action', static fn (Request $r): Response => $makeBotApi()->appointmentAction($r));
 
 $request = Request::fromGlobals();
 

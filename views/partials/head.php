@@ -155,6 +155,191 @@
     };
 </script>
 
+<!-- Componentes globales de Alpine (definidos antes de alpine.min.js para funcionar en swaps HTMX desde el primer render) -->
+<script>
+    window.agendaDayBoard = function (timeline, defaultProvider) {
+        return {
+            timeline: timeline || {},
+            slotMenu: false,
+            slotProviderId: defaultProvider,
+            slotProviderName: '',
+            slotHora: '',
+            blockModal: false,
+            waModal: false,
+            blockProvider: String(defaultProvider),
+            selectedIndices: [],
+            blockReason: '',
+            openSlotAction(providerId, providerName, hora) {
+                this.slotProviderId = String(providerId);
+                this.slotProviderName = providerName;
+                this.slotHora = hora;
+                this.slotMenu = true;
+            },
+            openBlock(providerId = null, startHora = null) {
+                if (providerId !== null) {
+                    this.blockProvider = String(providerId);
+                }
+                this.selectedIndices = [];
+                if (startHora) {
+                    const slots = this.currentSlots();
+                    const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
+                    if (idx !== -1) {
+                        this.selectedIndices = [idx];
+                    }
+                }
+                this.blockModal = true;
+            },
+            selectProvider(pid) {
+                this.blockProvider = String(pid);
+                this.selectedIndices = [];
+            },
+            currentSlots() {
+                return this.timeline[this.blockProvider] || [];
+            },
+            tapSlot(idx) {
+                const slots = this.currentSlots();
+                if (!slots[idx] || slots[idx].state !== 'free') return;
+                const pos = this.selectedIndices.indexOf(idx);
+                if (pos !== -1) {
+                    this.selectedIndices.splice(pos, 1);
+                } else {
+                    this.selectedIndices.push(idx);
+                    this.selectedIndices.sort((a, b) => a - b);
+                }
+            },
+            isSelected(idx) {
+                return this.selectedIndices.includes(idx);
+            },
+            mergedRanges() {
+                const slots = this.currentSlots();
+                const sorted = [...this.selectedIndices].sort((a, b) => a - b);
+                const ranges = [];
+                for (const i of sorted) {
+                    const s = slots[i];
+                    if (!s) continue;
+                    const last = ranges[ranges.length - 1];
+                    if (last && last.end === s.start) {
+                        last.end = s.end;
+                    } else {
+                        ranges.push({ start: s.start, end: s.end });
+                    }
+                }
+                return ranges;
+            },
+            summaryText() {
+                return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
+            },
+            slotsPayload() {
+                return JSON.stringify(this.mergedRanges());
+            }
+        };
+    };
+
+    window.patientCombobox = function (patients, initialId) {
+        const list = Array.isArray(patients) ? patients : [];
+        const initId = initialId && String(initialId) !== '0' ? String(initialId) : '';
+        const found = initId ? list.find(p => String(p.id) === initId) : null;
+
+        return {
+            patients: list,
+            selectedId: found ? String(found.id) : '',
+            query: found ? found.label : '',
+            open: false,
+            highlightIdx: 0,
+            norm(str) {
+                return String(str || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
+            },
+            filtered() {
+                const q = this.norm(this.query).trim();
+                if (!q) return this.patients;
+                const sel = this.patients.find(p => String(p.id) === String(this.selectedId));
+                if (sel && this.norm(sel.label) === q) {
+                    return this.patients;
+                }
+                return this.patients.filter(p => this.norm(p.label).includes(q));
+            },
+            onFocus(e) {
+                this.open = true;
+                this.highlightIdx = 0;
+                if (this.selectedId && e && e.target) {
+                    setTimeout(() => e.target.select(), 10);
+                }
+            },
+            onInput() {
+                this.open = true;
+                this.highlightIdx = 0;
+                const q = this.norm(this.query).trim();
+                const exact = this.patients.find(
+                    p => this.norm(p.label) === q || this.norm(p.name) === q || String(p.phone) === q
+                );
+                this.selectedId = exact ? String(exact.id) : '';
+            },
+            select(p) {
+                if (!p) return;
+                this.selectedId = String(p.id);
+                this.query = p.label;
+                this.open = false;
+            },
+            clear(inputEl) {
+                this.selectedId = '';
+                this.query = '';
+                this.open = true;
+                this.highlightIdx = 0;
+                if (inputEl) inputEl.focus();
+            },
+            moveDown() {
+                const items = this.filtered();
+                if (!this.open) {
+                    this.open = true;
+                    return;
+                }
+                if (items.length > 0) {
+                    this.highlightIdx = (this.highlightIdx + 1) % items.length;
+                }
+            },
+            moveUp() {
+                const items = this.filtered();
+                if (!this.open) {
+                    this.open = true;
+                    return;
+                }
+                if (items.length > 0) {
+                    this.highlightIdx = (this.highlightIdx - 1 + items.length) % items.length;
+                }
+            },
+            confirmHighlight() {
+                const items = this.filtered();
+                if (items.length > 0) {
+                    const idx = Math.min(this.highlightIdx, items.length - 1);
+                    this.select(items[idx]);
+                }
+            },
+            onBlur() {
+                setTimeout(() => {
+                    this.open = false;
+                    if (!this.selectedId && this.query.trim() !== '') {
+                        const items = this.filtered();
+                        if (items.length === 1) {
+                            this.select(items[0]);
+                        }
+                    }
+                }, 150);
+            }
+        };
+    };
+
+    document.addEventListener('htmx:afterSwap', function (evt) {
+        if (window.Alpine && evt.detail && evt.detail.target) {
+            try {
+                window.Alpine.initTree(evt.detail.target);
+            } catch (e) {}
+        }
+    });
+</script>
+
 <!-- Alpine: local en /vendor (funciona sin internet) -->
 <script defer src="/vendor/alpine.min.js"></script>
 

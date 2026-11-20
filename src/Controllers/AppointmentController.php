@@ -10,6 +10,7 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\AppointmentRepository;
+use Dental\Repositories\BotConversationRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\PatientRepository;
@@ -59,6 +60,7 @@ final class AppointmentController extends Controller
         private ClinicalNoteRepository $clinicalNotes,
         private TreatmentPlanRepository $plans,
         private ProviderBlockRepository $blocks,
+        private ?BotConversationRepository $botConversations = null,
     ) {
         parent::__construct($auth);
     }
@@ -105,6 +107,7 @@ final class AppointmentController extends Controller
             'blocksByProvider' => $blocksByProvider,
             'globalBlocks' => $globalBlocks,
             'statuses' => self::STATUS_LABELS,
+            'whatsappRequests' => $this->botConversations !== null ? $this->botConversations->pendingAssistantRequests() : [],
         ];
 
         return $isHtmx ? $this->renderFragment('agenda/day', $data) : $this->render('agenda/day', $data);
@@ -454,43 +457,68 @@ final class AppointmentController extends Controller
             return $deny;
         }
 
-        $fecha = (string) $request->query('fecha', date('Y-m-d'));
+        $waRequestId = (int) $request->query('wa_request_id', 0);
+        $waReq = ($waRequestId > 0 && $this->botConversations !== null)
+            ? $this->botConversations->find($waRequestId)
+            : null;
+
+        $fecha = (string) $request->query('fecha', (string) ($waReq['target_date'] ?? date('Y-m-d')));
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $fecha) !== 1 || $fecha < date('Y-m-d')) {
             $fecha = date('Y-m-d');
         }
 
-        $hora = (string) $request->query('hora', '09:00');
+        $hora = (string) $request->query('hora', (string) ($waReq['target_time'] ?? '09:00'));
 
         if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $hora) !== 1) {
             $hora = '09:00';
         }
 
-        // Prefills opcionales (p. ej. "Agendar siguiente" desde la ficha):
+        // Prefills opcionales (p. ej. "Agendar siguiente" o "Solicitud por WhatsApp"):
         // paciente, sillón y duración solo si vienen sanos; 0 = vacío.
         $duracion = (int) $request->query('duracion', 0);
 
-        // Procedimiento prellenado desde el buscador de disponibilidad.
+        // Procedimiento prellenado desde el buscador de disponibilidad o solicitud WhatsApp.
         $procedures = $this->activeProcedures();
-        $procedureId = (int) $request->query('procedimiento', 0);
+        $procedureId = (int) $request->query('procedimiento', (int) ($waReq['procedure_id'] ?? 0));
         $selectedProcedures = [];
 
         foreach ($procedures as $pr) {
             if ((int) $pr['id'] === $procedureId) {
                 $selectedProcedures = [$procedureId];
+                if ($duracion <= 0) {
+                    $duracion = (int) $pr['default_duration_minutes'];
+                }
                 break;
             }
         }
 
         $providers = $this->activeProviders();
         $chairs = $this->activeChairs();
-        $defaultProviderId = (int) $request->query('dentista', 0);
+        $defaultProviderId = (int) $request->query('dentista', (int) ($waReq['provider_id'] ?? 0));
         if ($defaultProviderId <= 0 && $providers !== []) {
             $defaultProviderId = (int) $providers[0]['id'];
         }
         $defaultChairId = (int) $request->query('sillon', 0);
         if ($defaultChairId <= 0 && $chairs !== []) {
             $defaultChairId = (int) $chairs[0]['id'];
+        }
+
+        $patientId = (int) $request->query('paciente', (int) ($waReq['patient_id'] ?? 0));
+        $newPatientName = trim((string) $request->query('nuevo_nombre', ''));
+        $newPatientPhone = trim((string) $request->query('nuevo_telefono', ''));
+        $newPatientBirthDate = trim((string) $request->query('nuevo_nacimiento', ''));
+        $defaultNotes = trim((string) $request->query('notas', ''));
+
+        if ($waReq !== null) {
+            if ($patientId <= 0 && ! empty($waReq['captured_name'])) {
+                $newPatientName = $newPatientName !== '' ? $newPatientName : (string) $waReq['captured_name'];
+                $newPatientPhone = $newPatientPhone !== '' ? $newPatientPhone : (string) ($waReq['phone'] ?? '');
+                $newPatientBirthDate = $newPatientBirthDate !== '' ? $newPatientBirthDate : (string) ($waReq['captured_birth_date'] ?? '');
+            }
+            if ($defaultNotes === '' && ! empty($waReq['deposit_amount'])) {
+                $defaultNotes = 'Solicitada por WhatsApp (Anticipo requerido: $' . number_format((float) $waReq['deposit_amount'], 2) . ' MXN).';
+            }
         }
 
         return $this->render('agenda/form', [
@@ -504,13 +532,18 @@ final class AppointmentController extends Controller
             'plans' => $this->activePlans(),
             'initialTimeline' => $this->buildTimeline($fecha, $defaultProviderId, $defaultChairId),
             'presets' => [
+                'wa_request_id' => $waRequestId,
                 'fecha' => $fecha,
                 'hora' => $hora,
-                'patient_id' => (int) $request->query('paciente', 0),
+                'patient_id' => $patientId,
+                'new_patient_name' => $newPatientName,
+                'new_patient_phone' => $newPatientPhone,
+                'new_patient_birth_date' => $newPatientBirthDate,
                 'provider_id' => $defaultProviderId,
                 'chair_id' => $defaultChairId,
                 'duration' => $duracion >= 15 && $duracion <= 600 ? (string) $duracion : '30',
                 'treatment_plan_id' => (int) $request->query('presupuesto', 0),
+                'notes' => $defaultNotes,
             ],
             'errors' => [],
         ]);
@@ -579,6 +612,10 @@ final class AppointmentController extends Controller
 
         $this->blocks->supplantDeadTime((int) $data['provider_id'], $startsAt, $endsAt);
 
+        if (! empty($data['wa_request_id']) && $this->botConversations !== null) {
+            $this->botConversations->dismiss((int) $data['wa_request_id']);
+        }
+
         Audit::log('appointment_create', 'appointment', $appointmentId, [
             'patient_id' => $patientId,
             'starts_at' => $startsAt,
@@ -617,7 +654,7 @@ final class AppointmentController extends Controller
             'last_name' => $parts[1] ?? '',
             'phone' => $data['new_patient_phone'],
             'email' => '',
-            'birth_date' => '',
+            'birth_date' => $data['new_patient_birth_date'] ?? '',
             'referred_by' => '',
             'notes' => 'Alta rápida desde la agenda.',
         ];
@@ -660,11 +697,14 @@ final class AppointmentController extends Controller
         $procedures = $request->input('procedures', []);
         $procedures = is_array($procedures) ? array_map('intval', $procedures) : [];
         $procedures = array_values(array_filter($procedures, static fn (int $p): bool => $p > 0));
+        $birthDate = trim((string) $request->input('new_patient_birth_date', ''));
 
         return [
+            'wa_request_id' => (int) $request->input('wa_request_id', 0),
             'patient_id' => (int) $request->input('patient_id', 0),
             'new_patient_name' => trim((string) $request->input('new_patient_name', '')),
             'new_patient_phone' => trim((string) $request->input('new_patient_phone', '')),
+            'new_patient_birth_date' => preg_match('/^\d{4}-\d{2}-\d{2}$/', $birthDate) === 1 ? $birthDate : '',
             'provider_id' => (int) $request->input('provider_id', 0),
             'chair_id' => (int) $request->input('chair_id', 0),
             'fecha' => trim((string) $request->input('fecha', '')),

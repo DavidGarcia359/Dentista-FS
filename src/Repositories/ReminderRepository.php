@@ -167,12 +167,15 @@ final class ReminderRepository
              JOIN appointments a ON a.id = r.appointment_id
              JOIN patients p ON p.id = a.patient_id
              JOIN providers pv ON pv.id = a.provider_id
-             WHERE r.recipient_phone IN (?, ?)
+             WHERE r.recipient_phone IN (?, ?, ?)
                AND a.status IN (\'scheduled\', \'confirmed\', \'rescheduled\')
-             ORDER BY r.sent_at DESC, a.starts_at ASC, r.id DESC
+             ORDER BY
+               CASE WHEN a.starts_at >= NOW() THEN 0 ELSE 1 END ASC,
+               CASE WHEN a.status = \'scheduled\' THEN 0 ELSE 1 END ASC,
+               r.id DESC
              LIMIT 1'
         );
-        $stmt->execute([$variant52, $variant521]);
+        $stmt->execute([$last10, $variant52, $variant521]);
         $row = $stmt->fetch(PDO::FETCH_ASSOC);
 
         return $row === false ? null : $row;

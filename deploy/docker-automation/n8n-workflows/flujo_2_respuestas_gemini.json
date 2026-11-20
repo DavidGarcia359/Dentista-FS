@@ -1,5 +1,5 @@
 {
-  "name": "Dental FS - 2. Recepción de Respuestas WhatsApp con Gemini AI",
+  "name": "Dental FS - 2. Asistente IA Libre con Gemini y Herramientas",
   "nodes": [
     {
       "parameters": {
@@ -11,7 +11,7 @@
       "name": "Webhook WAHA (Mensaje Entrante)",
       "type": "n8n-nodes-base.webhook",
       "typeVersion": 2,
-      "position": [220, 300],
+      "position": [180, 300],
       "webhookId": "waha-incoming"
     },
     {
@@ -40,6 +40,24 @@
                 "type": "string",
                 "operation": "notEmpty"
               }
+            },
+            {
+              "id": "cond-3",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@g.us",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "cond-4",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@broadcast",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
             }
           ],
           "combinator": "and"
@@ -50,30 +68,21 @@
       "name": "Filtrar Mensajes del Paciente",
       "type": "n8n-nodes-base.if",
       "typeVersion": 2.1,
-      "position": [440, 300]
+      "position": [400, 300]
     },
     {
       "parameters": {
-        "method": "POST",
-        "url": "https://generativelanguage.googleapis.com/v1beta/models/gemini-3.8-flash:generateContent?key=TU_GEMINI_API_KEY_AQUI",
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"contents\": [{\n    \"parts\": [{\n      \"text\": {{ JSON.stringify(\"Eres el asistente de un consultorio dental. Clasifica el siguiente mensaje de un paciente respecto a su cita dental en UNA SOLA PALABRA exacta de esta lista: confirmed, cannot_attend, rescheduled, other.\\n- Usa 'confirmed' si confirma que sí asistirá.\\n- Usa 'cannot_attend' si dice que no podrá asistir o cancela.\\n- Usa 'rescheduled' si pide cambiar fecha u hora.\\n- Usa 'other' si es cualquier otra duda o saludo sin decisión.\\n\\nMensaje del paciente: \" + $json.body.payload.body) }}\n    }]\n  }]\n}",
-        "options": {
-          "timeout": 10000
-        }
-      },
-      "id": "b1b2c3d4-0003-4000-8000-000000000003",
-      "name": "Clasificar con Gemini AI",
-      "type": "n8n-nodes-base.httpRequest",
-      "typeVersion": 4.2,
-      "position": [660, 280],
-      "onError": "continueRegularOutput"
-    },
-    {
-      "parameters": {
-        "method": "POST",
-        "url": "http://host.docker.internal:8000/api/reminders/status",
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/api/bot/context",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $json.body.payload._data?.key?.remoteJidAlt || $json.body.payload._data?.key?.participantAlt || $json.body.payload.from }}"
+            }
+          ]
+        },
         "sendHeaders": true,
         "headerParameters": {
           "parameters": [
@@ -83,16 +92,229 @@
             }
           ]
         },
-        "sendBody": true,
-        "specifyBody": "json",
-        "jsonBody": "={\n  \"phone\": {{ JSON.stringify($('Webhook WAHA (Mensaje Entrante)').item.json.body.payload._data?.key?.remoteJidAlt || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from) }},\n  \"response\": {{ JSON.stringify(($json.candidates?.[0]?.content?.parts?.[0]?.text || 'other').trim().toLowerCase()) }},\n  \"notes\": {{ JSON.stringify('WhatsApp: ' + $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.body) }}\n}",
         "options": {}
       },
-      "id": "b1b2c3d4-0004-4000-8000-000000000004",
-      "name": "Actualizar Cita en Dental FS",
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Obtener Contexto Dental FS",
       "type": "n8n-nodes-base.httpRequest",
       "typeVersion": 4.2,
-      "position": [900, 280]
+      "position": [640, 280]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.body }}",
+        "options": {
+          "systemMessage": "=Eres el asistente virtual de WhatsApp de {{ $json.clinic.name }} (consultorio dental en {{ $json.clinic.address }}).\nHablas en español mexicano natural, cálido, profesional y conciso (estilo WhatsApp, sin sonar robótico ni pegar menús rígidos si la conversación fluye natural).\n\n=== CONTEXTO EN TIEMPO REAL DE LA CLÍNICA Y DEL CLIENTE ===\n- Fecha y hora actual: {{ $json.current_time.day_of_week }} {{ $json.current_time.date_mx }} ({{ $json.current_time.date }}), {{ $json.current_time.time }} hrs. Mañana es {{ $json.current_time.tomorrow_date }}.\n- Teléfono normalizado del cliente: {{ $json.patient.phone }}\n- ¿Cliente registrado en BD?: {{ $json.patient.registered ? 'SÍ — Nombre: ' + $json.patient.full_name + ' (puedes llamarlo ' + $json.patient.first_name + ')' : 'NO (es un cliente nuevo)' }}\n- Cita pendiente actual del cliente: {{ $json.active_appointment ? JSON.stringify($json.active_appointment) : 'Ninguna' }}\n- Horario general de la clínica: {{ JSON.stringify($json.clinic.business_hours) }}\n- Política de anticipos: {{ $json.clinic.deposit_policy }}\n- Dentistas activos: {{ JSON.stringify($json.providers) }}\n- Catálogo de servicios/tratamientos (precios en MXN, duración en minutos y anticipo): {{ JSON.stringify($json.procedures) }}\n\n=== REGLAS DE ATENCIÓN (ÚSALAS CON LIBERTAD CONVERSACIONAL) ===\n1. SALUDOS: Si el cliente saluda (ej. \"buenos días\", \"hola\"), salúdalo de forma natural acorde a la hora del día. Si está registrado en BD, usa su nombre; si es nuevo, salúdalo cordialmente sin inventar nombre. Ofrécele ayuda de forma amigable (puede preguntar por horarios, precios de tratamientos, confirmar/cancelar su cita o hablar directo con el dentista).\n2. PRECIOS Y SERVICIOS:\n   - Si pregunta en general por precios sin decir qué servicio, pregúntale amablemente qué tratamiento le interesa (sin soltarle un texto enorme innecesario).\n   - Si pregunta qué servicios ofrecen, muéstrale la lista real del catálogo.\n   - Si pregunta por uno o varios servicios específicos (o por precio y duración), dale el precio real en MXN y el tiempo aproximado en minutos usando el catálogo.\n3. HORARIOS DISPONIBLES:\n   - Si pide ver horarios pero NO dijo qué día, pregúntale para qué día le gustaría consultar.\n   - Cuando ya sepas el día, llama SIEMPRE a la herramienta `consultar_horarios_disponibles` con la fecha en formato YYYY-MM-DD (y la duración en minutos del servicio si ya mencionó alguno).\n   - Al mostrar los horarios libres, menciona SIEMPRE con qué dentista está disponible cada horario.\n4. APARTAR / AGENDAR CITA:\n   - Cuando el cliente elija un horario concreto (y día), llama a la herramienta `registrar_solicitud_cita_o_dentista` con `request_type: \"appointment\"`.\n   - Si la herramienta responde `available: false` (porque alguien más tomó esa hora mientras el cliente respondía), avísale con tacto que ese horario acaba de ocuparse y ofrécele las alternativas libres que devuelve la herramienta.\n   - Si el cliente NO está registrado y aún no te da su **nombre completo** y **fecha de nacimiento**, pídeselos de forma natural antes de completar el registro.\n   - Cuando la herramienta devuelva `saved: true`, confírmale el día, la hora, el dentista asignado, indícale el monto de anticipo requerido (`$deposit_amount MXN`) para asegurar su lugar en la agenda (explicando que sin anticipo alguien más podría tomar el espacio), y dile que en un momento el dentista o nuestro asistente se pondrá en contacto personalmente para verificar la transferencia y dejar confirmada su cita.\n5. HABLAR CON EL DENTISTA:\n   - Si el cliente pide hablar directamente con el dentista o tiene un caso que requiere atención humana directa, llama a `registrar_solicitud_cita_o_dentista` con `request_type: \"talk_to_dentist\"` y dile amablemente que en un momento lo pondrán en contacto con el dentista.\n6. CONFIRMAR / CANCELAR / REPROGRAMAR CITA EXISTENTE:\n   - Si el cliente tiene una cita activa y dice que sí asistirá, que cancela o que quiere cambiarla, llama a `actualizar_cita_existente` con `action`: `confirmed`, `cannot_attend` o `rescheduled`, y respóndele confirmando el cambio.\n7. HONESTIDAD: Nunca inventes horarios, precios ni dentistas que no estén en el contexto o en las herramientas."
+        }
+      },
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Asistente IA Dental FS",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [920, 280]
+    },
+    {
+      "parameters": {
+        "modelName": "models/gemini-2.5-flash",
+        "options": {
+          "temperature": 0.6
+        }
+      },
+      "id": "b1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Google Gemini Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatGoogleGemini",
+      "typeVersion": 1,
+      "position": [760, 540]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Obtener Contexto Dental FS').item.json.patient.phone || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from }}",
+        "contextWindowLength": 12
+      },
+      "id": "b1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Memoria de Conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [920, 540]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta en tiempo real los horarios libres de la clínica dental para una fecha específica (YYYY-MM-DD), desglosados por dentista. Úsala siempre que el cliente pregunte por disponibilidad de un día.",
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/api/bot/availability",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "date",
+              "valueProvider": "modelRequired"
+            },
+            {
+              "name": "duration",
+              "valueProvider": "modelOptional"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0007-4000-8000-000000000007",
+      "name": "consultar_horarios_disponibles",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [1080, 540]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Valida en tiempo real si un horario sigue libre y registra una solicitud de cita (request_type='appointment') o una solicitud para hablar con el dentista (request_type='talk_to_dentist') para que aparezca en el panel de WhatsApp del consultorio. Para citas envía: phone, request_type='appointment', date (YYYY-MM-DD), time (HH:MM), provider_id (opcional), procedure_id (opcional), patient_name y patient_birth_date (YYYY-MM-DD, obligatorios si el cliente NO está registrado), y notes.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/bot/request",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"phone\": \"{phone}\",\n  \"request_type\": \"{request_type}\",\n  \"date\": \"{date}\",\n  \"time\": \"{time}\",\n  \"provider_id\": \"{provider_id}\",\n  \"procedure_id\": \"{procedure_id}\",\n  \"patient_name\": \"{patient_name}\",\n  \"patient_birth_date\": \"{patient_birth_date}\",\n  \"notes\": \"{notes}\"\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "phone",
+              "description": "Teléfono de 10 dígitos del cliente",
+              "type": "string"
+            },
+            {
+              "name": "request_type",
+              "description": "'appointment' para apartar cita o 'talk_to_dentist' para hablar con el dentista",
+              "type": "string"
+            },
+            {
+              "name": "date",
+              "description": "Fecha deseada YYYY-MM-DD (vacío si es talk_to_dentist)",
+              "type": "string"
+            },
+            {
+              "name": "time",
+              "description": "Hora deseada en formato 24h HH:MM (ej. 16:00; vacío si es talk_to_dentist)",
+              "type": "string"
+            },
+            {
+              "name": "provider_id",
+              "description": "ID numérico del dentista elegido o vacío",
+              "type": "string"
+            },
+            {
+              "name": "procedure_id",
+              "description": "ID numérico del procedimiento/tratamiento o vacío",
+              "type": "string"
+            },
+            {
+              "name": "patient_name",
+              "description": "Nombre completo del cliente (si no está registrado)",
+              "type": "string"
+            },
+            {
+              "name": "patient_birth_date",
+              "description": "Fecha de nacimiento YYYY-MM-DD (si no está registrado)",
+              "type": "string"
+            },
+            {
+              "name": "notes",
+              "description": "Breve resumen de lo que pidió el cliente",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0008-4000-8000-000000000008",
+      "name": "registrar_solicitud_cita_o_dentista",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [1260, 540]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Actualiza el estado de una cita ya programada del paciente en Dental FS cuando confirma asistencia, cancela o pide reprogramar.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/bot/appointment-action",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "{\n  \"phone\": \"{phone}\",\n  \"action\": \"{action}\",\n  \"notes\": \"{notes}\"\n}",
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "phone",
+              "description": "Teléfono de 10 dígitos del paciente",
+              "type": "string"
+            },
+            {
+              "name": "action",
+              "description": "Exactamente uno de: confirmed, cannot_attend, rescheduled",
+              "type": "string"
+            },
+            {
+              "name": "notes",
+              "description": "Motivo o comentario del paciente",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0009-4000-8000-000000000009",
+      "name": "actualizar_cita_existente",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [1440, 540]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_waha_key_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": {{ JSON.stringify($('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from) }},\n  \"text\": {{ JSON.stringify($json.output) }}\n}",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Responder al Cliente vía WAHA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1260, 280]
     }
   ],
   "connections": {
@@ -111,19 +333,85 @@
       "main": [
         [
           {
-            "node": "Clasificar con Gemini AI",
+            "node": "Obtener Contexto Dental FS",
             "type": "main",
             "index": 0
           }
         ]
       ]
     },
-    "Clasificar con Gemini AI": {
+    "Obtener Contexto Dental FS": {
       "main": [
         [
           {
-            "node": "Actualizar Cita en Dental FS",
+            "node": "Asistente IA Dental FS",
             "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente IA Dental FS": {
+      "main": [
+        [
+          {
+            "node": "Responder al Cliente vía WAHA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Google Gemini Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de Conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_horarios_disponibles": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_solicitud_cita_o_dentista": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "actualizar_cita_existente": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
             "index": 0
           }
         ]

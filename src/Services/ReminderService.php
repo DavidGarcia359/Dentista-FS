@@ -112,7 +112,7 @@ final class ReminderService
         }
 
         $wahaUrl = rtrim((string) Env::get('WAHA_API_URL', 'http://localhost:3000'), '/');
-        $wahaKey = (string) Env::get('WAHA_API_KEY', 'c934b9d4ff764930af1bd10b1e16ff01');
+        $wahaKey = (string) Env::get('WAHA_API_KEY', 'dentalfs_waha_key_12345');
 
         $payload = json_encode([
             'session' => 'default',
@@ -173,7 +173,7 @@ final class ReminderService
         }
 
         $wahaUrl = rtrim((string) Env::get('WAHA_API_URL', 'http://localhost:3000'), '/');
-        $wahaKey = (string) Env::get('WAHA_API_KEY', 'c934b9d4ff764930af1bd10b1e16ff01');
+        $wahaKey = (string) Env::get('WAHA_API_KEY', 'dentalfs_waha_key_12345');
 
         $payload = json_encode([
             'session' => 'default',
@@ -240,7 +240,7 @@ final class ReminderService
     private function resolveWahaLid(string $lid): ?string
     {
         $wahaUrl = rtrim((string) Env::get('WAHA_API_URL', 'http://localhost:3000'), '/');
-        $wahaKey = (string) Env::get('WAHA_API_KEY', 'c934b9d4ff764930af1bd10b1e16ff01');
+        $wahaKey = (string) Env::get('WAHA_API_KEY', 'dentalfs_waha_key_12345');
 
         $ctx = stream_context_create([
             'http' => [

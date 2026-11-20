@@ -35,6 +35,9 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
     <?= \Dental\Core\Csrf::field() ?>
     <input type="hidden" name="hora" :value="hora">
     <input type="hidden" name="duration" :value="duration">
+    <?php if ((int) $val('wa_request_id', 0) > 0): ?>
+        <input type="hidden" name="wa_request_id" value="<?= (int) $val('wa_request_id') ?>">
+    <?php endif; ?>
 
     <div class="grid gap-4 sm:grid-cols-2">
         <label class="flex items-center gap-2 sm:col-span-2">
@@ -43,39 +46,81 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">¿Es un paciente nuevo?</span>
         </label>
 
+        <?php
+        $patientOptions = array_map(static fn (array $pt): array => [
+            'id' => (int) $pt['id'],
+            'name' => trim($pt['first_name'] . ' ' . $pt['last_name']),
+            'phone' => (string) $pt['phone'],
+            'label' => trim($pt['first_name'] . ' ' . $pt['last_name']) . ' — ' . $pt['phone'],
+        ], $patients);
+        ?>
         <template x-if="!nuevo">
-            <div class="sm:col-span-2 space-y-1.5" x-data="{
-                filtro: '',
-                matches(text) {
-                    if (!this.filtro.trim()) return true;
-                    return text.toLowerCase().includes(this.filtro.toLowerCase());
-                }
-            }">
-                <div class="flex flex-wrap items-center justify-between gap-2">
-                    <label for="select-patient-id" class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</label>
-                    <div class="relative">
-                        <input type="text" x-model="filtro" placeholder="🔍 Escribe nombre o celular..."
-                               class="text-xs rounded-md border border-gray-300 px-2.5 py-1 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text w-56">
-                        <button type="button" x-show="filtro" @click="filtro = ''" class="absolute right-2 top-0.5 text-sm text-gray-400 hover:text-gray-600">&times;</button>
+            <div class="sm:col-span-2 relative"
+                 x-data="patientCombobox(<?= $e(json_encode($patientOptions, JSON_UNESCAPED_UNICODE)) ?>, '<?= (int) $val('patient_id') ?>')"
+                 @click.outside="open = false">
+                <label for="select-patient-id" class="block text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</label>
+                <input type="hidden" name="patient_id" :value="selectedId">
+                <div class="relative mt-1">
+                    <input id="select-patient-id"
+                           type="text"
+                           x-ref="patientInput"
+                           x-model="query"
+                           @focus="onFocus($event)"
+                           @click="open = true"
+                           @input="onInput()"
+                           @blur="onBlur()"
+                           @keydown.arrow-down.prevent="moveDown()"
+                           @keydown.arrow-up.prevent="moveUp()"
+                           @keydown.enter.prevent="confirmHighlight()"
+                           @keydown.escape="open = false"
+                           autocomplete="off"
+                           required
+                           placeholder="Escribe el nombre o teléfono del paciente..."
+                           class="w-full rounded-lg border border-gray-300 py-2.5 pl-3 pr-16 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                    <div class="absolute inset-y-0 right-0 flex items-center gap-1 pr-2.5">
+                        <button type="button"
+                                x-show="query.length > 0"
+                                @mousedown.prevent="clear($refs.patientInput)"
+                                title="Limpiar"
+                                class="rounded p-1 text-base leading-none text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                            &times;
+                        </button>
+                        <button type="button"
+                                @mousedown.prevent="open = !open; if (open) $refs.patientInput.focus()"
+                                tabindex="-1"
+                                class="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                            <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                                <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                            </svg>
+                        </button>
                     </div>
                 </div>
-                <select id="select-patient-id" name="patient_id" required
-                        class="w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                    <option value="">— Selecciona un paciente —</option>
-                    <?php foreach ($patients as $pt): ?>
-                        <?php $fullText = trim($pt['first_name'] . ' ' . $pt['last_name']) . ' — ' . $pt['phone']; ?>
-                        <option value="<?= (int) $pt['id'] ?>"
-                                x-show="matches('<?= $e(addslashes($fullText)) ?>')"
-                                <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
-                            <?= $e($fullText) ?>
-                        </option>
-                    <?php endforeach; ?>
-                </select>
+
+                <div x-show="open"
+                     x-cloak
+                     class="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/15 dark:bg-night-elevated">
+                    <template x-for="(pt, idx) in filtered()" :key="pt.id">
+                        <button type="button"
+                                @mousedown.prevent="select(pt)"
+                                @mouseenter="highlightIdx = idx"
+                                :class="idx === highlightIdx || String(pt.id) === String(selectedId)
+                                    ? 'bg-navy text-white dark:bg-gold dark:text-navy'
+                                    : 'text-gray-800 hover:bg-gold/10 dark:text-night-text dark:hover:bg-white/10'"
+                                class="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition">
+                            <span class="font-medium" x-text="pt.name"></span>
+                            <span class="text-xs opacity-80" x-text="pt.phone"></span>
+                        </button>
+                    </template>
+                    <div x-show="filtered().length === 0"
+                         class="px-3 py-2.5 text-sm text-gray-500 dark:text-night-muted">
+                        No se encontraron pacientes con "<span x-text="query"></span>".
+                    </div>
+                </div>
             </div>
         </template>
 
         <template x-if="nuevo">
-            <div class="grid gap-4 sm:col-span-2 sm:grid-cols-2">
+            <div class="grid gap-4 sm:col-span-2 sm:grid-cols-3">
                 <label class="block">
                     <span class="text-sm font-medium text-gray-700 dark:text-night-text">Nombre completo *</span>
                     <input type="text" name="new_patient_name" required minlength="2" maxlength="120"
@@ -90,6 +135,12 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
                            value="<?= $e($val('new_patient_phone')) ?>"
                            class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
                     <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Se usa para el recordatorio por WhatsApp.</span>
+                </label>
+                <label class="block">
+                    <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha de nacimiento</span>
+                    <input type="date" name="new_patient_birth_date" max="<?= date('Y-m-d') ?>"
+                           value="<?= $e($val('new_patient_birth_date')) ?>"
+                           class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
                 </label>
             </div>
         </template>

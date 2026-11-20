@@ -75,6 +75,21 @@ final class ReminderApiController
 
         $reminderId = (int) $request->input('reminder_id', 0);
         $rawPhone = trim((string) ($request->input('phone') ?? $request->input('chat_id') ?? ''));
+        $status = strtolower(trim((string) $request->input('status', '')));
+        $rawResponse = strtolower(trim((string) $request->input('response', '')));
+        $response = (string) preg_replace('/[^a-z_]/', '', $rawResponse);
+        $notes = mb_substr(trim((string) $request->input('notes', '')), 0, 500);
+
+        if (
+            $rawPhone !== ''
+            && (str_contains($rawPhone, '@g.us') || str_contains($rawPhone, '@broadcast') || str_starts_with($rawPhone, 'status@'))
+        ) {
+            return Response::json([
+                'ok' => true,
+                'ignored' => true,
+                'reason' => 'group_or_broadcast',
+            ]);
+        }
 
         $reminder = null;
         if ($reminderId > 0) {
@@ -91,10 +106,6 @@ final class ReminderApiController
         }
 
         $id = (int) $reminder['id'];
-        $status = strtolower(trim((string) $request->input('status', '')));
-        $rawResponse = strtolower(trim((string) $request->input('response', '')));
-        $response = (string) preg_replace('/[^a-z_]/', '', $rawResponse);
-        $notes = mb_substr(trim((string) $request->input('notes', '')), 0, 500);
 
         if ($status === 'sent' && $response === '' && $notes === '') {
             $marked = $this->reminders->markSent($id, null);

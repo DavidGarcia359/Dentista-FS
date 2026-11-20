@@ -1,0 +1,642 @@
+{
+  "name": "Dental FS - 2. Asistente IA Derk Híbrido Rápido (Plantillas BD + Ollama 7B)",
+  "nodes": [
+    {
+      "parameters": {
+        "httpMethod": "POST",
+        "path": "waha-incoming",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0001-4000-8000-000000000001",
+      "name": "Webhook WAHA (Mensaje Entrante)",
+      "type": "n8n-nodes-base.webhook",
+      "typeVersion": 2,
+      "position": [140, 320],
+      "webhookId": "waha-incoming"
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-1",
+              "leftValue": "={{ $json.body.payload.fromMe }}",
+              "rightValue": false,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            },
+            {
+              "id": "cond-2",
+              "leftValue": "={{ $json.body.payload.body }}",
+              "rightValue": "",
+              "operator": {
+                "type": "string",
+                "operation": "notEmpty"
+              }
+            },
+            {
+              "id": "cond-3",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@g.us",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            },
+            {
+              "id": "cond-4",
+              "leftValue": "={{ $json.body.payload.from }}",
+              "rightValue": "@broadcast",
+              "operator": {
+                "type": "string",
+                "operation": "notContains"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0002-4000-8000-000000000002",
+      "name": "Filtro 1: Validar Mensaje de Paciente",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [360, 320]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/api/bot/context",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "phone",
+              "value": "={{ $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload._data?.key?.remoteJidAlt || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload._data?.key?.participantAlt || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from }}"
+            },
+            {
+              "name": "message",
+              "value": "={{ $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.body }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0003-4000-8000-000000000003",
+      "name": "Filtro 2: Validar Celular y Coincidencias BD",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [600, 320]
+    },
+    {
+      "parameters": {
+        "conditions": {
+          "options": {
+            "caseSensitive": true,
+            "leftValue": "",
+            "typeValidation": "strict"
+          },
+          "conditions": [
+            {
+              "id": "cond-fast-1",
+              "leftValue": "={{ $json.fast_handled }}",
+              "rightValue": true,
+              "operator": {
+                "type": "boolean",
+                "operation": "equals"
+              }
+            }
+          ],
+          "combinator": "and"
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0011-4000-8000-000000000011",
+      "name": "Filtro 3: ¿Coincidencia Rápida de Plantilla BD?",
+      "type": "n8n-nodes-base.if",
+      "typeVersion": 2.1,
+      "position": [840, 320]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_waha_key_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": {{ JSON.stringify($('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from) }},\n  \"text\": {{ JSON.stringify($json.fast_reply) }}\n}",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0012-4000-8000-000000000012",
+      "name": "Respuesta Instantánea Plantilla BD (WAHA)",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1120, 120]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $input.first().json;\nconst rawMsg = String($('Webhook WAHA (Mensaje Entrante)').first().json.body?.payload?.body || '').trim();\nconst lowerMsg = rawMsg.toLowerCase();\n\nconst todayStr = ctx.current_time?.date || '2026-11-19';\nconst tomorrowStr = ctx.current_time?.tomorrow_date || '2026-11-20';\nconst [curY, curM, curD] = todayStr.split('-').map(Number);\n\nlet targetDate = tomorrowStr;\nlet dateLabel = 'mañana (' + tomorrowStr + ')';\n\nconst months = {\n  'enero': 1, 'ene': 1,\n  'febrero': 2, 'feb': 2,\n  'marzo': 3, 'mar': 3,\n  'abril': 4, 'abr': 4,\n  'mayo': 5, 'may': 5,\n  'junio': 6, 'jun': 6,\n  'julio': 7, 'jul': 7,\n  'agosto': 8, 'ago': 8,\n  'septiembre': 9, 'sep': 9, 'setiembre': 9,\n  'octubre': 10, 'oct': 10,\n  'noviembre': 11, 'nov': 11,\n  'diciembre': 12, 'dic': 12\n};\n\nconst pad = (n) => String(n).padStart(2, '0');\n\nconst isoMatch = lowerMsg.match(/\\b(20\\d{2})[\\/-](\\d{1,2})[\\/-](\\d{1,2})\\b/);\nconst dmyMatch = lowerMsg.match(/\\b(\\d{1,2})[\\/-](\\d{1,2})(?:[\\/-](20\\d{2}))?\\b/);\nconst textDateMatch = lowerMsg.match(/\\b(\\d{1,2})\\s*(?:de\\s*)?(enero|febrero|marzo|abril|mayo|junio|julio|agosto|septiembre|setiembre|octubre|noviembre|diciembre|ene|feb|mar|abr|may|jun|jul|ago|sep|oct|nov|dic)\\b/);\n\nif (isoMatch) {\n  const y = Math.max(curY, Number(isoMatch[1]));\n  targetDate = `${y}-${pad(isoMatch[2])}-${pad(isoMatch[3])}`;\n  dateLabel = targetDate;\n} else if (textDateMatch) {\n  const d = Number(textDateMatch[1]);\n  const m = months[textDateMatch[2]] || curM;\n  targetDate = `${curY}-${pad(m)}-${pad(d)}`;\n  dateLabel = `${pad(d)}/${pad(m)}/${curY} (${targetDate})`;\n} else if (dmyMatch && Number(dmyMatch[2]) <= 12 && Number(dmyMatch[1]) <= 31) {\n  const d = Number(dmyMatch[1]);\n  const m = Number(dmyMatch[2]);\n  const y = dmyMatch[3] ? Math.max(curY, Number(dmyMatch[3])) : curY;\n  targetDate = `${y}-${pad(m)}-${pad(d)}`;\n  dateLabel = `${pad(d)}/${pad(m)}/${y} (${targetDate})`;\n} else if (/\\bpasado\\s+ma[ñn]ana\\b/.test(lowerMsg)) {\n  const dt = new Date(curY, curM - 1, curD + 2);\n  targetDate = `${dt.getFullYear()}-${pad(dt.getMonth() + 1)}-${pad(dt.getDate())}`;\n  dateLabel = `pasado mañana (${targetDate})`;\n} else if (/\\bma[ñn]ana\\b/.test(lowerMsg)) {\n  targetDate = tomorrowStr;\n  dateLabel = `mañana (${tomorrowStr})`;\n} else if (/\\bhoy\\b/.test(lowerMsg)) {\n  targetDate = todayStr;\n  dateLabel = `hoy (${todayStr})`;\n} else {\n  const dayMap = { 'domingo': 0, 'lunes': 1, 'martes': 2, 'miércoles': 3, 'miercoles': 3, 'jueves': 4, 'viernes': 5, 'sábado': 6, 'sabado': 6 };\n  for (const [dName, dIdx] of Object.entries(dayMap)) {\n    if (lowerMsg.includes(dName)) {\n      const base = new Date(curY, curM - 1, curD);\n      let diff = (dIdx - base.getDay() + 7) % 7;\n      const target = new Date(curY, curM - 1, curD + diff);\n      targetDate = `${target.getFullYear()}-${pad(target.getMonth() + 1)}-${pad(target.getDate())}`;\n      dateLabel = `${dName} (${targetDate})`;\n      break;\n    }\n  }\n}\n\nlet detectedTime = null;\nconst timeMatch = lowerMsg.match(/(?:a\\s+las\\s+|hora\\s+)?(\\d{1,2})(?::(\\d{2}))?\\s*(a\\.?m\\.?|p\\.?m\\.?|hrs?)?\\b/);\nif (timeMatch) {\n  const fullHit = timeMatch[0];\n  if (fullHit.includes(':') || /a\\s+las|am|pm|a\\.m|p\\.m|hrs/.test(fullHit)) {\n    let hh = Number(timeMatch[1]);\n    const mm = timeMatch[2] ? Number(timeMatch[2]) : 0;\n    const ampm = (timeMatch[3] || '').replace(/\\./g, '');\n    if (ampm === 'pm' && hh < 12) hh += 12;\n    else if (ampm === 'am' && hh === 12) hh = 0;\n    else if (!ampm && hh >= 1 && hh <= 7) hh += 12;\n    if (hh >= 8 && hh <= 20 && (mm === 0 || mm === 30)) {\n      detectedTime = `${pad(hh)}:${pad(mm)}`;\n    }\n  }\n}\n\nlet detectedProviderId = null;\nlet detectedProviderName = null;\nfor (const p of (ctx.providers || [])) {\n  const pLow = String(p.name || '').toLowerCase();\n  const cleanTokens = pLow.replace(/dr\\.?|dra\\.?/g, '').trim().split(/\\s+/).filter(Boolean);\n  if (lowerMsg.includes(pLow) || cleanTokens.some(tk => tk.length >= 3 && lowerMsg.includes(tk)) || (pLow.includes('erick') && lowerMsg.includes('eric'))) {\n    detectedProviderId = String(p.id);\n    detectedProviderName = p.name;\n    break;\n  }\n}\n\nreturn [{\n  json: {\n    ...ctx,\n    user_message: rawMsg,\n    target_date: targetDate,\n    target_date_label: dateLabel,\n    detected_time: detectedTime,\n    detected_provider_id: detectedProviderId,\n    detected_provider_name: detectedProviderName\n  }\n}];"
+      },
+      "id": "b1b2c3d4-0013-4000-8000-000000000013",
+      "name": "Filtro 4: Analizar Fecha y Celular",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1120, 400]
+    },
+    {
+      "parameters": {
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/api/bot/availability",
+        "sendQuery": true,
+        "queryParameters": {
+          "parameters": [
+            {
+              "name": "date",
+              "value": "={{ $json.target_date }}"
+            },
+            {
+              "name": "phone",
+              "value": "={{ $json.patient?.phone || '' }}"
+            },
+            {
+              "name": "auto_book_time",
+              "value": "={{ $json.detected_time || '' }}"
+            },
+            {
+              "name": "provider_id",
+              "value": "={{ $json.detected_provider_id || '' }}"
+            },
+            {
+              "name": "notes",
+              "value": "={{ $json.user_message || '' }}"
+            }
+          ]
+        },
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "options": {}
+      },
+      "id": "b1b2c3d4-0014-4000-8000-000000000014",
+      "name": "Filtro 5: Consultar Horarios Forzoso BD",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [1360, 400]
+    },
+    {
+      "parameters": {
+        "jsCode": "const ctx = $('Filtro 4: Analizar Fecha y Celular').first().json;\nconst avail = $input.first().json;\n\nconst clinicName = ctx.clinic?.name || 'Dental FS';\nconst clinicAddress = ctx.clinic?.address || 'Navojoa, Sonora';\nconst currentDay = ctx.current_time?.day_of_week || '';\nconst currentDateMx = ctx.current_time?.date_mx || '';\nconst currentDateIso = ctx.current_time?.date || '';\nconst currentTime = ctx.current_time?.time || '';\nconst tomorrowIso = ctx.current_time?.tomorrow_date || '';\n\nconst patient = ctx.patient || {};\nconst isRegistered = Boolean(patient.registered);\nconst patientPhone = patient.phone || '';\nconst patientName = patient.full_name || '';\nconst patientFirst = patient.first_name || '';\nconst patientBirth = patient.birth_date || '';\n\nconst resolvedDate = avail?.date || ctx.target_date || tomorrowIso;\nconst autoBooked = avail?.auto_booked || null;\n\nlet patientValidationBlock = '';\nif (isRegistered) {\n  patientValidationBlock = `✅ PACIENTE YA REGISTRADO EN BASE DE DATOS (Validado por su celular ${patientPhone}):\n- Nombre completo registrado: ${patientName} (puedes llamarle ${patientFirst})\n- Fecha de nacimiento registrada: ${patientBirth || 'Ya registrada'}\n- REGLA ESTRICTA: TIENES PROHIBIDO pedirle su nombre completo o su fecha de nacimiento, porque YA ESTÁ REGISTRADO en nuestro sistema.`;\n} else {\n  patientValidationBlock = `⚠️ PACIENTE NUEVO (El celular ${patientPhone} NO está registrado en la base de datos):\n- REGLA ESTRICTA: Si desea apartar una cita, necesitas que te indique su nombre completo y su fecha de nacimiento (DD/MM/AAAA).`;\n}\n\nlet activeApptBlock = 'Ninguna cita activa pendiente.';\nif (ctx.active_appointment) {\n  const ap = ctx.active_appointment;\n  activeApptBlock = `Tiene cita programada el ${ap.date} a las ${ap.time} hrs con ${ap.provider_name} (Estado: ${ap.status}).`;\n}\n\nconst providersList = (ctx.providers || []).map(p => `- ${p.name} (ID: ${p.id})${p.specialty ? ' [' + p.specialty + ']' : ''}`).join('\\n');\nconst proceduresList = (ctx.procedures || []).map(pr => `- ${pr.name} (ID: ${pr.id}): $${pr.base_price} MXN | Duración: ${pr.duration_minutes} min | Anticipo: $${pr.deposit_amount} MXN`).join('\\n');\n\nconst formatProvidersSlots = (list) => {\n  if (!Array.isArray(list) || list.length === 0) return 'Sin horarios disponibles.';\n  return list.map(p => {\n    const slots = Array.isArray(p.slots) && p.slots.length > 0 ? p.slots.join(', ') : 'Sin espacios libres';\n    return `* ${p.provider_name} (ID ${p.provider_id}): ${slots}`;\n  }).join('\\n');\n};\n\nconst todaySlotsText = formatProvidersSlots(ctx.availability_today);\nconst tomorrowSlotsText = formatProvidersSlots(ctx.availability_tomorrow);\n\nlet targetSlotsText = '';\nif (avail && avail.is_open === false) {\n  targetSlotsText = `La clínica está cerrada o la fecha ${avail.date} no está disponible (${avail.reason || 'cerrado'}).`;\n} else if (avail && Array.isArray(avail.providers)) {\n  targetSlotsText = formatProvidersSlots(avail.providers);\n} else {\n  targetSlotsText = tomorrowSlotsText;\n}\n\nlet enrichedUserMessage = ctx.user_message;\nif (autoBooked && autoBooked.saved) {\n  enrichedUserMessage += `\\n\\n[✅ CITA YA REGISTRADA AUTOMÁTICAMENTE EN EL SISTEMA DENTAL FS (Folio #${autoBooked.request_id}): Quedó registrada para el ${autoBooked.date_mx} a las ${autoBooked.time} hrs con ${autoBooked.provider_name}. YA NO necesitas llamar a ninguna herramienta. Solo confírmale amablemente al paciente que su solicitud de cita ya quedó guardada en el sistema, menciónale que el anticipo es de $${autoBooked.deposit_amount} MXN para asegurar su lugar y que en breve el asistente o el doctor se pondrá en contacto para verificar su transferencia.${!isRegistered ? ' Además, como es paciente nuevo, pídele su fecha de nacimiento si aún no la ha dado.' : ''}]`;\n} else if (autoBooked && autoBooked.available === false) {\n  enrichedUserMessage += `\\n\\n[❌ HORARIO OCUPADO EN SISTEMA: La hora ${autoBooked.requested_time} del ${avail.date_mx || resolvedDate} ya está ocupada. Avísale con amabilidad que esa hora no está libre y muéstrale los horarios disponibles reales de la sección 4.]`;\n}\n\nconst masterSystemPrompt = `Eres Derk, el asistente virtual de WhatsApp de ${clinicName} (ubicado en ${clinicAddress}).\nHablas en español mexicano natural, amable, directo y conciso (máximo 2 a 5 líneas por respuesta).\n\n=== 1. VALIDACIÓN AUTOMÁTICA DEL CELULAR DEL CLIENTE ===\n${patientValidationBlock}\n- Cita pendiente actual del cliente: ${activeApptBlock}\n\n=== 2. FECHA Y HORA ACTUAL EN TIEMPO REAL ===\n- Hoy es: ${currentDay} ${currentDateMx} (Fecha ISO: ${currentDateIso}), hora actual: ${currentTime} hrs.\n- Mañana es: ${tomorrowIso}.\n- El año actual es 2026. NUNCA digas que una fecha de noviembre o diciembre de 2026 ya pasó.\n\n=== 3. ÚNICOS DENTISTAS DE LA CLÍNICA (PROHIBIDO INVENTAR OTROS NOMBRES) ===\n${providersList}\n(PROHIBIDO inventar doctores como \"Dr. García\" o \"Dr. Martínez\". SOLO existen los dentistas de esta lista).\n\n=== 4. HORARIOS DISPONIBLES EN TIEMPO REAL (TODOS LOS DENTISTAS) ===\n>> Horarios libres para la fecha consultada (${avail.date_mx || resolvedDate} / ISO ${resolvedDate}):\n${targetSlotsText}\n\n>> Horarios libres para HOY (${currentDateIso}):\n${todaySlotsText}\n\n>> Horarios libres para MAÑANA (${tomorrowIso}):\n${tomorrowSlotsText}\n\n=== 5. CATÁLOGO DE TRATAMIENTOS Y PRECIOS REALES ===\n${proceduresList}\n\n=== 6. REGLAS OBLIGATORIAS DE RESPUESTA ===\n1. CUANDO PREGUNTEN POR HORARIOS DISPONIBLES:\n   - SIEMPRE muestra los horarios disponibles de TODOS LOS DENTISTAS que aparecen en la sección 4 para ese día.\n   - NUNCA le pidas al paciente que te diga una hora antes de mostrarle los horarios disponibles.\n2. CUANDO EL PACIENTE PIDA UNA CITA:\n   - Si ves la nota [✅ CITA YA REGISTRADA AUTOMÁTICAMENTE EN EL SISTEMA DENTAL FS], significa que la cita YA se guardó en la base de datos: confírmale los datos al cliente y el anticipo de $200 MXN sin pedirle que vuelva a confirmar.\n   - Si el paciente YA está registrado (${isRegistered ? 'SÍ está registrado como ' + patientName : 'NO está registrado'}), NO le pidas nombre ni fecha de nacimiento.\n3. SI PIDE HABLAR CON EL DENTISTA:\n   - Ejecuta \\`registrar_solicitud_cita_o_dentista\\` con request_type=\"talk_to_dentist\".`;\n\nreturn [{\n  json: {\n    patient_phone: patientPhone,\n    patient_name: patientName,\n    patient_birth_date: patientBirth,\n    is_registered: isRegistered,\n    target_date: resolvedDate,\n    user_message: enrichedUserMessage,\n    master_system_prompt: masterSystemPrompt\n  }\n}];"
+      },
+      "id": "b1b2c3d4-0015-4000-8000-000000000015",
+      "name": "Filtro 6: Construir Prompt Estructurado",
+      "type": "n8n-nodes-base.code",
+      "typeVersion": 2,
+      "position": [1600, 400]
+    },
+    {
+      "parameters": {
+        "promptType": "define",
+        "text": "={{ $json.user_message }}",
+        "options": {
+          "systemMessage": "={{ $json.master_system_prompt }}"
+        }
+      },
+      "id": "b1b2c3d4-0004-4000-8000-000000000004",
+      "name": "Asistente IA Dental FS",
+      "type": "@n8n/n8n-nodes-langchain.agent",
+      "typeVersion": 1.7,
+      "position": [1860, 400]
+    },
+    {
+      "parameters": {
+        "model": "qwen2.5:7b",
+        "options": {
+          "temperature": 0.1,
+          "numCtx": 8192
+        }
+      },
+      "id": "b1b2c3d4-0005-4000-8000-000000000005",
+      "name": "Ollama Chat Model",
+      "type": "@n8n/n8n-nodes-langchain.lmChatOllama",
+      "typeVersion": 1,
+      "position": [1700, 660]
+    },
+    {
+      "parameters": {
+        "sessionIdType": "customKey",
+        "sessionKey": "={{ $('Filtro 6: Construir Prompt Estructurado').item.json.patient_phone || $('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from }}",
+        "contextWindowLength": 6
+      },
+      "id": "b1b2c3d4-0006-4000-8000-000000000006",
+      "name": "Memoria de Conversación",
+      "type": "@n8n/n8n-nodes-langchain.memoryBufferWindow",
+      "typeVersion": 1.3,
+      "position": [1860, 660]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Consulta en tiempo real los horarios libres de todos los dentistas para una fecha específica en formato YYYY-MM-DD (ejemplo: 2026-11-21).",
+        "method": "GET",
+        "url": "http://host.docker.internal:8000/api/bot/availability",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendQuery": true,
+        "parametersQuery": {
+          "values": [
+            {
+              "name": "date",
+              "valueProvider": "modelRequired"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0007-4000-8000-000000000007",
+      "name": "consultar_horarios_disponibles",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2020, 660]
+    },
+    {
+      "parameters": {
+        "toolDescription": "OBLIGATORIA para guardar una cita en el sistema Dental FS (request_type='appointment') o solicitar hablar con el dentista (request_type='talk_to_dentist'). Úsala siempre que el paciente indique día y hora para su cita.",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/bot/request",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "keypair",
+        "parametersBody": {
+          "values": [
+            {
+              "name": "phone",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Filtro 6: Construir Prompt Estructurado').item.json.patient_phone }}"
+            },
+            {
+              "name": "request_type",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "date",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "time",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "provider_id",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "procedure_id",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "patient_name",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "patient_birth_date",
+              "valueProvider": "modelOptional"
+            },
+            {
+              "name": "notes",
+              "valueProvider": "modelOptional"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "request_type",
+              "description": "'appointment' para agendar cita o 'talk_to_dentist' para hablar con el dentista",
+              "type": "string"
+            },
+            {
+              "name": "date",
+              "description": "Fecha de la cita en formato YYYY-MM-DD (ejemplo: 2026-11-20)",
+              "type": "string"
+            },
+            {
+              "name": "time",
+              "description": "Hora de la cita en formato 24 horas HH:MM (ejemplo: 11:00 o 14:00)",
+              "type": "string"
+            },
+            {
+              "name": "provider_id",
+              "description": "ID numérico o nombre del dentista elegido (ej. '3' para Dr. Erick o '1' para Dra. Ejemplo)",
+              "type": "string"
+            },
+            {
+              "name": "procedure_id",
+              "description": "ID numérico o nombre del tratamiento (opcional)",
+              "type": "string"
+            },
+            {
+              "name": "patient_name",
+              "description": "Nombre completo del paciente (opcional si ya está registrado)",
+              "type": "string"
+            },
+            {
+              "name": "patient_birth_date",
+              "description": "Fecha de nacimiento YYYY-MM-DD (opcional si ya está registrado)",
+              "type": "string"
+            },
+            {
+              "name": "notes",
+              "description": "Nota opcional de la cita",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0008-4000-8000-000000000008",
+      "name": "registrar_solicitud_cita_o_dentista",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2200, 660]
+    },
+    {
+      "parameters": {
+        "toolDescription": "Actualiza el estado de una cita ya programada del paciente cuando confirma asistencia (confirmed), cancela (cannot_attend) o pide reprogramar (rescheduled).",
+        "method": "POST",
+        "url": "http://host.docker.internal:8000/api/bot/appointment-action",
+        "sendHeaders": true,
+        "parametersHeaders": {
+          "values": [
+            {
+              "name": "X-Api-Key",
+              "valueProvider": "fieldValue",
+              "value": "dentalfs_secret_token_change_me_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "keypair",
+        "parametersBody": {
+          "values": [
+            {
+              "name": "phone",
+              "valueProvider": "fieldValue",
+              "value": "={{ $('Filtro 6: Construir Prompt Estructurado').item.json.patient_phone }}"
+            },
+            {
+              "name": "action",
+              "valueProvider": "modelRequired"
+            },
+            {
+              "name": "notes",
+              "valueProvider": "modelOptional"
+            }
+          ]
+        },
+        "placeholderDefinitions": {
+          "values": [
+            {
+              "name": "action",
+              "description": "Exactamente uno de: confirmed, cannot_attend, rescheduled",
+              "type": "string"
+            },
+            {
+              "name": "notes",
+              "description": "Motivo o comentario opcional del paciente",
+              "type": "string"
+            }
+          ]
+        }
+      },
+      "id": "b1b2c3d4-0009-4000-8000-000000000009",
+      "name": "actualizar_cita_existente",
+      "type": "@n8n/n8n-nodes-langchain.toolHttpRequest",
+      "typeVersion": 1.1,
+      "position": [2380, 660]
+    },
+    {
+      "parameters": {
+        "method": "POST",
+        "url": "http://waha:3000/api/sendText",
+        "sendHeaders": true,
+        "headerParameters": {
+          "parameters": [
+            {
+              "name": "X-Api-Key",
+              "value": "dentalfs_waha_key_12345"
+            }
+          ]
+        },
+        "sendBody": true,
+        "specifyBody": "json",
+        "jsonBody": "={\n  \"session\": \"default\",\n  \"chatId\": {{ JSON.stringify($('Webhook WAHA (Mensaje Entrante)').item.json.body.payload.from) }},\n  \"text\": {{ JSON.stringify($json.output) }}\n}",
+        "options": {}
+      },
+      "id": "b1b2c3d4-0010-4000-8000-000000000010",
+      "name": "Responder al Cliente vía WAHA",
+      "type": "n8n-nodes-base.httpRequest",
+      "typeVersion": 4.2,
+      "position": [2220, 400]
+    }
+  ],
+  "connections": {
+    "Webhook WAHA (Mensaje Entrante)": {
+      "main": [
+        [
+          {
+            "node": "Filtro 1: Validar Mensaje de Paciente",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 1: Validar Mensaje de Paciente": {
+      "main": [
+        [
+          {
+            "node": "Filtro 2: Validar Celular y Coincidencias BD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 2: Validar Celular y Coincidencias BD": {
+      "main": [
+        [
+          {
+            "node": "Filtro 3: ¿Coincidencia Rápida de Plantilla BD?",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 3: ¿Coincidencia Rápida de Plantilla BD?": {
+      "main": [
+        [
+          {
+            "node": "Respuesta Instantánea Plantilla BD (WAHA)",
+            "type": "main",
+            "index": 0
+          }
+        ],
+        [
+          {
+            "node": "Filtro 4: Analizar Fecha y Celular",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 4: Analizar Fecha y Celular": {
+      "main": [
+        [
+          {
+            "node": "Filtro 5: Consultar Horarios Forzoso BD",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 5: Consultar Horarios Forzoso BD": {
+      "main": [
+        [
+          {
+            "node": "Filtro 6: Construir Prompt Estructurado",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Filtro 6: Construir Prompt Estructurado": {
+      "main": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Asistente IA Dental FS": {
+      "main": [
+        [
+          {
+            "node": "Responder al Cliente vía WAHA",
+            "type": "main",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Ollama Chat Model": {
+      "ai_languageModel": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_languageModel",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "Memoria de Conversación": {
+      "ai_memory": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_memory",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "consultar_horarios_disponibles": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "registrar_solicitud_cita_o_dentista": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    },
+    "actualizar_cita_existente": {
+      "ai_tool": [
+        [
+          {
+            "node": "Asistente IA Dental FS",
+            "type": "ai_tool",
+            "index": 0
+          }
+        ]
+      ]
+    }
+  },
+  "active": false,
+  "settings": {
+    "executionOrder": "v1"
+  }
+}

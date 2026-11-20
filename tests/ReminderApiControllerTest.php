@@ -110,7 +110,7 @@ final class ReminderApiControllerTest extends TestCase
         $this->assertSame(1, $data['count']);
         $this->assertSame($remId, $data['items'][0]['reminder_id']);
         $this->assertSame('526441112233', $data['items'][0]['phone']);
-        $this->assertSame('526441112233@c.us', $data['items'][0]['chat_id']);
+        $this->assertSame('5216441112233@c.us', $data['items'][0]['chat_id']);
         $this->assertStringContainsString('María API', $data['items'][0]['message']);
         $this->assertStringContainsString('Dra. Automatización', $data['items'][0]['message']);
     }

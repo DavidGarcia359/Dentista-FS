@@ -46,6 +46,32 @@ final class PatientRepository
         return $row === false ? null : $row;
     }
 
+    /**
+     * Busca un paciente activo por los últimos 10 dígitos de su teléfono.
+     *
+     * @return array<string, mixed>|null
+     */
+    public function findByPhone(string $phone): ?array
+    {
+        $digits = preg_replace('/\D+/', '', $phone) ?? '';
+        if (strlen($digits) < 10) {
+            return null;
+        }
+
+        $last10 = substr($digits, -10);
+        $stmt = $this->pdo->prepare(
+            'SELECT * FROM patients
+             WHERE deleted_at IS NULL
+               AND (phone = ? OR phone = ? OR phone LIKE ?)
+             ORDER BY id DESC
+             LIMIT 1'
+        );
+        $stmt->execute([$last10, '52' . $last10, '%' . $last10]);
+        $row = $stmt->fetch();
+
+        return $row === false ? null : $row;
+    }
+
     /** @param array<string, mixed> $data @return int id nuevo */
     public function create(array $data): int
     {

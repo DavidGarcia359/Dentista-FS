@@ -28,14 +28,11 @@ final class Request
         $body = $_POST;
 
         if ($body === []) {
-            $contentType = strtolower((string) ($_SERVER['CONTENT_TYPE'] ?? $_SERVER['HTTP_CONTENT_TYPE'] ?? ''));
-            if (str_contains($contentType, 'application/json')) {
-                $raw = file_get_contents('php://input');
-                if (is_string($raw) && $raw !== '') {
-                    $decoded = json_decode($raw, true);
-                    if (is_array($decoded)) {
-                        $body = $decoded;
-                    }
+            $raw = file_get_contents('php://input');
+            if (is_string($raw) && $raw !== '') {
+                $decoded = json_decode($raw, true);
+                if (is_array($decoded)) {
+                    $body = $decoded;
                 }
             }
         }

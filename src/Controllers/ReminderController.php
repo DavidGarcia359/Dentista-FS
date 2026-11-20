@@ -9,6 +9,7 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\AppointmentRepository;
+use Dental\Repositories\BotConversationRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Services\ReminderRules;
 use Dental\Services\ReminderService;
@@ -26,6 +27,7 @@ final class ReminderController extends Controller
         private ReminderService $reminders,
         private AppointmentRepository $appointments,
         private SettingRepository $settings,
+        private ?BotConversationRepository $botConversations = null,
     ) {
         parent::__construct($auth);
     }
@@ -43,13 +45,39 @@ final class ReminderController extends Controller
         unset($row);
 
         $times = ReminderRules::fromSetting($this->settings->get('reminder_rule'));
+        $waRequests = $this->botConversations !== null ? $this->botConversations->pendingAssistantRequests() : [];
 
         return $this->render('reminders/index', [
             'title' => 'Recordatorios pendientes',
             'due' => $due,
             'dueCount' => count($due),
             'confirmHours' => (int) $times['confirm'],
+            'whatsappRequests' => $waRequests,
         ]);
+    }
+
+    /** Elimina / descarta una solicitud de cita o contacto por WhatsApp. */
+    public function dismissWhatsapp(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.reminders')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) ($params['id'] ?? 0);
+        if ($id > 0 && $this->botConversations !== null) {
+            $this->botConversations->dismiss($id);
+        }
+
+        $redirectTo = trim((string) $request->input('redirect_to', '/recordatorios'));
+        if (! str_starts_with($redirectTo, '/agenda') && ! str_starts_with($redirectTo, '/recordatorios')) {
+            $redirectTo = '/recordatorios';
+        }
+
+        return $this->flashTo($redirectTo, 'Solicitud de WhatsApp descartada.');
     }
 
     /** Envía el mensaje por WAHA (o redirige a wa.me como respaldo) y marca como enviado. */
