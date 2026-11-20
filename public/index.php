@@ -127,7 +127,11 @@ $router->post(
 );
 $router->get(
     '/dashboard',
-    static fn (Request $request): Response => (new DashboardController($makeAuth(), new AppointmentRepository(Database::instance())))->index($request),
+    static fn (Request $request): Response => (new DashboardController(
+        $makeAuth(),
+        new AppointmentRepository(Database::instance()),
+        new SettingRepository(Database::instance()),
+    ))->index($request),
     'dashboard',
 );
 
@@ -166,10 +170,12 @@ $makeAttachments = static fn (): AttachmentController => new AttachmentControlle
 $makeProviders = static fn (): ProviderController => new ProviderController(
     $makeAuth(),
     new ProviderRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeChairs = static fn (): ChairController => new ChairController(
     $makeAuth(),
     new ChairRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeProcedures = static fn (): ProcedureController => new ProcedureController(
     $makeAuth(),
@@ -195,7 +201,7 @@ $makeReports = static fn (): ReportController => new ReportController(
     $makeAuth(),
     new ReportRepository(Database::instance()),
 );
-$makeAppointments = static function () use ($makeAuth): AppointmentController {
+$makeAppointments = static function () use ($makeAuth, $root): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
     $blocks = new ProviderBlockRepository(Database::instance());
     $schedule = new ScheduleService(
@@ -221,6 +227,9 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new ClinicalNoteRepository(Database::instance()),
         new TreatmentPlanRepository(Database::instance()),
         $blocks,
+        new PaymentRepository(Database::instance()),
+        new AttachmentRepository(Database::instance()),
+        new AttachmentService($root . '/storage'),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {

@@ -9,11 +9,16 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\ProviderRepository;
+use Dental\Repositories\SettingRepository;
+use Dental\Support\ColorPalette;
 
 final class ProviderController extends Controller
 {
-    public function __construct(Auth $auth, private ProviderRepository $providers)
-    {
+    public function __construct(
+        Auth $auth,
+        private ProviderRepository $providers,
+        private ?SettingRepository $settings = null,
+    ) {
         parent::__construct($auth);
     }
 
@@ -26,6 +31,7 @@ final class ProviderController extends Controller
         return $this->render('providers/index', [
             'title' => 'Dentistas',
             'providers' => $this->providers->all(),
+            'providerColors' => $this->colorMap(),
         ]);
     }
 
@@ -38,6 +44,8 @@ final class ProviderController extends Controller
         return $this->render('providers/form', [
             'title' => 'Nuevo dentista',
             'provider' => null,
+            'colorKey' => '',
+            'colorPresets' => ColorPalette::PROVIDER_PRESETS,
             'errors' => [],
         ]);
     }
@@ -59,12 +67,15 @@ final class ProviderController extends Controller
             return $this->render('providers/form', [
                 'title' => 'Nuevo dentista',
                 'provider' => null,
+                'colorKey' => $data['color'],
+                'colorPresets' => ColorPalette::PROVIDER_PRESETS,
                 'errors' => $errors,
                 'old' => $data,
             ]);
         }
 
-        $this->providers->create($data);
+        $id = $this->providers->create($data);
+        $this->saveColor($id, $data['color']);
 
         return $this->flashTo('/dentistas', 'Dentista registrado.');
     }
@@ -81,9 +92,14 @@ final class ProviderController extends Controller
             return Response::html('Dentista no encontrado.', 404);
         }
 
+        $colors = $this->colorMap();
+        $resolved = ColorPalette::provider((int) $provider['id'], $colors);
+
         return $this->render('providers/form', [
             'title' => 'Editar dentista',
             'provider' => $provider,
+            'colorKey' => $resolved['key'],
+            'colorPresets' => ColorPalette::PROVIDER_PRESETS,
             'errors' => [],
         ]);
     }
@@ -112,11 +128,14 @@ final class ProviderController extends Controller
             return $this->render('providers/form', [
                 'title' => 'Editar dentista',
                 'provider' => $provider + $data,
+                'colorKey' => $data['color'],
+                'colorPresets' => ColorPalette::PROVIDER_PRESETS,
                 'errors' => $errors,
             ]);
         }
 
         $this->providers->update($id, $data);
+        $this->saveColor($id, $data['color']);
 
         return $this->flashTo('/dentistas', 'Cambios guardados.');
     }
@@ -147,13 +166,35 @@ final class ProviderController extends Controller
     {
         $type = (string) $request->input('type', 'internal');
 
+        $color = trim((string) $request->input('color', ''));
+
         return [
             'name' => trim((string) $request->input('name', '')),
             'type' => in_array($type, ['internal', 'guest'], true) ? $type : 'internal',
             'specialty' => trim((string) $request->input('specialty', '')),
             'phone' => trim((string) $request->input('phone', '')),
             'email' => trim((string) $request->input('email', '')),
+            'color' => isset(ColorPalette::PROVIDER_PRESETS[$color]) ? $color : '',
         ];
+    }
+
+    /** @return array<int, string> */
+    private function colorMap(): array
+    {
+        return $this->settings !== null
+            ? ColorPalette::parseColorMap($this->settings->get('provider_colors'))
+            : [];
+    }
+
+    private function saveColor(int $providerId, string $color): void
+    {
+        if ($this->settings === null || $providerId <= 0 || ! isset(ColorPalette::PROVIDER_PRESETS[$color])) {
+            return;
+        }
+
+        $map = $this->colorMap();
+        $map[$providerId] = $color;
+        $this->settings->set('provider_colors', ColorPalette::encodeColorMap($map));
     }
 
     /** @param array<string, mixed> $data @return array<string, string> */

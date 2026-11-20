@@ -1,11 +1,17 @@
 <?php
+use Dental\Support\ColorPalette;
+
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
 $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 $isToday = $date === date('Y-m-d');
 $isPast = $date < date('Y-m-d');
+$returnUrl = $returnUrl ?? ('/agenda?fecha=' . $date);
+$providerColorMap = $providerColors ?? [];
+$chairColorMap = $chairColors ?? [];
+$canManage = ! empty($canManageAppointments);
 
-// Fecha larga en español: "lunes 26 de octubre de 2026".
+// Fecha larga en español: "Jueves 19 de noviembre de 2026".
 $diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
 $fechaLarga = $diasSemana[(int) date('w', strtotime($date))]
@@ -26,8 +32,9 @@ $totalHeight = (int) ($totalMin * $pxPerMin);
 $nowMin = ((int) date('G')) * 60 + (int) date('i');
 $showNow = $isToday && ! $closed && $nowMin >= $startMin && $nowMin <= $endMin;
 
-// Línea de tiempo por bloques de 30 min para el selector visual de Hora Muerta (tablet).
+// Línea de tiempo por bloques de 30 min para Hora Muerta y Plantilla de horarios disponibles.
 $agendaTimeline = [];
+$availProvidersMeta = [];
 if (! $closed && ! empty($providers)) {
     $buildSlots = static function (array $appts, array $blks) use ($date, $startMin, $endMin): array {
         $slots = [];
@@ -71,105 +78,38 @@ if (! $closed && ! empty($providers)) {
     $allBlks = $globalBlocks ?? [];
     foreach ($providers as $pv) {
         $pid = (int) $pv['id'];
+        $pvColor = ColorPalette::provider($pid, $providerColorMap);
         $pAppts = $byProvider[$pid] ?? [];
         $pBlks = array_merge($globalBlocks ?? [], $blocksByProvider[$pid] ?? []);
         $agendaTimeline[(string) $pid] = $buildSlots($pAppts, $pBlks);
         $allAppts = array_merge($allAppts, $pAppts);
         $allBlks = array_merge($allBlks, $blocksByProvider[$pid] ?? []);
+        $availProvidersMeta[] = [
+            'id' => $pid,
+            'name' => (string) $pv['name'],
+            'specialty' => (string) ($pv['specialty'] ?? ''),
+            'type' => (string) ($pv['type'] ?? 'internal'),
+            'dot' => $pvColor['dot'],
+        ];
     }
     $agendaTimeline['0'] = $buildSlots($allAppts, $allBlks);
 }
 
-$colorFor = static function (string $status): string {
-    return match ($status) {
-        'completed' => 'border-green-400 bg-green-50 text-green-900 dark:bg-green-500/15 dark:text-green-200',
-        'in_attention' => 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
-        'confirmed' => 'border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-500/15 dark:text-blue-200',
-        'rescheduled' => 'border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-500/15 dark:text-purple-200',
-        default => 'border-gold bg-navy text-white',
-    };
-};
+$boardMeta = [
+    'date' => $date,
+    'fechaLarga' => $fechaLarga,
+    'clinicName' => (string) ($clinicName ?? 'Dental FS'),
+    'isToday' => $isToday,
+    'nowTime' => date('H:i'),
+    'providers' => $availProvidersMeta,
+];
 ?>
 <div id="agenda-day" class="mb-4">
-<script>
-window.agendaDayBoard = function (timeline, defaultProvider) {
-    return {
-        timeline: timeline || {},
-        slotMenu: false,
-        slotProviderId: defaultProvider,
-        slotProviderName: '',
-        slotHora: '',
-        blockModal: false,
-        blockProvider: String(defaultProvider),
-        selectedIndices: [],
-        blockReason: '',
-        openSlotAction(providerId, providerName, hora) {
-            this.slotProviderId = String(providerId);
-            this.slotProviderName = providerName;
-            this.slotHora = hora;
-            this.slotMenu = true;
-        },
-        openBlock(providerId = null, startHora = null) {
-            if (providerId !== null) {
-                this.blockProvider = String(providerId);
-            }
-            this.selectedIndices = [];
-            if (startHora) {
-                const slots = this.currentSlots();
-                const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
-                if (idx !== -1) {
-                    this.selectedIndices = [idx];
-                }
-            }
-            this.blockModal = true;
-        },
-        selectProvider(pid) {
-            this.blockProvider = String(pid);
-            this.selectedIndices = [];
-        },
-        currentSlots() {
-            return this.timeline[this.blockProvider] || [];
-        },
-        tapSlot(idx) {
-            const slots = this.currentSlots();
-            if (!slots[idx] || slots[idx].state !== 'free') return;
-            const pos = this.selectedIndices.indexOf(idx);
-            if (pos !== -1) {
-                this.selectedIndices.splice(pos, 1);
-            } else {
-                this.selectedIndices.push(idx);
-                this.selectedIndices.sort((a, b) => a - b);
-            }
-        },
-        isSelected(idx) {
-            return this.selectedIndices.includes(idx);
-        },
-        mergedRanges() {
-            const slots = this.currentSlots();
-            const sorted = [...this.selectedIndices].sort((a, b) => a - b);
-            const ranges = [];
-            for (const i of sorted) {
-                const s = slots[i];
-                if (!s) continue;
-                const last = ranges[ranges.length - 1];
-                if (last && last.end === s.start) {
-                    last.end = s.end;
-                } else {
-                    ranges.push({ start: s.start, end: s.end });
-                }
-            }
-            return ranges;
-        },
-        summaryText() {
-            return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
-        },
-        slotsPayload() {
-            return JSON.stringify(this.mergedRanges());
-        }
-    };
-};
-</script>
-<div x-data="agendaDayBoard(<?= $e(json_encode($agendaTimeline, JSON_UNESCAPED_UNICODE)) ?>, '<?= ! empty($providers) ? (int) $providers[0]['id'] : 0 ?>')">
+<div x-data="agendaDayBoard(
+         <?= $e(json_encode($agendaTimeline, JSON_UNESCAPED_UNICODE)) ?>,
+         '<?= ! empty($providers) ? (int) $providers[0]['id'] : 0 ?>',
+         <?= $e(json_encode($boardMeta, JSON_UNESCAPED_UNICODE)) ?>
+     )">
 
     <!-- Línea 1: título + fecha -->
     <div class="mb-3 flex flex-wrap items-end justify-between gap-2">
@@ -188,7 +128,7 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
             </span>
         <?php elseif (! $closed && ! empty($providers)): ?>
             <p class="text-xs font-medium text-gray-400 dark:text-night-muted">
-                Toca un espacio libre para agendar o marcar hora muerta
+                Toca un espacio libre para agendar, o el estado de una cita para actualizarlo al instante
             </p>
         <?php endif; ?>
     </div>
@@ -227,15 +167,18 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
             <?php endif; ?>
         </div>
 
-        <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
+        <div class="flex flex-wrap items-center gap-2">
             <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
-            <?php if (! $isPast): ?>
-                <div class="flex flex-wrap items-center gap-x-3 gap-y-1 text-sm">
-                    <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
-                       class="font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
-                </div>
+            <?php if (! $closed && ! empty($providers)): ?>
+                <button type="button"
+                        @click="openAvailability()"
+                        class="btn-touch border border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25">
+                    Horarios disponibles
+                </button>
             <?php endif; ?>
             <?php if (! $isPast): ?>
+                <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
+                   class="px-1 text-sm font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
                 <button type="button"
                         @click="openBlock()"
                         class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
@@ -247,6 +190,34 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
             <?php endif; ?>
         </div>
     </div>
+
+    <?php if (! $closed && ! empty($providers)): ?>
+        <!-- Leyenda compacta de colores (Estados + Sillones) -->
+        <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-gray-200/80 bg-white/70 px-3 py-2 text-[11px] dark:border-white/10 dark:bg-night-card/80">
+            <div class="flex flex-wrap items-center gap-2">
+                <span class="font-semibold uppercase tracking-wide text-gray-400 dark:text-night-muted">Estados:</span>
+                <?php foreach (['scheduled', 'confirmed', 'in_attention', 'completed', 'rescheduled'] as $stKey):
+                    $stStyle = ColorPalette::status($stKey); ?>
+                    <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold <?= $stStyle['badge'] ?>">
+                        <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $stStyle['dot'] ?>"></span>
+                        <?= $e($stStyle['label']) ?>
+                    </span>
+                <?php endforeach; ?>
+            </div>
+            <?php if (! empty($chairs)): ?>
+                <div class="flex flex-wrap items-center gap-2 border-gray-200 sm:border-l sm:pl-4 dark:border-white/10">
+                    <span class="font-semibold uppercase tracking-wide text-gray-400 dark:text-night-muted">Sillones:</span>
+                    <?php foreach ($chairs as $ch):
+                        $chStyle = ColorPalette::chair((int) $ch['id'], $chairColorMap); ?>
+                        <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold <?= $chStyle['badge'] ?>">
+                            <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $chStyle['dot'] ?>"></span>
+                            <?= $e($ch['name']) ?>
+                        </span>
+                    <?php endforeach; ?>
+                </div>
+            <?php endif; ?>
+        </div>
+    <?php endif; ?>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
 
@@ -264,15 +235,23 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
         <!-- Rejilla de tamaño fijo: ocupa el sobrante de pantalla y hace
              scroll interior cuando el horario crece (estilo Google Calendar). -->
         <div class="card h-[calc(100vh-17rem)] min-h-[420px] overflow-auto p-0">
-            <?php $minWidth = 56 + max(1, count($providers)) * 220; ?>
+            <?php $minWidth = 56 + max(1, count($providers)) * 240; ?>
             <div style="min-width: <?= $minWidth ?>px">
-                <!-- Cabecera de dentistas (pegajosa al hacer scroll vertical) -->
+                <!-- Cabecera de dentistas (pegajosa al hacer scroll vertical, cada dentista con su color) -->
                 <div class="sticky top-0 z-30 flex border-b border-gray-200 dark:border-white/10">
                     <div class="sticky left-0 z-40 w-14 shrink-0 border-r border-gray-200 bg-gray-50 dark:border-white/10 dark:bg-night-elevated"></div>
-                    <?php foreach ($providers as $pv): ?>
-                        <div class="flex-1 border-r border-gray-200 bg-navy px-2 py-2 last:border-r-0 dark:border-white/10">
-                            <p class="truncate text-sm font-semibold text-white"><?= $e($pv['name']) ?></p>
-                            <p class="truncate text-[11px] text-gold-light"><?= $pv['type'] === 'guest' ? 'Invitado' : 'Interno' ?><?= $pv['specialty'] ? ' · ' . $e($pv['specialty']) : '' ?></p>
+                    <?php foreach ($providers as $pv):
+                        $pvStyle = ColorPalette::provider((int) $pv['id'], $providerColorMap); ?>
+                        <div class="flex-1 border-r border-gray-200 bg-navy px-2.5 py-2 last:border-r-0 dark:border-white/10"
+                             style="border-top: 4px solid <?= $e($pvStyle['headerBorder']) ?>">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 shrink-0 rounded-full ring-2 ring-white/30"
+                                      style="background-color: <?= $e($pvStyle['dot']) ?>"></span>
+                                <p class="truncate text-sm font-semibold text-white"><?= $e($pv['name']) ?></p>
+                            </div>
+                            <p class="mt-0.5 truncate pl-4 text-[11px] text-gold-light">
+                                <?= $pv['type'] === 'guest' ? 'Invitado' : 'Interno' ?><?= $pv['specialty'] ? ' · ' . $e($pv['specialty']) : '' ?>
+                            </p>
                         </div>
                     <?php endforeach; ?>
                 </div>
@@ -288,7 +267,8 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
                         <?php endfor; ?>
                     </div>
 
-                    <?php foreach ($providers as $pv): ?>
+                    <?php foreach ($providers as $pv):
+                        $pvStyle = ColorPalette::provider((int) $pv['id'], $providerColorMap); ?>
                         <div class="relative flex-1 border-r border-gray-200 last:border-r-0 dark:border-white/10" style="height: <?= $totalHeight ?>px">
                             <?php for ($m = $startMin - ($startMin % 60); $m < $endMin; $m += 60): ?>
                                 <?php if ($m < $startMin) continue; ?>
@@ -360,21 +340,60 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
                                 $duration = max(15, (int) $a['duration_minutes']);
                                 $top = max(2, ($apptStart - $startMin) * $pxPerMin);
                                 $height = max(44, $duration * $pxPerMin);
-                                $label = $statuses[(string) $a['status']] ?? (string) $a['status'];
+                                $stStyle = ColorPalette::status((string) $a['status']);
+                                $chStyle = ColorPalette::chair((int) $a['chair_id'], $chairColorMap);
+                                $label = $statuses[(string) $a['status']] ?? $stStyle['label'];
+                                $quickPayload = [
+                                    'id' => (int) $a['id'],
+                                    'patientName' => (string) $a['patient_name'],
+                                    'phone' => (string) ($a['patient_phone'] ?? ''),
+                                    'time' => date('H:i', strtotime((string) $a['starts_at'])) . '–' . date('H:i', strtotime((string) $a['ends_at'])),
+                                    'providerName' => (string) $a['provider_name'],
+                                    'providerDot' => $pvStyle['dot'],
+                                    'chairName' => (string) $a['chair_name'],
+                                    'chairDot' => $chStyle['dot'],
+                                    'procedures' => (string) ($a['procedures'] ?? ''),
+                                    'estimatedPrice' => (float) ($a['estimated_price'] ?? 0),
+                                    'status' => (string) $a['status'],
+                                    'treatmentPlanId' => ! empty($a['treatment_plan_id']) ? (int) $a['treatment_plan_id'] : null,
+                                    'returnUrl' => $returnUrl,
+                                ];
                             ?>
-                                <a class="absolute left-1 right-1 z-10 flex flex-col justify-between rounded-md border-l-4 shadow-sm transition hover:brightness-95 <?= $colorFor((string) $a['status']) ?>"
-                                   href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/agenda?fecha=' . $date) ?>"
-                                   style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
-                                   title="<?= $e($a['patient_phone']) ?>">
-                                    <div class="flex items-center justify-between gap-1 px-2 pt-1">
+                                <div class="group absolute left-1 right-1 z-10 flex flex-col justify-between overflow-hidden rounded-md border border-l-4 shadow-sm transition hover:brightness-95 <?= $stStyle['card'] ?>"
+                                     style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
+                                     title="<?= $e($a['patient_name']) ?> · <?= $e($a['patient_phone']) ?>">
+                                    <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode($returnUrl) ?>"
+                                       aria-label="Abrir cita de <?= $e($a['patient_name']) ?>"
+                                       class="absolute inset-0 z-0"></a>
+                                    <div class="pointer-events-none relative z-10 flex items-center justify-between gap-1 px-2 pt-1">
                                         <span class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></span>
-                                        <span class="shrink-0 text-[10px] opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?></span>
+                                        <span class="shrink-0 text-[10px] font-medium opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?></span>
                                     </div>
-                                    <div class="flex items-center justify-between gap-1 px-2 pb-1">
-                                        <span class="truncate text-[10px] opacity-80"><?= $e($a['procedures'] ?? 'Consulta') ?> · <?= $e($a['chair_name']) ?></span>
-                                        <span class="shrink-0 rounded bg-black/5 px-1 text-[9px] font-semibold uppercase dark:bg-white/10"><?= $e($label) ?></span>
+                                    <div class="relative z-10 flex items-center justify-between gap-1 px-2 pb-1">
+                                        <div class="pointer-events-none flex min-w-0 items-center gap-1">
+                                            <span class="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[9px] font-bold leading-none <?= $chStyle['cardPill'] ?>">
+                                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($chStyle['dot']) ?>"></span>
+                                                <?= $e($a['chair_name']) ?>
+                                            </span>
+                                            <span class="truncate text-[10px] opacity-80"><?= $e($a['procedures'] ?: 'Consulta') ?></span>
+                                        </div>
+                                        <?php if ($canManage): ?>
+                                            <button type="button"
+                                                    @click.stop="openQuickStatus(<?= $e(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP)) ?>)"
+                                                    title="Cambiar estado de esta cita"
+                                                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide shadow-sm transition hover:scale-105 <?= $stStyle['badge'] ?>">
+                                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
+                                                <span><?= $e($label) ?></span>
+                                                <span aria-hidden="true">▾</span>
+                                            </button>
+                                        <?php else: ?>
+                                            <span class="pointer-events-none inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase <?= $stStyle['badge'] ?>">
+                                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
+                                                <?= $e($label) ?>
+                                            </span>
+                                        <?php endif; ?>
                                     </div>
-                                </a>
+                                </div>
                             <?php endforeach; ?>
                         </div>
                     <?php endforeach; ?>
@@ -389,7 +408,7 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
             </div>
         </div>
         <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
-            Cada columna es un dentista; la posición vertical es la hora. Cita abierta = clic en la ficha; espacio libre = clic para agendar.
+            Cada columna tiene el color del dentista; cada tarjeta se diferencia por estado y muestra la etiqueta de color de su sillón. Toca el estado para cambiarlo al instante o finalizar la cita.
         </p>
     <?php endif; ?>
 <?php endif; ?>
@@ -422,6 +441,155 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
         </div>
     </div>
 
+    <!-- Modal: Plantilla de horarios disponibles del día mostrado en el calendario -->
+    <div x-show="availModal"
+         x-cloak
+         @keydown.escape.window="availModal = false"
+         class="fixed inset-0 z-50 flex items-end justify-center bg-black/55 p-3 sm:items-center sm:p-4">
+        <div @click.outside="availModal = false"
+             class="card max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5 shadow-2xl">
+            <div class="flex items-start justify-between gap-3 border-b border-gray-200 pb-3 dark:border-white/10">
+                <div>
+                    <h2 class="text-base font-bold text-navy dark:text-white">Plantilla de horarios disponibles</h2>
+                    <p class="text-xs text-gray-500 dark:text-night-muted">
+                        <?= $e($fechaLarga) ?><?= $isToday ? ' (hoy)' : '' ?> — lista para copiar y enviar al paciente
+                    </p>
+                </div>
+                <button type="button" @click="availModal = false" aria-label="Cerrar"
+                        class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
+            </div>
+
+            <!-- Filtros: dentista + formato + ocultar horas pasadas -->
+            <div class="space-y-3">
+                <div>
+                    <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">Incluir dentistas</span>
+                    <div class="flex flex-wrap gap-2">
+                        <button type="button"
+                                @click="availProvider = 'all'; rebuildAvailabilityText()"
+                                :class="availProvider === 'all'
+                                    ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                    : 'border-gray-300 bg-white text-gray-700 hover:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white'"
+                                class="min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition">
+                            Todos los dentistas
+                        </button>
+                        <template x-for="pv in availMeta.providers" :key="pv.id">
+                            <button type="button"
+                                    @click="availProvider = String(pv.id); rebuildAvailabilityText()"
+                                    :class="availProvider === String(pv.id)
+                                        ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                        : 'border-gray-300 bg-white text-gray-700 hover:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white'"
+                                    class="inline-flex min-h-[40px] items-center gap-1.5 rounded-lg border px-3 py-1.5 text-xs font-semibold transition">
+                                <span class="h-2 w-2 rounded-full" :style="'background-color:' + pv.dot"></span>
+                                <span x-text="pv.name"></span>
+                            </button>
+                        </template>
+                    </div>
+                </div>
+
+                <div class="flex flex-wrap items-center justify-between gap-3">
+                    <div class="inline-flex rounded-lg border border-gray-300 bg-gray-100 p-0.5 text-xs dark:border-white/15 dark:bg-night-elevated">
+                        <button type="button"
+                                @click="availFormat = 'slots'; rebuildAvailabilityText()"
+                                :class="availFormat === 'slots' ? 'bg-navy text-white shadow-sm dark:bg-gold dark:text-navy' : 'text-gray-600 dark:text-night-muted'"
+                                class="rounded-md px-3 py-1.5 font-semibold transition">
+                            Horas (10:00, 10:30…)
+                        </button>
+                        <button type="button"
+                                @click="availFormat = 'ranges'; rebuildAvailabilityText()"
+                                :class="availFormat === 'ranges' ? 'bg-navy text-white shadow-sm dark:bg-gold dark:text-navy' : 'text-gray-600 dark:text-night-muted'"
+                                class="rounded-md px-3 py-1.5 font-semibold transition">
+                            Rangos (10:00–12:00)
+                        </button>
+                    </div>
+
+                    <template x-if="availMeta.isToday">
+                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700 dark:text-night-text">
+                            <input type="checkbox"
+                                   x-model="availHidePast"
+                                   @change="rebuildAvailabilityText()"
+                                   class="h-4 w-4 rounded border-gray-300 text-navy focus:ring-gold">
+                            <span>Ocultar horas ya pasadas (ahora: <span x-text="availMeta.nowTime"></span>)</span>
+                        </label>
+                    </template>
+                </div>
+            </div>
+
+            <!-- Resumen visual por dentista (clic en un bloque abre Nueva cita en esa hora) -->
+            <div class="space-y-2.5">
+                <template x-for="pv in filteredAvailProviders()" :key="pv.id">
+                    <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3 dark:border-white/10 dark:bg-white/5">
+                        <div class="mb-2 flex items-center justify-between gap-2">
+                            <div class="flex items-center gap-2">
+                                <span class="h-2.5 w-2.5 rounded-full" :style="'background-color:' + pv.dot"></span>
+                                <span class="text-sm font-semibold text-navy dark:text-white" x-text="pv.name"></span>
+                                <template x-if="pv.specialty">
+                                    <span class="text-xs text-gray-500 dark:text-night-muted" x-text="'· ' + pv.specialty"></span>
+                                </template>
+                            </div>
+                            <span class="text-xs font-medium text-gray-500 dark:text-night-muted"
+                                  x-text="freeSlotsFor(pv.id).length + ' libre(s)'"></span>
+                        </div>
+                        <template x-if="freeSlotsFor(pv.id).length === 0">
+                            <p class="text-xs italic text-gray-500 dark:text-night-muted">Sin horarios disponibles en este filtro.</p>
+                        </template>
+                        <template x-if="freeSlotsFor(pv.id).length > 0">
+                            <div class="flex flex-wrap gap-1.5">
+                                <template x-for="slot in freeSlotsFor(pv.id)" :key="slot.start">
+                                    <?php if (! $isPast): ?>
+                                        <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
+                                           title="Agendar cita a esta hora"
+                                           class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+                                           x-text="slot.start"></a>
+                                    <?php else: ?>
+                                        <span class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-night-text"
+                                              x-text="slot.start"></span>
+                                    <?php endif; ?>
+                                </template>
+                            </div>
+                        </template>
+                    </div>
+                </template>
+            </div>
+
+            <!-- Texto editable listo para copiar o abrir en WhatsApp -->
+            <div class="space-y-1.5">
+                <div class="flex items-center justify-between gap-2">
+                    <label for="avail-template-text" class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">
+                        Plantilla de mensaje (editable)
+                    </label>
+                    <button type="button"
+                            @click="rebuildAvailabilityText()"
+                            class="text-xs font-medium text-navy underline hover:text-gold dark:text-gold-light">
+                        Restablecer texto
+                    </button>
+                </div>
+                <textarea id="avail-template-text"
+                          x-model="availText"
+                          rows="7"
+                          class="w-full rounded-xl border border-gray-300 px-3 py-2.5 font-sans text-sm leading-relaxed focus:border-gold focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-white"></textarea>
+            </div>
+
+            <div class="flex flex-wrap items-center justify-end gap-2 border-t border-gray-200 pt-3 dark:border-white/10">
+                <button type="button" @click="availModal = false"
+                        class="btn-touch border border-gray-300 bg-white text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-white">
+                    Cerrar
+                </button>
+                <a :href="whatsappShareHref()"
+                   target="_blank"
+                   rel="noopener noreferrer"
+                   class="btn-touch border border-green-400 bg-green-50 text-green-800 hover:bg-green-100 dark:border-green-500/40 dark:bg-green-500/15 dark:text-green-200">
+                    Abrir en WhatsApp
+                </a>
+                <button type="button"
+                        @click="copyAvailabilityText()"
+                        :class="availCopied ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'btn-touch-primary'"
+                        class="btn-touch min-w-[160px]">
+                    <span x-text="availCopied ? '✓ ¡Plantilla copiada!' : 'Copiar plantilla'"></span>
+                </button>
+            </div>
+        </div>
+    </div>
+
     <!-- Modal visual para marcar hora muerta / espacio ocupado (diseño táctil para tablet) -->
     <div x-show="blockModal"
          x-cloak
@@ -447,13 +615,15 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
                 <div>
                     <label class="mb-1.5 block text-xs font-semibold text-gray-700 dark:text-night-text">Dentista</label>
                     <div class="flex flex-wrap gap-2">
-                        <?php foreach ($providers as $pv): ?>
+                        <?php foreach ($providers as $pv):
+                            $pvStyle = ColorPalette::provider((int) $pv['id'], $providerColorMap); ?>
                             <button type="button"
                                     @click="selectProvider('<?= (int) $pv['id'] ?>')"
                                     :class="blockProvider === '<?= (int) $pv['id'] ?>'
                                         ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
                                         : 'border-gray-300 bg-white text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-white'"
-                                    class="min-h-[42px] rounded-lg border px-3 py-2 text-xs font-semibold transition">
+                                    class="inline-flex min-h-[42px] items-center gap-1.5 rounded-lg border px-3 py-2 text-xs font-semibold transition">
+                                <span class="h-2 w-2 rounded-full" style="background-color: <?= $e($pvStyle['dot']) ?>"></span>
                                 <?= $e($pv['name']) ?>
                             </button>
                         <?php endforeach; ?>
@@ -474,8 +644,8 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
                         <label class="text-xs font-semibold text-gray-700 dark:text-night-text">Agenda del día (bloques de 30 min)</label>
                         <div class="flex items-center gap-2 text-[10px] text-gray-500 dark:text-night-muted">
                             <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded border border-gray-300 bg-white"></span>Libre</span>
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-blue-100 border border-blue-300"></span>Cita</span>
-                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded bg-gray-200 border border-gray-400"></span>Ocupado</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded border border-blue-300 bg-blue-100"></span>Cita</span>
+                            <span class="inline-flex items-center gap-1"><span class="h-2.5 w-2.5 rounded border border-gray-400 bg-gray-200"></span>Ocupado</span>
                         </div>
                     </div>
 
@@ -544,3 +714,11 @@ window.agendaDayBoard = function (timeline, defaultProvider) {
     </div>
 </div>
 </div>
+
+<?php if (empty($isHtmx) && $canManage): ?>
+    <?= \Dental\Core\View::partial('partials/quick_status_modal', [
+        'canManagePayments' => ! empty($canManagePayments),
+        'canUploadFiles' => ! empty($canUploadFiles),
+        'canWriteNotes' => ! empty($canWriteNotes),
+    ]) ?>
+<?php endif; ?>

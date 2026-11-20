@@ -77,7 +77,7 @@ final class AppointmentRepository
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -103,7 +103,7 @@ final class AppointmentRepository
     public function byWeek(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -168,7 +168,7 @@ final class AppointmentRepository
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->pdo->prepare(
-            "SELECT ap.appointment_id, pr.name
+            "SELECT ap.appointment_id, pr.name, pr.base_price
              FROM appointment_procedure ap
              JOIN procedures pr ON pr.id = ap.procedure_id
              WHERE ap.appointment_id IN ($placeholders)
@@ -177,13 +177,18 @@ final class AppointmentRepository
         $stmt->execute($ids);
 
         $grouped = [];
+        $totals = [];
 
         foreach ($stmt->fetchAll() as $r) {
-            $grouped[(int) $r['appointment_id']][] = (string) $r['name'];
+            $aid = (int) $r['appointment_id'];
+            $grouped[$aid][] = (string) $r['name'];
+            $totals[$aid] = ($totals[$aid] ?? 0.0) + (float) ($r['base_price'] ?? 0);
         }
 
         foreach ($rows as $i => $row) {
-            $rows[$i]['procedures'] = isset($grouped[(int) $row['id']]) ? implode(', ', $grouped[(int) $row['id']]) : '';
+            $aid = (int) $row['id'];
+            $rows[$i]['procedures'] = isset($grouped[$aid]) ? implode(', ', $grouped[$aid]) : '';
+            $rows[$i]['estimated_price'] = round($totals[$aid] ?? 0.0, 2);
         }
 
         return $rows;

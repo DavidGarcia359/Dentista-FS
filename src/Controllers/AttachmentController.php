@@ -40,7 +40,11 @@ final class AttachmentController extends Controller
         }
 
         $patientId = (int) ($params['id'] ?? 0);
-        $ficha = '/pacientes/' . $patientId;
+        $appointmentId = (int) $request->input('appointment_id', 0);
+        $desde = (string) $request->input('desde', '');
+        $ficha = (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//'))
+            ? $desde
+            : '/pacientes/' . $patientId;
 
         if ($this->patients->find($patientId) === null) {
             return Response::html('Paciente no encontrado.', 404);
@@ -54,10 +58,14 @@ final class AttachmentController extends Controller
         // Normaliza $_FILES multi a una lista de archivos.
         $list = [];
         foreach ($files['name'] as $i => $name) {
+            $err = (int) ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+            if ($err === UPLOAD_ERR_NO_FILE && trim((string) $name) === '') {
+                continue;
+            }
             $list[] = [
                 'name' => $name,
                 'tmp_name' => $files['tmp_name'][$i] ?? '',
-                'error' => (int) ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE),
+                'error' => $err,
                 'size' => (int) ($files['size'][$i] ?? 0),
             ];
         }
@@ -78,6 +86,7 @@ final class AttachmentController extends Controller
                 $meta = $this->service->validateAndStore($patientId, $file);
                 $this->attachments->create([
                     'patient_id' => $patientId,
+                    'appointment_id' => $appointmentId > 0 ? $appointmentId : null,
                     'original_name' => $meta['original_name'],
                     'stored_name' => $meta['stored_name'],
                     'mime' => $meta['mime'],
@@ -126,10 +135,13 @@ final class AttachmentController extends Controller
             return Response::html('El archivo ya no está en disco.', 404);
         }
 
+        $inline = (string) $request->query('ver', '') === '1';
+
         return Response::file(
             $path,
             (string) $attachment['mime'],
             (string) $attachment['original_name'],
+            $inline,
         );
     }
 

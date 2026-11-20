@@ -9,11 +9,16 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\ChairRepository;
+use Dental\Repositories\SettingRepository;
+use Dental\Support\ColorPalette;
 
 final class ChairController extends Controller
 {
-    public function __construct(Auth $auth, private ChairRepository $chairs)
-    {
+    public function __construct(
+        Auth $auth,
+        private ChairRepository $chairs,
+        private ?SettingRepository $settings = null,
+    ) {
         parent::__construct($auth);
     }
 
@@ -26,6 +31,7 @@ final class ChairController extends Controller
         return $this->render('chairs/index', [
             'title' => 'Sillones',
             'chairs' => $this->chairs->all(),
+            'chairColors' => $this->colorMap(),
         ]);
     }
 
@@ -38,6 +44,8 @@ final class ChairController extends Controller
         return $this->render('chairs/form', [
             'title' => 'Nuevo sillón',
             'chair' => null,
+            'colorKey' => '',
+            'colorPresets' => ColorPalette::CHAIR_PRESETS,
             'errors' => [],
         ]);
     }
@@ -59,12 +67,15 @@ final class ChairController extends Controller
             return $this->render('chairs/form', [
                 'title' => 'Nuevo sillón',
                 'chair' => null,
+                'colorKey' => $data['color'],
+                'colorPresets' => ColorPalette::CHAIR_PRESETS,
                 'errors' => $errors,
                 'old' => $data,
             ]);
         }
 
-        $this->chairs->create($data['name'], $data['sort'], $data['is_active']);
+        $id = $this->chairs->create($data['name'], $data['sort'], $data['is_active']);
+        $this->saveColor($id, $data['color']);
 
         return $this->flashTo('/sillones', 'Sillón registrado.');
     }
@@ -81,9 +92,13 @@ final class ChairController extends Controller
             return Response::html('Sillón no encontrado.', 404);
         }
 
+        $resolved = ColorPalette::chair((int) $chair['id'], $this->colorMap());
+
         return $this->render('chairs/form', [
             'title' => 'Editar sillón',
             'chair' => $chair,
+            'colorKey' => $resolved['key'],
+            'colorPresets' => ColorPalette::CHAIR_PRESETS,
             'errors' => [],
         ]);
     }
@@ -112,11 +127,14 @@ final class ChairController extends Controller
             return $this->render('chairs/form', [
                 'title' => 'Editar sillón',
                 'chair' => $chair + $data,
+                'colorKey' => $data['color'],
+                'colorPresets' => ColorPalette::CHAIR_PRESETS,
                 'errors' => $errors,
             ]);
         }
 
         $this->chairs->update($id, $data['name'], $data['sort'], $data['is_active']);
+        $this->saveColor($id, $data['color']);
 
         return $this->flashTo('/sillones', 'Cambios guardados.');
     }
@@ -139,11 +157,33 @@ final class ChairController extends Controller
     /** @return array<string, mixed> */
     private function data(Request $request): array
     {
+        $color = trim((string) $request->input('color', ''));
+
         return [
             'name' => trim((string) $request->input('name', '')),
             'sort' => max(0, (int) $request->input('sort', 0)),
             'is_active' => (bool) $request->input('is_active', '1'),
+            'color' => isset(ColorPalette::CHAIR_PRESETS[$color]) ? $color : '',
         ];
+    }
+
+    /** @return array<int, string> */
+    private function colorMap(): array
+    {
+        return $this->settings !== null
+            ? ColorPalette::parseColorMap($this->settings->get('chair_colors'))
+            : [];
+    }
+
+    private function saveColor(int $chairId, string $color): void
+    {
+        if ($this->settings === null || $chairId <= 0 || ! isset(ColorPalette::CHAIR_PRESETS[$color])) {
+            return;
+        }
+
+        $map = $this->colorMap();
+        $map[$chairId] = $color;
+        $this->settings->set('chair_colors', ColorPalette::encodeColorMap($map));
     }
 
     /** @param array<string, mixed> $data @return array<string, string> */

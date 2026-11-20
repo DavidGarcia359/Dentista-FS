@@ -1,16 +1,20 @@
 <?php
+use Dental\Support\ColorPalette;
+
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
 $appt = $appointment;
-$label = $statuses[(string) $appt['status']] ?? (string) $appt['status'];
-$colorFor = static function (string $status): string {
-    return match ($status) {
-        'completed' => 'border-green-400 bg-green-50 text-green-900 dark:bg-green-500/15 dark:text-green-200',
-        'in_attention' => 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
-        'confirmed' => 'border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-500/15 dark:text-blue-200',
-        'rescheduled' => 'border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-500/15 dark:text-purple-200',
-        default => 'border-gold bg-navy text-white',
-    };
-};
+$stStyle = ColorPalette::status((string) $appt['status']);
+$pvStyle = ColorPalette::provider((int) $appt['provider_id'], $providerColors ?? []);
+$chStyle = ColorPalette::chair((int) $appt['chair_id'], $chairColors ?? []);
+$label = $statuses[(string) $appt['status']] ?? $stStyle['label'];
+$canManageAppts = ! empty($canManageAppointments);
+$canManagePay = ! empty($canManagePayments);
+$canViewPay = ! empty($canViewPayments);
+$canUpload = ! empty($canUploadFiles);
+$estPrice = (float) ($appt['estimated_price'] ?? 0);
+$apptPayments = $appointmentPayments ?? [];
+$apptAttachments = $appointmentAttachments ?? [];
+$pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferencia', 'card' => 'Tarjeta'];
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -56,20 +60,37 @@ $colorFor = static function (string $status): string {
     <div class="card p-4">
         <div class="mb-3 flex items-center justify-between gap-2">
             <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Datos de la cita</h3>
-            <span class="rounded bg-black/5 px-2 py-1 text-xs font-semibold uppercase dark:bg-white/10 <?= $colorFor((string) $appt['status']) ?>"><?= $e($label) ?></span>
+            <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase <?= $stStyle['badge'] ?>">
+                <span class="h-2 w-2 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
+                <?= $e($label) ?>
+            </span>
         </div>
-        <dl class="space-y-2 text-sm">
+        <dl class="space-y-2.5 text-sm">
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Paciente</dt>
-                <dd class="text-right font-medium"><?= $e($appt['patient_name']) ?><?= $appt['patient_phone'] ? ' · ' . $e($appt['patient_phone']) : '' ?></dd>
+                <dd class="text-right font-medium">
+                    <a href="/pacientes/<?= (int) $appt['patient_id'] ?>" class="text-navy underline hover:text-gold dark:text-gold-light">
+                        <?= $e($appt['patient_name']) ?>
+                    </a><?= $appt['patient_phone'] ? ' · ' . $e($appt['patient_phone']) : '' ?>
+                </dd>
             </div>
-            <div class="flex justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Dentista</dt>
-                <dd class="text-right font-medium"><?= $e($appt['provider_name']) ?></dd>
+                <dd class="text-right">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $pvStyle['badge'] ?>">
+                        <span class="h-2 w-2 rounded-full" style="background-color: <?= $e($pvStyle['dot']) ?>"></span>
+                        <?= $e($appt['provider_name']) ?>
+                    </span>
+                </dd>
             </div>
-            <div class="flex justify-between gap-3">
+            <div class="flex items-center justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Sillón</dt>
-                <dd class="text-right font-medium"><?= $e($appt['chair_name']) ?></dd>
+                <dd class="text-right">
+                    <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $chStyle['badge'] ?>">
+                        <span class="h-2 w-2 rounded-full" style="background-color: <?= $e($chStyle['dot']) ?>"></span>
+                        <?= $e($appt['chair_name']) ?>
+                    </span>
+                </dd>
             </div>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Duración</dt>
@@ -77,7 +98,12 @@ $colorFor = static function (string $status): string {
             </div>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Procedimientos</dt>
-                <dd class="text-right font-medium"><?= $e($appt['procedures'] ?? '—') ?></dd>
+                <dd class="text-right font-medium">
+                    <?= $e($appt['procedures'] ?: '—') ?>
+                    <?php if ($estPrice > 0): ?>
+                        <span class="ml-1 text-xs text-gray-500 dark:text-night-muted">($<?= number_format($estPrice, 2) ?>)</span>
+                    <?php endif; ?>
+                </dd>
             </div>
             <?php if (! empty($appt['treatment_plan_id'])): ?>
                 <div class="flex justify-between gap-3">
@@ -96,24 +122,98 @@ $colorFor = static function (string $status): string {
         </dl>
     </div>
 
-    <!-- Cambio de estatus -->
-    <div class="card p-4">
-        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Estatus</h3>
-        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/estatus" class="space-y-3">
+    <!-- Cambio de estatus (con cierre completo al elegir Finalizar / Completada) -->
+    <?php
+    $defaultNext = match ((string) $appt['status']) {
+        'scheduled', 'rescheduled' => 'confirmed',
+        'confirmed' => 'in_attention',
+        'in_attention' => 'completed',
+        default => (string) $appt['status'],
+    };
+    if (! in_array($defaultNext, $changable, true)) {
+        $defaultNext = 'confirmed';
+    }
+    ?>
+    <div class="card p-4"
+         x-data="{
+             selStatus: '<?= $e($defaultNext) ?>',
+             payMethod: '<?= $canManagePay ? 'cash' : 'none' ?>',
+             payAmount: '<?= $estPrice > 0 ? number_format($estPrice, 2, '.', '') : '' ?>'
+         }">
+        <div class="mb-3 flex items-center justify-between gap-2">
+            <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Estatus</h3>
+            <?php if ((string) $appt['status'] !== 'completed' && $canManageAppts): ?>
+                <button type="button"
+                        @click="selStatus = 'completed'"
+                        class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700">
+                    ✓ Finalizar cita
+                </button>
+            <?php endif; ?>
+        </div>
+        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/estatus" enctype="multipart/form-data" class="space-y-3">
             <?= \Dental\Core\Csrf::field() ?>
             <input type="hidden" name="desde" value="<?= $e($desde) ?>">
             <select name="new_status"
+                    x-model="selStatus"
                     class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                 <?php foreach ($changable as $value): ?>
-                    <option value="<?= $e($value) ?>" <?= $value === (string) $appt['status'] ? 'selected' : '' ?>>
+                    <option value="<?= $e($value) ?>">
                         <?= $e($statuses[$value] ?? $value) ?>
                     </option>
                 <?php endforeach; ?>
             </select>
-            <input type="text" name="notes" maxlength="200" placeholder="Motivo (opcional)"
-                   class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
-            <button type="submit" class="w-full rounded-lg bg-navy px-4 py-2.5 text-sm font-semibold text-white transition hover:opacity-90">
-                Aplicar estatus
+
+            <template x-if="selStatus === 'completed'">
+                <div class="space-y-3 rounded-xl border border-emerald-300/60 bg-emerald-50/40 p-3 dark:border-emerald-400/25 dark:bg-emerald-500/5">
+                    <?php if ($canManagePay): ?>
+                        <div class="grid gap-2 sm:grid-cols-2">
+                            <label class="block">
+                                <span class="text-xs font-semibold text-navy dark:text-white">Método de pago</span>
+                                <select name="payment_method" x-model="payMethod"
+                                        class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                    <option value="cash">Efectivo</option>
+                                    <option value="transfer">Transferencia</option>
+                                    <option value="card">Tarjeta</option>
+                                    <option value="none">Sin cobro ahora</option>
+                                </select>
+                            </label>
+                            <label class="block" x-show="payMethod !== 'none'">
+                                <span class="text-xs font-semibold text-navy dark:text-white">Importe ($ MXN) *</span>
+                                <input type="number" name="payment_amount" x-model="payAmount" min="0.01" max="1000000" step="0.01"
+                                       :required="payMethod !== 'none'" placeholder="Ej. 500.00"
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm font-semibold dark:border-white/15 dark:bg-night-card dark:text-white">
+                            </label>
+                        </div>
+                    <?php endif; ?>
+
+                    <label class="block">
+                        <span class="text-xs font-semibold text-navy dark:text-white">Nota de cierre / evolución</span>
+                        <textarea name="notes" rows="2" maxlength="<?= ! empty($canWriteNotes) ? '4000' : '200' ?>"
+                                  placeholder="Observaciones, avances de brackets, indicaciones…"
+                                  class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"></textarea>
+                    </label>
+
+                    <?php if ($canUpload): ?>
+                        <label class="block">
+                            <span class="text-xs font-semibold text-navy dark:text-white">Fotos o documentos PDF (opcional)</span>
+                            <input type="file" name="files[]" multiple
+                                   accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                                   class="mt-1 w-full rounded-lg border border-dashed border-gray-300 px-2.5 py-2 text-xs file:mr-2 file:rounded file:border-0 file:bg-navy file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-night-card dark:text-white">
+                            <span class="mt-1 block text-[11px] text-gray-500 dark:text-night-muted">Radiografías, fotos de avance de brackets o PDF (máx. 10 MB c/u).</span>
+                        </label>
+                    <?php endif; ?>
+                </div>
+            </template>
+
+            <template x-if="selStatus !== 'completed'">
+                <input type="text" name="notes" maxlength="200" placeholder="Motivo (opcional)"
+                       class="w-full rounded-lg border border-gray-300 px-3 py-2.5 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white">
+            </template>
+
+            <button type="submit"
+                    :class="selStatus === 'completed' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-navy hover:opacity-90'"
+                    class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition"
+                    x-text="selStatus === 'completed' ? '✓ Finalizar cita y guardar' : 'Aplicar estatus'">
             </button>
         </form>
         <p class="mt-3 text-xs text-gray-500 dark:text-night-muted">
@@ -506,6 +606,106 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                 </li>
             <?php endforeach; ?>
         </ul>
+    <?php endif; ?>
+</div>
+<?php endif; ?>
+
+<?php if ($canViewPay && $apptPayments !== []): ?>
+<!-- Pagos registrados en esta cita -->
+<div class="card mt-4 p-4">
+    <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Pagos de esta cita</h3>
+    <ul class="space-y-2 text-sm">
+        <?php foreach ($apptPayments as $pay): ?>
+            <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-emerald-200 bg-emerald-50/50 px-3 py-2.5 dark:border-emerald-500/25 dark:bg-emerald-500/10">
+                <div class="min-w-0">
+                    <span class="font-bold text-emerald-800 dark:text-emerald-200">$<?= number_format((float) $pay['amount'], 2) ?> MXN</span>
+                    <span class="ml-2 rounded-full bg-white px-2 py-0.5 text-xs font-semibold text-navy dark:bg-night-elevated dark:text-gold-light">
+                        <?= $e($pmLabels[(string) $pay['method']] ?? (string) $pay['method']) ?>
+                    </span>
+                    <span class="ml-2 text-xs text-gray-500 dark:text-night-muted">
+                        <?= $e(date('d/m/Y H:i', strtotime((string) $pay['received_at']))) ?>
+                        <?php if (! empty($pay['user_name'])): ?> · <?= $e($pay['user_name']) ?><?php endif; ?>
+                    </span>
+                    <?php if (! empty($pay['notes'])): ?>
+                        <p class="mt-0.5 text-xs text-gray-600 dark:text-night-muted"><?= $e($pay['notes']) ?></p>
+                    <?php endif; ?>
+                </div>
+                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank" rel="noopener noreferrer"
+                   class="shrink-0 rounded-lg border border-navy/30 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-gold-light">
+                    Ver recibo
+                </a>
+            </li>
+        <?php endforeach; ?>
+    </ul>
+</div>
+<?php endif; ?>
+
+<?php if ($canUpload || $apptAttachments !== []): ?>
+<!-- Fotos y documentos PDF de esta cita (radiografías, avances de brackets, etc.) -->
+<div class="card mt-4 p-4">
+    <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Fotos y documentos de esta cita</h3>
+            <p class="text-xs text-gray-500 dark:text-night-muted">Radiografías, fotos de avance de brackets o PDFs. También quedan en el expediente del paciente.</p>
+        </div>
+        <a href="/pacientes/<?= (int) $appt['patient_id'] ?>"
+           class="text-xs font-medium text-navy underline hover:text-gold dark:text-gold-light">
+            Ver expediente completo &rarr;
+        </a>
+    </div>
+
+    <?php if ($canUpload): ?>
+        <form method="post" action="/pacientes/<?= (int) $appt['patient_id'] ?>/archivos" enctype="multipart/form-data"
+              class="mb-4 flex flex-wrap items-end gap-3">
+            <?= \Dental\Core\Csrf::field() ?>
+            <input type="hidden" name="appointment_id" value="<?= (int) $appt['id'] ?>">
+            <input type="hidden" name="desde" value="/agenda/citas/<?= (int) $appt['id'] ?>">
+            <label class="block flex-1 min-w-[200px]">
+                <span class="text-xs font-medium text-gray-700 dark:text-night-text">Agregar foto o PDF a esta cita</span>
+                <input type="file" name="files[]" multiple required
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm file:mr-3 file:rounded file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:opacity-90 dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
+            <button type="submit" class="btn-touch btn-touch-primary">Subir archivo</button>
+        </form>
+    <?php endif; ?>
+
+    <?php if ($apptAttachments === []): ?>
+        <p class="text-sm text-gray-500 dark:text-night-muted">Sin archivos adjuntos en esta cita.</p>
+    <?php else: ?>
+        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+            <?php foreach ($apptAttachments as $file):
+                $isImg = str_starts_with((string) $file['mime'], 'image/');
+                $viewUrl = '/pacientes/' . (int) $appt['patient_id'] . '/archivos/' . (int) $file['id'] . '?ver=1';
+                $dlUrl = '/pacientes/' . (int) $appt['patient_id'] . '/archivos/' . (int) $file['id'];
+            ?>
+                <div class="flex flex-col justify-between overflow-hidden rounded-xl border border-gray-200 bg-white dark:border-white/10 dark:bg-night-elevated">
+                    <?php if ($isImg): ?>
+                        <a href="<?= $e($viewUrl) ?>" target="_blank" rel="noopener noreferrer" class="block bg-black/5 dark:bg-black/30">
+                            <img src="<?= $e($viewUrl) ?>" alt="<?= $e($file['original_name']) ?>"
+                                 class="h-36 w-full object-cover transition hover:opacity-90">
+                        </a>
+                    <?php else: ?>
+                        <a href="<?= $e($viewUrl) ?>" target="_blank" rel="noopener noreferrer"
+                           class="flex h-36 flex-col items-center justify-center gap-1 bg-red-50/70 text-red-700 transition hover:bg-red-100/70 dark:bg-red-500/10 dark:text-red-300">
+                            <span class="rounded-lg bg-red-600 px-2.5 py-1 text-xs font-bold text-white">PDF</span>
+                            <span class="text-xs font-medium">Abrir documento</span>
+                        </a>
+                    <?php endif; ?>
+                    <div class="flex items-center justify-between gap-2 p-2.5 text-xs">
+                        <div class="min-w-0">
+                            <p class="truncate font-semibold text-navy dark:text-white"><?= $e($file['original_name']) ?></p>
+                            <p class="text-[11px] text-gray-500 dark:text-night-muted">
+                                <?= number_format(max(1, (int) $file['size'] / 1024), 0) ?> KB
+                                <?php if (! empty($file['created_at'])): ?> · <?= $e(date('d/m/Y H:i', strtotime((string) $file['created_at']))) ?><?php endif; ?>
+                            </p>
+                        </div>
+                        <a href="<?= $e($dlUrl) ?>"
+                           class="shrink-0 font-semibold text-navy underline hover:text-gold dark:text-gold-light">Descargar</a>
+                    </div>
+                </div>
+            <?php endforeach; ?>
+        </div>
     <?php endif; ?>
 </div>
 <?php endif; ?>

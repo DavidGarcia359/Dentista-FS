@@ -198,21 +198,26 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             <?php foreach ($attachments as $a): ?>
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
                     <div class="min-w-0">
-                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>"
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>?ver=1"
+                           target="_blank" rel="noopener noreferrer"
                            class="font-medium text-navy underline hover:text-gold dark:text-gold-light"><?= $e($a['original_name']) ?></a>
                         <p class="text-xs text-gray-500 dark:text-night-muted">
-                            <?= $e($a['mime']) ?> · <?= number_format((int) $a['size'] / 1024, 0) ?> KB
+                            <?= $e($a['mime']) ?> · <?= number_format(max(1, (int) $a['size'] / 1024), 0) ?> KB
                             <?php if (! empty($a['uploader_name'])): ?> · <?= $e($a['uploader_name']) ?><?php endif; ?>
                             <?php if (! empty($a['created_at'])): ?> · <?= $e(date('d/m/Y H:i', strtotime((string) $a['created_at']))) ?><?php endif; ?>
                         </p>
                     </div>
-                    <?php if (! empty($canUploadFiles)): ?>
-                        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
-                              onsubmit="return confirm('¿Eliminar este archivo?')">
-                            <?= \Dental\Core\Csrf::field() ?>
-                            <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
-                        </form>
-                    <?php endif; ?>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>"
+                           class="text-xs font-medium text-navy underline hover:text-gold dark:text-gold-light">Descargar</a>
+                        <?php if (! empty($canUploadFiles)): ?>
+                            <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
+                                  onsubmit="return confirm('¿Eliminar este archivo?')">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>

@@ -25,10 +25,17 @@
                     </td>
                 </tr>
             <?php endif; ?>
-            <?php foreach ($chairs as $c): ?>
+            <?php $chairColorMap = $chairColors ?? []; ?>
+            <?php foreach ($chairs as $c):
+                $chStyle = \Dental\Support\ColorPalette::chair((int) $c['id'], $chairColorMap); ?>
                 <tr class="hover:bg-gold/10 transition">
                     <td class="px-4 py-3 text-sm"><?= (int) $c['sort'] ?></td>
-                    <td class="px-4 py-3 text-sm font-medium text-navy dark:text-white"><?= htmlspecialchars($c['name'], ENT_QUOTES) ?></td>
+                    <td class="px-4 py-3 text-sm font-medium text-navy dark:text-white">
+                        <span class="inline-flex items-center gap-2 rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $chStyle['badge'] ?>">
+                            <span class="h-2.5 w-2.5 rounded-full" style="background-color: <?= htmlspecialchars($chStyle['dot'], ENT_QUOTES) ?>"></span>
+                            <?= htmlspecialchars($c['name'], ENT_QUOTES) ?>
+                        </span>
+                    </td>
                     <td class="px-4 py-3 text-sm">
                         <?php if ($c['is_active']): ?>
                             <span class="rounded-full bg-green-100 px-2 py-0.5 text-xs font-medium text-green-800 dark:bg-green-500/15 dark:text-green-300">Activo</span>

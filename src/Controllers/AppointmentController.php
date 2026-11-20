@@ -10,20 +10,25 @@ use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\AppointmentRepository;
+use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\ChairRepository;
 use Dental\Repositories\ClinicalNoteRepository;
 use Dental\Repositories\PatientRepository;
+use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\ProcedureRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
 use Dental\Services\AppointmentService;
+use Dental\Services\AttachmentService;
 use Dental\Services\MessageTemplate;
 use Dental\Services\ReminderRules;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsApp;
+use Dental\Support\ColorPalette;
+use RuntimeException;
 
 /**
  * Agenda: vista del día (lista) y alta de citas.
@@ -59,6 +64,9 @@ final class AppointmentController extends Controller
         private ClinicalNoteRepository $clinicalNotes,
         private TreatmentPlanRepository $plans,
         private ProviderBlockRepository $blocks,
+        private ?PaymentRepository $payments = null,
+        private ?AttachmentRepository $attachments = null,
+        private ?AttachmentService $attachmentService = null,
     ) {
         parent::__construct($auth);
     }
@@ -95,16 +103,29 @@ final class AppointmentController extends Controller
             }
         }
 
+        $fromDashboard = (string) $request->query('origen', '') === 'dashboard';
+        $returnUrl = ($fromDashboard && $date === date('Y-m-d')) ? '/dashboard' : '/agenda?fecha=' . $date;
+
         $data = [
             'title' => 'Agenda del día',
             'date' => $date,
             'open' => $open,
             'closed' => $open === null,
             'providers' => $this->activeProviders(),
+            'chairs' => $this->activeChairs(),
             'byProvider' => $byProvider,
             'blocksByProvider' => $blocksByProvider,
             'globalBlocks' => $globalBlocks,
             'statuses' => self::STATUS_LABELS,
+            'isHtmx' => $isHtmx,
+            'returnUrl' => $returnUrl,
+            'clinicName' => $this->settings->get('clinic_name') ?? 'Dental FS',
+            'providerColors' => $this->providerColorMap(),
+            'chairColors' => $this->chairColorMap(),
+            'canManageAppointments' => $this->auth->can('manage.appointments'),
+            'canManagePayments' => $this->auth->can('manage.payments'),
+            'canUploadFiles' => $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'),
+            'canWriteNotes' => $this->auth->can('manage.medical_history'),
         ];
 
         return $isHtmx ? $this->renderFragment('agenda/day', $data) : $this->render('agenda/day', $data);
@@ -146,6 +167,8 @@ final class AppointmentController extends Controller
             'days' => $days,
             'byDate' => $byDate,
             'statuses' => self::STATUS_LABELS,
+            'providerColors' => $this->providerColorMap(),
+            'chairColors' => $this->chairColorMap(),
         ];
 
         return $isHtmx ? $this->renderFragment('agenda/week', $data) : $this->render('agenda/week', $data);
@@ -201,6 +224,19 @@ final class AppointmentController extends Controller
                 ? $this->clinicalNotes->forAppointment((int) $appointment['id'])
                 : [],
             'canWriteNotes' => $this->auth->can('manage.medical_history'),
+            'canManageAppointments' => $this->auth->can('manage.appointments'),
+            'canViewPayments' => $this->auth->can('view.payments'),
+            'canManagePayments' => $this->auth->can('manage.payments'),
+            'canUploadFiles' => $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'),
+            'appointmentPayments' => ($this->payments !== null && $this->auth->can('view.payments'))
+                ? $this->payments->forAppointment((int) $appointment['id'])
+                : [],
+            'appointmentAttachments' => $this->attachments !== null
+                ? $this->attachments->forAppointment((int) $appointment['id'])
+                : [],
+            'paymentMethods' => PaymentRepository::METHODS,
+            'providerColors' => $this->providerColorMap(),
+            'chairColors' => $this->chairColorMap(),
         ]);
     }
 
@@ -294,6 +330,7 @@ final class AppointmentController extends Controller
         }
 
         $back = $this->backTo($request);
+        $stay = (string) $request->input('stay', '') === '1';
         $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
 
         if ($appointment === null) {
@@ -312,17 +349,94 @@ final class AppointmentController extends Controller
             return $this->flashTo($back, 'La cita ya está en ' . $label . '.');
         }
 
-        $notes = trim((string) $request->input('notes', '')) ?: null;
+        $rawNotes = trim((string) $request->input('notes', ''));
 
-        if ($notes !== null && mb_strlen($notes) > 200) {
-            return $this->flashTo($back, 'El motivo no puede pasar de 200 caracteres.', 'error');
+        if ($new !== 'completed') {
+            $notes = $rawNotes !== '' ? $rawNotes : null;
+
+            if ($notes !== null && mb_strlen($notes) > 200) {
+                return $this->flashTo($back, 'El motivo no puede pasar de 200 caracteres.', 'error');
+            }
+
+            $changed = $this->appointments->changeStatus(
+                (int) $appointment['id'],
+                (string) $appointment['status'],
+                $new,
+                $notes,
+                (int) $this->auth->id(),
+            );
+
+            if (! $changed) {
+                return $this->flashTo($back, 'La cita cambió con otro usuario; recarga la página.', 'error');
+            }
+
+            Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
+                'from' => (string) $appointment['status'],
+                'to' => $new,
+                'notes' => $notes,
+            ]);
+
+            return $this->flashTo($back, 'Estatus actualizado a ' . $label . '.');
         }
+
+        // ---- Finalizar cita (completed): pago opcional, nota y adjuntos (fotos / PDF) ----
+        if (mb_strlen($rawNotes) > ClinicalNoteRepository::MAX_BODY) {
+            return $this->flashTo(
+                $back,
+                'La nota no puede superar ' . ClinicalNoteRepository::MAX_BODY . ' caracteres.',
+                'error',
+            );
+        }
+
+        $canManagePayments = $this->auth->can('manage.payments') && $this->payments !== null;
+        $paymentMethod = trim((string) $request->input('payment_method', 'none'));
+        $paymentAmount = (float) $request->input('payment_amount', 0);
+        $recordPayment = false;
+
+        if ($canManagePayments && $paymentMethod !== '' && $paymentMethod !== 'none') {
+            if (! isset(PaymentRepository::METHODS[$paymentMethod])) {
+                return $this->flashTo($back, 'Método de pago no válido.', 'error');
+            }
+
+            if ($paymentAmount <= 0 || $paymentAmount > PaymentRepository::MAX_AMOUNT) {
+                return $this->flashTo(
+                    $back,
+                    'Indica un importe válido mayor a $0.00 para registrar el pago, o elige "Sin cobro ahora".',
+                    'error',
+                );
+            }
+
+            $recordPayment = true;
+        }
+
+        $canUploadFiles = ($this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'))
+            && $this->attachments !== null
+            && $this->attachmentService !== null;
+        $uploadedFiles = $canUploadFiles ? $this->normalizeUploadedFiles($_FILES['files'] ?? null) : [];
+
+        if (count($uploadedFiles) > AttachmentService::MAX_FILES) {
+            return $this->flashTo(
+                $back,
+                'Máximo ' . AttachmentService::MAX_FILES . ' archivos por carga.',
+                'error',
+            );
+        }
+
+        $historyParts = [];
+        if ($recordPayment) {
+            $methodName = PaymentRepository::METHODS[$paymentMethod] ?? $paymentMethod;
+            $historyParts[] = 'Pago: ' . $methodName . ' ($' . number_format($paymentAmount, 2) . ')';
+        }
+        if ($rawNotes !== '') {
+            $historyParts[] = $rawNotes;
+        }
+        $historyNote = $historyParts !== [] ? mb_substr(implode(' · ', $historyParts), 0, 200) : null;
 
         $changed = $this->appointments->changeStatus(
             (int) $appointment['id'],
             (string) $appointment['status'],
             $new,
-            $notes,
+            $historyNote,
             (int) $this->auth->id(),
         );
 
@@ -333,16 +447,89 @@ final class AppointmentController extends Controller
         Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
             'from' => (string) $appointment['status'],
             'to' => $new,
-            'notes' => $notes,
+            'notes' => $historyNote,
         ]);
 
-        // Al cerrar la cita se vuelve a la ficha: ahí está la acción
-        // "Agendar siguiente" para agendar de inmediato la próxima visita.
-        if ($new === 'completed') {
-            return $this->flashTo('/agenda/citas/' . (int) $appointment['id'], 'Estatus actualizado a ' . $label . '.');
+        $summaryParts = ['Cita finalizada'];
+
+        if ($recordPayment) {
+            $planId = ! empty($appointment['treatment_plan_id']) ? (int) $appointment['treatment_plan_id'] : null;
+            $paymentNotes = $rawNotes !== ''
+                ? mb_substr($rawNotes, 0, 1000)
+                : ('Pago al finalizar cita #' . (int) $appointment['id']);
+
+            $paymentId = $this->payments->create([
+                'patient_id' => (int) $appointment['patient_id'],
+                'appointment_id' => (int) $appointment['id'],
+                'treatment_plan_id' => $planId,
+                'amount' => $paymentAmount,
+                'method' => $paymentMethod,
+                'received_at' => date('Y-m-d H:i:s'),
+                'notes' => $paymentNotes,
+                'user_id' => $this->auth->id(),
+            ]);
+
+            if ($planId !== null) {
+                $this->plans->completeIfPaid($planId);
+            }
+
+            Audit::log('payment_create', 'payment', $paymentId, [
+                'patient_id' => (int) $appointment['patient_id'],
+                'appointment_id' => (int) $appointment['id'],
+                'amount' => $paymentAmount,
+                'method' => $paymentMethod,
+                'treatment_plan_id' => $planId,
+            ]);
+
+            $summaryParts[] = 'Pago: ' . (PaymentRepository::METHODS[$paymentMethod] ?? $paymentMethod)
+                . ' ($' . number_format($paymentAmount, 2) . ')';
         }
 
-        return $this->flashTo($back, 'Estatus actualizado a ' . $label . '.');
+        if ($rawNotes !== '' && $this->auth->can('manage.medical_history')) {
+            $this->clinicalNotes->create((int) $appointment['id'], (int) $this->auth->id(), $rawNotes);
+            Audit::log('clinical_note_add', 'appointment', (int) $appointment['id']);
+            $summaryParts[] = 'Nota registrada';
+        }
+
+        $savedFiles = 0;
+        $fileErrors = [];
+
+        if ($uploadedFiles !== [] && $this->attachmentService !== null && $this->attachments !== null) {
+            foreach ($uploadedFiles as $file) {
+                try {
+                    $meta = $this->attachmentService->validateAndStore((int) $appointment['patient_id'], $file);
+                    $this->attachments->create([
+                        'patient_id' => (int) $appointment['patient_id'],
+                        'appointment_id' => (int) $appointment['id'],
+                        'original_name' => $meta['original_name'],
+                        'stored_name' => $meta['stored_name'],
+                        'mime' => $meta['mime'],
+                        'size' => $meta['size'],
+                        'created_by' => $this->auth->id(),
+                    ]);
+                    $savedFiles++;
+                } catch (RuntimeException $e) {
+                    $fileErrors[] = $file['name'] . ': ' . $e->getMessage();
+                }
+            }
+
+            if ($savedFiles > 0) {
+                Audit::log('attachment_upload', 'patient', (int) $appointment['patient_id'], [
+                    'appointment_id' => (int) $appointment['id'],
+                    'count' => $savedFiles,
+                ]);
+                $summaryParts[] = $savedFiles . ' archivo(s) adjunto(s)';
+            }
+        }
+
+        $target = $stay ? $back : ('/agenda/citas/' . (int) $appointment['id']);
+        $message = implode(' · ', $summaryParts) . '.';
+
+        if ($fileErrors !== []) {
+            return $this->flashTo($target, $message . ' Aviso en archivos: ' . implode(' | ', $fileErrors), 'error');
+        }
+
+        return $this->flashTo($target, $message);
     }
 
     /** Mueve la cita a otra fecha/hora: valida horario, bloqueos y empalmes
@@ -440,12 +627,20 @@ final class AppointmentController extends Controller
         );
     }
 
-    /** URL de vuelta a la agenda: solo rutas internas que empiezan con /agenda. */
+    /** URL de vuelta segura: solo rutas internas (/agenda o /dashboard). */
     private function backTo(Request $request): string
     {
-        $desde = (string) $request->input('desde', '');
+        $desde = trim((string) $request->input('desde', ''));
 
-        return str_starts_with($desde, '/agenda') ? $desde : '/agenda';
+        if ($desde === '/dashboard') {
+            return '/dashboard';
+        }
+
+        if (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//')) {
+            return $desde;
+        }
+
+        return '/agenda';
     }
 
     public function create(Request $request): Response
@@ -490,7 +685,26 @@ final class AppointmentController extends Controller
         }
         $defaultChairId = (int) $request->query('sillon', 0);
         if ($defaultChairId <= 0 && $chairs !== []) {
-            $defaultChairId = (int) $chairs[0]['id'];
+            // Al abrir desde un bloque horario en la agenda, elegir automáticamente un sillón libre a esa hora.
+            $slotStart = $fecha . ' ' . $hora . ':00';
+            $slotDuration = $duracion >= 15 && $duracion <= 600 ? $duracion : 30;
+            $slotEnd = date('Y-m-d H:i:s', strtotime($slotStart) + $slotDuration * 60);
+            $busyChairs = [];
+
+            foreach ($this->appointments->overlapping($slotStart, $slotEnd) as $ov) {
+                $busyChairs[(int) $ov['chair_id']] = true;
+            }
+
+            foreach ($chairs as $ch) {
+                if (! isset($busyChairs[(int) $ch['id']])) {
+                    $defaultChairId = (int) $ch['id'];
+                    break;
+                }
+            }
+
+            if ($defaultChairId <= 0) {
+                $defaultChairId = (int) $chairs[0]['id'];
+            }
         }
 
         return $this->render('agenda/form', [
@@ -1049,5 +1263,60 @@ final class AppointmentController extends Controller
             $this->procedures->all(),
             static fn (array $p): bool => (bool) $p['is_active'],
         ));
+    }
+
+    /** @return array<int, string> */
+    private function providerColorMap(): array
+    {
+        return ColorPalette::parseColorMap($this->settings->get('provider_colors'));
+    }
+
+    /** @return array<int, string> */
+    private function chairColorMap(): array
+    {
+        return ColorPalette::parseColorMap($this->settings->get('chair_colors'));
+    }
+
+    /**
+     * Normaliza $_FILES['files'] a una lista plana ignorando espacios vacíos.
+     *
+     * @return list<array{name: string, tmp_name: string, error: int, size: int}>
+     */
+    private function normalizeUploadedFiles(mixed $files): array
+    {
+        if (! is_array($files) || ! isset($files['name'])) {
+            return [];
+        }
+
+        if (! is_array($files['name'])) {
+            $err = (int) ($files['error'] ?? UPLOAD_ERR_NO_FILE);
+            if ($err === UPLOAD_ERR_NO_FILE && trim((string) $files['name']) === '') {
+                return [];
+            }
+
+            return [[
+                'name' => (string) $files['name'],
+                'tmp_name' => (string) ($files['tmp_name'] ?? ''),
+                'error' => $err,
+                'size' => (int) ($files['size'] ?? 0),
+            ]];
+        }
+
+        $list = [];
+        foreach ($files['name'] as $i => $name) {
+            $err = (int) ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+            if ($err === UPLOAD_ERR_NO_FILE && trim((string) $name) === '') {
+                continue;
+            }
+
+            $list[] = [
+                'name' => (string) $name,
+                'tmp_name' => (string) ($files['tmp_name'][$i] ?? ''),
+                'error' => $err,
+                'size' => (int) ($files['size'][$i] ?? 0),
+            ];
+        }
+
+        return $list;
     }
 }

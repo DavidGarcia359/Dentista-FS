@@ -155,6 +155,412 @@
     };
 </script>
 
+<!-- Componentes globales de Alpine (definidos antes de alpine.min.js para funcionar en swaps HTMX desde el primer render) -->
+<script>
+    window.agendaDayBoard = function (timeline, defaultProvider, meta) {
+        var m = meta || {};
+        return {
+            timeline: timeline || {},
+            availMeta: {
+                date: m.date || '',
+                fechaLarga: m.fechaLarga || '',
+                clinicName: m.clinicName || 'Dental FS',
+                isToday: !!m.isToday,
+                nowTime: m.nowTime || '00:00',
+                providers: Array.isArray(m.providers) ? m.providers : []
+            },
+            slotMenu: false,
+            slotProviderId: String(defaultProvider || 0),
+            slotProviderName: '',
+            slotHora: '',
+            blockModal: false,
+            blockProvider: String(defaultProvider || 0),
+            selectedIndices: [],
+            blockReason: '',
+            availModal: false,
+            availProvider: 'all',
+            availFormat: 'slots',
+            availHidePast: false,
+            availText: '',
+            availCopied: false,
+            openSlotAction(providerId, providerName, hora) {
+                this.slotProviderId = String(providerId);
+                this.slotProviderName = providerName;
+                this.slotHora = hora;
+                this.slotMenu = true;
+            },
+            openBlock(providerId = null, startHora = null) {
+                if (providerId !== null) {
+                    this.blockProvider = String(providerId);
+                }
+                this.selectedIndices = [];
+                if (startHora) {
+                    const slots = this.currentSlots();
+                    const idx = slots.findIndex(s => s.start === startHora && s.state === 'free');
+                    if (idx !== -1) {
+                        this.selectedIndices = [idx];
+                    }
+                }
+                this.blockModal = true;
+            },
+            openQuickStatus(detail) {
+                window.dispatchEvent(new CustomEvent('dentalfs:open-status', { detail: detail || {} }));
+            },
+            openAvailability() {
+                this.availProvider = 'all';
+                this.availCopied = false;
+                if (this.availMeta.isToday) {
+                    const hasFuture = this.availMeta.providers.some(pv => {
+                        const list = this.timeline[String(pv.id)] || [];
+                        return list.some(s => s.state === 'free' && s.start >= this.availMeta.nowTime);
+                    });
+                    this.availHidePast = hasFuture;
+                } else {
+                    this.availHidePast = false;
+                }
+                this.rebuildAvailabilityText();
+                this.availModal = true;
+            },
+            freeSlotsFor(pid) {
+                const list = this.timeline[String(pid)] || [];
+                return list.filter(s => {
+                    if (s.state !== 'free') return false;
+                    if (this.availMeta.isToday && this.availHidePast && s.start < this.availMeta.nowTime) {
+                        return false;
+                    }
+                    return true;
+                });
+            },
+            groupSlots(slots) {
+                const ranges = [];
+                for (const s of slots) {
+                    const last = ranges[ranges.length - 1];
+                    if (last && last.end === s.start) {
+                        last.end = s.end;
+                    } else {
+                        ranges.push({ start: s.start, end: s.end });
+                    }
+                }
+                return ranges;
+            },
+            filteredAvailProviders() {
+                if (this.availProvider === 'all') {
+                    return this.availMeta.providers;
+                }
+                return this.availMeta.providers.filter(pv => String(pv.id) === String(this.availProvider));
+            },
+            formatProviderFreeLine(pid) {
+                const free = this.freeSlotsFor(pid);
+                if (free.length === 0) return 'Sin horarios disponibles';
+                if (this.availFormat === 'ranges') {
+                    return this.groupSlots(free).map(r => r.start + '–' + r.end).join(', ');
+                }
+                return free.map(s => s.start).join(', ');
+            },
+            rebuildAvailabilityText() {
+                const fechaTexto = this.availMeta.fechaLarga
+                    ? this.availMeta.fechaLarga.charAt(0).toLowerCase() + this.availMeta.fechaLarga.slice(1)
+                    : this.availMeta.date;
+                const lines = [
+                    'Hola, estos son los horarios disponibles en ' + this.availMeta.clinicName + ' para el ' + fechaTexto + ':',
+                    ''
+                ];
+                let anyFree = false;
+                for (const pv of this.filteredAvailProviders()) {
+                    const free = this.freeSlotsFor(pv.id);
+                    const spec = pv.specialty ? ' (' + pv.specialty + ')' : '';
+                    if (free.length > 0) {
+                        anyFree = true;
+                        lines.push('• ' + pv.name + spec + ': ' + this.formatProviderFreeLine(pv.id));
+                    } else {
+                        lines.push('• ' + pv.name + spec + ': Sin horarios disponibles');
+                    }
+                }
+                lines.push('');
+                if (anyFree) {
+                    lines.push('¿Con qué dentista y a qué hora te gustaría agendar tu cita?');
+                } else {
+                    lines.push('Por el momento no quedan espacios libres este día. ¿Te gustaría revisar otra fecha?');
+                }
+                this.availText = lines.join('\n');
+            },
+            copyAvailabilityText() {
+                const text = this.availText || '';
+                const done = () => {
+                    this.availCopied = true;
+                    setTimeout(() => { this.availCopied = false; }, 2200);
+                };
+                if (navigator.clipboard && navigator.clipboard.writeText) {
+                    navigator.clipboard.writeText(text).then(done).catch(() => {
+                        this.fallbackCopy(text);
+                        done();
+                    });
+                } else {
+                    this.fallbackCopy(text);
+                    done();
+                }
+            },
+            fallbackCopy(text) {
+                const ta = document.createElement('textarea');
+                ta.value = text;
+                ta.setAttribute('readonly', '');
+                ta.style.position = 'fixed';
+                ta.style.opacity = '0';
+                document.body.appendChild(ta);
+                ta.select();
+                try { document.execCommand('copy'); } catch (e) {}
+                document.body.removeChild(ta);
+            },
+            whatsappShareHref() {
+                return 'https://wa.me/?text=' + encodeURIComponent(this.availText || '');
+            },
+            selectProvider(pid) {
+                this.blockProvider = String(pid);
+                this.selectedIndices = [];
+            },
+            currentSlots() {
+                return this.timeline[this.blockProvider] || [];
+            },
+            tapSlot(idx) {
+                const slots = this.currentSlots();
+                if (!slots[idx] || slots[idx].state !== 'free') return;
+                const pos = this.selectedIndices.indexOf(idx);
+                if (pos !== -1) {
+                    this.selectedIndices.splice(pos, 1);
+                } else {
+                    this.selectedIndices.push(idx);
+                    this.selectedIndices.sort((a, b) => a - b);
+                }
+            },
+            isSelected(idx) {
+                return this.selectedIndices.includes(idx);
+            },
+            mergedRanges() {
+                const slots = this.currentSlots();
+                const sorted = [...this.selectedIndices].sort((a, b) => a - b);
+                const ranges = [];
+                for (const i of sorted) {
+                    const s = slots[i];
+                    if (!s) continue;
+                    const last = ranges[ranges.length - 1];
+                    if (last && last.end === s.start) {
+                        last.end = s.end;
+                    } else {
+                        ranges.push({ start: s.start, end: s.end });
+                    }
+                }
+                return ranges;
+            },
+            summaryText() {
+                return this.mergedRanges().map(r => r.start + '–' + r.end).join(', ');
+            },
+            slotsPayload() {
+                return JSON.stringify(this.mergedRanges());
+            }
+        };
+    };
+
+    window.patientCombobox = function (patients, initialId) {
+        const list = Array.isArray(patients) ? patients : [];
+        const initId = initialId && String(initialId) !== '0' ? String(initialId) : '';
+        const found = initId ? list.find(p => String(p.id) === initId) : null;
+
+        return {
+            patients: list,
+            selectedId: found ? String(found.id) : '',
+            query: found ? found.label : '',
+            open: false,
+            highlightIdx: 0,
+            norm(str) {
+                return String(str || '')
+                    .toLowerCase()
+                    .normalize('NFD')
+                    .replace(/[\u0300-\u036f]/g, '');
+            },
+            filtered() {
+                const q = this.norm(this.query).trim();
+                if (!q) return this.patients;
+                const sel = this.patients.find(p => String(p.id) === String(this.selectedId));
+                if (sel && this.norm(sel.label) === q) {
+                    return this.patients;
+                }
+                return this.patients.filter(p => this.norm(p.label).includes(q));
+            },
+            onFocus(e) {
+                this.open = true;
+                this.highlightIdx = 0;
+                if (this.selectedId && e && e.target) {
+                    setTimeout(() => e.target.select(), 10);
+                }
+            },
+            onInput() {
+                this.open = true;
+                this.highlightIdx = 0;
+                const q = this.norm(this.query).trim();
+                const exact = this.patients.find(
+                    p => this.norm(p.label) === q || this.norm(p.name) === q || String(p.phone) === q
+                );
+                this.selectedId = exact ? String(exact.id) : '';
+            },
+            select(p) {
+                if (!p) return;
+                this.selectedId = String(p.id);
+                this.query = p.label;
+                this.open = false;
+            },
+            clear(inputEl) {
+                this.selectedId = '';
+                this.query = '';
+                this.open = true;
+                this.highlightIdx = 0;
+                if (inputEl) inputEl.focus();
+            },
+            moveDown() {
+                const items = this.filtered();
+                if (!this.open) {
+                    this.open = true;
+                    return;
+                }
+                if (items.length > 0) {
+                    this.highlightIdx = (this.highlightIdx + 1) % items.length;
+                }
+            },
+            moveUp() {
+                const items = this.filtered();
+                if (!this.open) {
+                    this.open = true;
+                    return;
+                }
+                if (items.length > 0) {
+                    this.highlightIdx = (this.highlightIdx - 1 + items.length) % items.length;
+                }
+            },
+            confirmHighlight() {
+                const items = this.filtered();
+                if (items.length > 0) {
+                    const idx = Math.min(this.highlightIdx, items.length - 1);
+                    this.select(items[idx]);
+                }
+            },
+            onBlur() {
+                setTimeout(() => {
+                    this.open = false;
+                    if (!this.selectedId && this.query.trim() !== '') {
+                        const items = this.filtered();
+                        if (items.length === 1) {
+                            this.select(items[0]);
+                        }
+                    }
+                }, 150);
+            }
+        };
+    };
+
+    window.quickStatusModal = function (cfg) {
+        const opts = cfg || {};
+        return {
+            open: false,
+            canManagePayments: !!opts.canManagePayments,
+            canUploadFiles: !!opts.canUploadFiles,
+            canWriteNotes: !!opts.canWriteNotes,
+            appt: null,
+            newStatus: 'confirmed',
+            notes: '',
+            payMethod: 'cash',
+            payAmount: '',
+            selectedFiles: [],
+            openFor(detail) {
+                if (!detail || !detail.id) return;
+                this.appt = detail;
+                const cur = String(detail.status || 'scheduled');
+                if (detail.targetStatus) {
+                    this.newStatus = String(detail.targetStatus);
+                } else if (cur === 'scheduled' || cur === 'rescheduled') {
+                    this.newStatus = 'confirmed';
+                } else if (cur === 'confirmed') {
+                    this.newStatus = 'in_attention';
+                } else if (cur === 'in_attention') {
+                    this.newStatus = 'completed';
+                } else {
+                    this.newStatus = 'confirmed';
+                }
+                this.notes = '';
+                const est = parseFloat(detail.estimatedPrice || 0);
+                this.payAmount = est > 0 ? est.toFixed(2) : '';
+                this.payMethod = this.canManagePayments ? 'cash' : 'none';
+                this.selectedFiles = [];
+                this.$nextTick(() => {
+                    if (this.$refs.fileInput) {
+                        this.$refs.fileInput.value = '';
+                    }
+                });
+                this.open = true;
+            },
+            close() {
+                this.open = false;
+            },
+            actionUrl() {
+                return this.appt ? '/agenda/citas/' + this.appt.id + '/estatus' : '#';
+            },
+            handleFiles(evt) {
+                const files = Array.from((evt && evt.target && evt.target.files) ? evt.target.files : []);
+                this.selectedFiles = [];
+                files.forEach(file => {
+                    const kb = Math.max(1, Math.round(file.size / 1024));
+                    const sizeLabel = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+                    const isImage = file.type && file.type.startsWith('image/');
+                    const item = {
+                        name: file.name,
+                        sizeLabel: sizeLabel,
+                        isImage: !!isImage,
+                        isPdf: file.type === 'application/pdf' || /\.pdf$/i.test(file.name),
+                        previewUrl: ''
+                    };
+                    this.selectedFiles.push(item);
+                    if (isImage) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            item.previewUrl = String((e && e.target && e.target.result) || '');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            },
+            clearFiles() {
+                this.selectedFiles = [];
+                if (this.$refs.fileInput) {
+                    this.$refs.fileInput.value = '';
+                }
+            },
+            canSubmit() {
+                if (!this.appt || !this.newStatus) return false;
+                if (this.newStatus === 'completed' && this.canManagePayments && this.payMethod !== 'none') {
+                    const amt = parseFloat(this.payAmount);
+                    return Number.isFinite(amt) && amt > 0;
+                }
+                return true;
+            }
+        };
+    };
+
+    document.addEventListener('htmx:afterSwap', function (evt) {
+        if (!window.Alpine || !evt.detail || !evt.detail.target) return;
+        var root = evt.detail.target;
+        var nodes = [];
+        if (root.matches && root.matches('[x-data]')) {
+            nodes.push(root);
+        }
+        if (root.querySelectorAll) {
+            nodes = nodes.concat(Array.prototype.slice.call(root.querySelectorAll('[x-data]')));
+        }
+        nodes.forEach(function (el) {
+            if (!el._x_dataStack) {
+                try { window.Alpine.initTree(el); } catch (e) {}
+            }
+        });
+    });
+</script>
+
 <!-- Alpine: local en /vendor (funciona sin internet) -->
 <script defer src="/vendor/alpine.min.js"></script>
 
