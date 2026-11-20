@@ -381,7 +381,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['notes'] ?? '') ?></td>
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['user_name'] ?? '—') ?></td>
                             <td class="px-3 py-2 text-end">
-                                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank"
+                                <a href="/reportes/ingresos/<?= (int) $pay['id'] ?>/recibo" target="_blank"
                                    class="text-navy underline hover:text-gold dark:text-gold-light">Recibo</a>
                                 <?php if (! empty($canManagePayments)): ?>
                                     <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos/<?= (int) $pay['id'] ?>/eliminar" class="inline ml-2"

@@ -8,6 +8,7 @@ use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\ReportRepository;
 
 /**
@@ -19,6 +20,7 @@ final class ReportController extends Controller
     public function __construct(
         Auth $auth,
         private ReportRepository $reports,
+        private PaymentRepository $payments,
     ) {
         parent::__construct($auth);
     }
@@ -59,6 +61,8 @@ final class ReportController extends Controller
             'rows' => $this->reports->incomeByDay($from, $to),
             'totals' => $this->reports->incomeTotals($from, $to),
             'byProvider' => $this->reports->incomeByProvider($from, $to),
+            'payments' => $this->payments->forRange($from, $to),
+            'methods' => PaymentRepository::METHODS,
         ]);
     }
 

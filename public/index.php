@@ -200,6 +200,7 @@ $makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
 $makeReports = static fn (): ReportController => new ReportController(
     $makeAuth(),
     new ReportRepository(Database::instance()),
+    new PaymentRepository(Database::instance()),
 );
 $makeAppointments = static function () use ($makeAuth, $root): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
@@ -283,8 +284,6 @@ $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p)
 $router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
 $router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
 
-$router->get('/pagos', static fn (Request $r): Response => $makePayments()->index($r));
-$router->get('/pagos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
 $router->get('/pacientes/{id}/presupuestos/nuevo', static fn (Request $r, array $p): Response => $makePlans()->create($r, $p));
 $router->post('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->store($r, $p));
@@ -345,6 +344,7 @@ $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->
 // ---- Reportes (Fase 2) ------------------------------------------------
 $router->get('/reportes', static fn (Request $r): Response => $makeReports()->index($r));
 $router->get('/reportes/ingresos', static fn (Request $r): Response => $makeReports()->income($r));
+$router->get('/reportes/ingresos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/reportes/pacientes-nuevos', static fn (Request $r): Response => $makeReports()->patients($r));
 $router->get('/reportes/tratamientos', static fn (Request $r): Response => $makeReports()->treatments($r));
 $router->get('/reportes/asistencia', static fn (Request $r): Response => $makeReports()->attendance($r));

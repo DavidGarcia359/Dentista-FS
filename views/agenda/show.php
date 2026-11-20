@@ -630,7 +630,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                         <p class="mt-0.5 text-xs text-gray-600 dark:text-night-muted"><?= $e($pay['notes']) ?></p>
                     <?php endif; ?>
                 </div>
-                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank" rel="noopener noreferrer"
+                <a href="/reportes/ingresos/<?= (int) $pay['id'] ?>/recibo" target="_blank" rel="noopener noreferrer"
                    class="shrink-0 rounded-lg border border-navy/30 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-gold-light">
                     Ver recibo
                 </a>
