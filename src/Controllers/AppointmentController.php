@@ -104,7 +104,7 @@ final class AppointmentController extends Controller
         }
 
         $fromDashboard = (string) $request->query('origen', '') === 'dashboard';
-        $returnUrl = ($fromDashboard && $date === date('Y-m-d')) ? '/dashboard' : '/agenda?fecha=' . $date;
+        $returnUrl = ($fromDashboard && $date === date('Y-m-d')) ? '/dashboard' : '/dashboard/agenda?fecha=' . $date;
 
         $data = [
             'title' => 'Agenda del día',
@@ -252,7 +252,7 @@ final class AppointmentController extends Controller
         }
 
         $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
-        $ficha = '/agenda/citas/' . (int) ($params['id'] ?? 0);
+        $ficha = '/dashboard/agenda/citas/' . (int) ($params['id'] ?? 0);
 
         if ($appointment === null) {
             return Response::html('Cita no encontrada.', 404);
@@ -522,7 +522,7 @@ final class AppointmentController extends Controller
             }
         }
 
-        $target = $stay ? $back : ('/agenda/citas/' . (int) $appointment['id']);
+        $target = $stay ? $back : ('/dashboard/agenda/citas/' . (int) $appointment['id']);
         $message = implode(' · ', $summaryParts) . '.';
 
         if ($fileErrors !== []) {
@@ -550,7 +550,7 @@ final class AppointmentController extends Controller
             return Response::html('Cita no encontrada.', 404);
         }
 
-        $ficha = '/agenda/citas/' . (int) $appointment['id'];
+        $ficha = '/dashboard/agenda/citas/' . (int) $appointment['id'];
         $fecha = trim((string) $request->input('fecha', ''));
         $hora = trim((string) $request->input('hora', ''));
 
@@ -622,12 +622,12 @@ final class AppointmentController extends Controller
         }
 
         return $this->flashTo(
-            '/agenda?fecha=' . $fecha,
+            '/dashboard/agenda?fecha=' . $fecha,
             'Cita reprogramada al ' . date('d/m/Y', strtotime($newStart)) . ' a las ' . $hora . '.',
         );
     }
 
-    /** URL de vuelta segura: solo rutas internas (/agenda o /dashboard). */
+    /** URL de vuelta segura: solo rutas internas (/dashboard/agenda o /dashboard). */
     private function backTo(Request $request): string
     {
         $desde = trim((string) $request->input('desde', ''));
@@ -636,11 +636,11 @@ final class AppointmentController extends Controller
             return '/dashboard';
         }
 
-        if (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//')) {
+        if (str_starts_with($desde, '/dashboard/agenda') && ! str_starts_with($desde, '//')) {
             return $desde;
         }
 
-        return '/agenda';
+        return '/dashboard/agenda';
     }
 
     public function create(Request $request): Response
@@ -818,7 +818,7 @@ final class AppointmentController extends Controller
             $message = 'Paciente ' . $name . ' creado. ' . $message;
         }
 
-        return $this->flashTo('/agenda?fecha=' . $data['fecha'], $message);
+        return $this->flashTo('/dashboard/agenda?fecha=' . $data['fecha'], $message);
     }
 
     /** Parte "Nombre Apellido" y arma el payload de PatientRepository::create(). */
@@ -1048,7 +1048,7 @@ final class AppointmentController extends Controller
         $date = trim((string) $request->input('date', date('Y-m-d')));
         $providerId = (int) $request->input('provider_id', 0) ?: null;
         $reason = trim((string) $request->input('reason', '')) ?: 'Hora muerta / espacio reservado';
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
             return $this->flashTo($redirectTo, 'Indica una fecha válida.', 'error');
@@ -1168,7 +1168,7 @@ final class AppointmentController extends Controller
         $excludeId = (int) $request->input('exclude_appointment_id', 0);
         $wantsJson = (string) $request->input('json', '0') === '1';
 
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1
             && preg_match('/^\d{2}:\d{2}$/', $startTime) === 1
@@ -1204,7 +1204,7 @@ final class AppointmentController extends Controller
 
         $id = (int) ($params['id'] ?? 0);
         $date = trim((string) $request->input('date', date('Y-m-d')));
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
         if ($id > 0 && $this->blocks->find($id) !== null) {
             $this->blocks->delete($id);

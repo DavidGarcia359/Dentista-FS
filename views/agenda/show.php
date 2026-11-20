@@ -46,7 +46,7 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
                class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">WhatsApp</a>
         <?php endif; ?>
         <?php if ((string) $appt['status'] === 'completed'): ?>
-            <a href="/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
+            <a href="/dashboard/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
                class="btn-touch btn-touch-primary">Agendar siguiente</a>
         <?php endif; ?>
         <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver a la agenda</a>
@@ -150,7 +150,7 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
                 </button>
             <?php endif; ?>
         </div>
-        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/estatus" enctype="multipart/form-data" class="space-y-3">
+        <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/estatus" enctype="multipart/form-data" class="space-y-3">
             <?= \Dental\Core\Csrf::field() ?>
             <input type="hidden" name="desde" value="<?= $e($desde) ?>">
             <select name="new_status"
@@ -249,7 +249,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
         </span>
     </div>
 
-    <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" @submit="if (!canSubmit()) { $event.preventDefault(); }" class="space-y-4">
+    <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" @submit="if (!canSubmit()) { $event.preventDefault(); }" class="space-y-4">
         <?= \Dental\Core\Csrf::field() ?>
         <input type="hidden" name="hora" :value="hora">
 
@@ -453,7 +453,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                 if (!this.fecha) return;
                 this.loading = true;
                 try {
-                    const url = '/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
+                    const url = '/dashboard/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
                         + '&dentista=' + encodeURIComponent(this.providerId)
                         + '&sillon=' + encodeURIComponent(this.chairId)
                         + '&excluir=' + encodeURIComponent(this.appointmentId);
@@ -533,7 +533,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                     end_time: slot.end,
                     json: '1'
                 });
-                const res = await fetch('/agenda/bloqueos/liberar-tramo', {
+                const res = await fetch('/dashboard/agenda/bloqueos/liberar-tramo', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: body.toString()
@@ -581,7 +581,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Notas de evolución</h3>
 
     <?php if ($canWriteNotes): ?>
-        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/notas" class="mb-4 space-y-2">
+        <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/notas" class="mb-4 space-y-2">
             <?= \Dental\Core\Csrf::field() ?>
             <textarea name="body" rows="3" maxlength="4000" required
                       placeholder="Evolución, hallazgos, indicaciones…"
@@ -659,7 +659,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
               class="mb-4 flex flex-wrap items-end gap-3">
             <?= \Dental\Core\Csrf::field() ?>
             <input type="hidden" name="appointment_id" value="<?= (int) $appt['id'] ?>">
-            <input type="hidden" name="desde" value="/agenda/citas/<?= (int) $appt['id'] ?>">
+            <input type="hidden" name="desde" value="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>">
             <label class="block flex-1 min-w-[200px]">
                 <span class="text-xs font-medium text-gray-700 dark:text-night-text">Agregar foto o PDF a esta cita</span>
                 <input type="file" name="files[]" multiple required

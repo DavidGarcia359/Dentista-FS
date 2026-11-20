@@ -7,7 +7,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Nueva cita</h1>
-    <a href="/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
+    <a href="/dashboard/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
 </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
@@ -20,7 +20,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
     </div>
 <?php endif; ?>
 
-<form method="post" action="/agenda/citas" class="card max-w-4xl space-y-5 p-6"
+<form method="post" action="/dashboard/agenda/citas" class="card max-w-4xl space-y-5 p-6"
       x-data="appointmentSlotPicker({
           nuevo: <?= $val('new_patient_name') !== '' ? 'true' : 'false' ?>,
           providerId: '<?= $e($val('provider_id')) ?>',
@@ -292,7 +292,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 
     <div class="flex gap-3">
         <button type="submit" class="btn-touch btn-touch-primary">Registrar cita</button>
-        <a href="/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        <a href="/dashboard/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
     </div>
 </form>
 
@@ -329,7 +329,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
                     this.slots = [];
                     return;
                 }
-                const url = '/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
+                const url = '/dashboard/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
                     + '&dentista=' + encodeURIComponent(this.providerId)
                     + '&sillon=' + encodeURIComponent(this.chairId || '0');
                 const res = await fetch(url);
@@ -353,7 +353,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
                     end_time: slot.end,
                     json: '1'
                 });
-                const res = await fetch('/agenda/bloqueos/liberar-tramo', {
+                const res = await fetch('/dashboard/agenda/bloqueos/liberar-tramo', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: body.toString()

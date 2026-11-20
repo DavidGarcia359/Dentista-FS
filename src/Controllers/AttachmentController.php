@@ -42,7 +42,7 @@ final class AttachmentController extends Controller
         $patientId = (int) ($params['id'] ?? 0);
         $appointmentId = (int) $request->input('appointment_id', 0);
         $desde = (string) $request->input('desde', '');
-        $ficha = (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//'))
+        $ficha = (str_starts_with($desde, '/dashboard/agenda') && ! str_starts_with($desde, '//'))
             ? $desde
             : '/pacientes/' . $patientId;
 

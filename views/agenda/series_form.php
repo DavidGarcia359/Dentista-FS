@@ -5,7 +5,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Nueva serie de citas</h1>
-    <a href="/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
+    <a href="/dashboard/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
 </div>
 
 <p class="mb-4 text-sm text-gray-500 dark:text-night-muted">
@@ -26,7 +26,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
     </div>
 <?php endif; ?>
 
-<form method="post" action="/agenda/series" class="card max-w-4xl space-y-4 p-6">
+<form method="post" action="/dashboard/agenda/series" class="card max-w-4xl space-y-4 p-6">
     <?= \Dental\Core\Csrf::field() ?>
 
     <div class="grid gap-4 sm:grid-cols-2">
@@ -183,7 +183,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 
     <div class="flex flex-wrap gap-3 pt-2">
         <button type="submit" class="btn-touch btn-touch-primary">Crear serie</button>
-        <a href="/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        <a href="/dashboard/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
     </div>
 </form>
 

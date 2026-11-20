@@ -500,7 +500,7 @@
                 this.open = false;
             },
             actionUrl() {
-                return this.appt ? '/agenda/citas/' + this.appt.id + '/estatus' : '#';
+                return this.appt ? '/dashboard/agenda/citas/' + this.appt.id + '/estatus' : '#';
             },
             handleFiles(evt) {
                 const files = Array.from((evt && evt.target && evt.target.files) ? evt.target.files : []);

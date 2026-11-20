@@ -106,7 +106,7 @@ final class SeriesController extends Controller
         $count = count($result['visits']);
 
         return $this->flashTo(
-            '/agenda?fecha=' . $data['fecha'],
+            '/dashboard/agenda?fecha=' . $data['fecha'],
             'Serie creada: ' . $count . ' visita' . ($count === 1 ? '' : 's') . ' mensual' . ($count === 1 ? '' : 'es') . '.',
         );
     }

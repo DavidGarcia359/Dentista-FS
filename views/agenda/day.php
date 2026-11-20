@@ -6,7 +6,7 @@ $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 $isToday = $date === date('Y-m-d');
 $isPast = $date < date('Y-m-d');
-$returnUrl = $returnUrl ?? ('/agenda?fecha=' . $date);
+$returnUrl = $returnUrl ?? ('/dashboard/agenda?fecha=' . $date);
 $providerColorMap = $providerColors ?? [];
 $chairColorMap = $chairColors ?? [];
 $canManage = ! empty($canManageAppointments);
@@ -136,13 +136,13 @@ $boardMeta = [
     <!-- Línea 2: controles (un nivel debajo del título) -->
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/agenda?fecha=<?= $e($prev) ?>"
-               hx-get="/agenda?fecha=<?= $e($prev) ?>"
+            <a href="/dashboard/agenda?fecha=<?= $e($prev) ?>"
+               hx-get="/dashboard/agenda?fecha=<?= $e($prev) ?>"
                hx-target="#agenda-day"
                hx-swap="outerHTML"
                hx-push-url="true"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
-            <form hx-get="/agenda"
+            <form hx-get="/dashboard/agenda"
                   hx-target="#agenda-day"
                   hx-swap="outerHTML"
                   hx-push-url="true"
@@ -151,15 +151,15 @@ $boardMeta = [
                        class="min-h-[44px] rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                 <button type="submit" class="min-h-[44px] rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
             </form>
-            <a href="/agenda?fecha=<?= $e($next) ?>"
-               hx-get="/agenda?fecha=<?= $e($next) ?>"
+            <a href="/dashboard/agenda?fecha=<?= $e($next) ?>"
+               hx-get="/dashboard/agenda?fecha=<?= $e($next) ?>"
                hx-target="#agenda-day"
                hx-swap="outerHTML"
                hx-push-url="true"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
             <?php if (! $isToday): ?>
-                <a href="/agenda"
-                   hx-get="/agenda"
+                <a href="/dashboard/agenda"
+                   hx-get="/dashboard/agenda"
                    hx-target="#agenda-day"
                    hx-swap="outerHTML"
                    hx-push-url="true"
@@ -168,7 +168,7 @@ $boardMeta = [
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
+            <a href="/dashboard/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
             <?php if (! $closed && ! empty($providers)): ?>
                 <button type="button"
                         @click="openAvailability()"
@@ -177,16 +177,16 @@ $boardMeta = [
                 </button>
             <?php endif; ?>
             <?php if (! $isPast): ?>
-                <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
+                <a href="/dashboard/agenda/series/nueva?fecha=<?= $e($date) ?>"
                    class="px-1 text-sm font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
                 <button type="button"
                         @click="openBlock()"
                         class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
                     + Hora muerta
                 </button>
-                <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+                <a href="/dashboard/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
             <?php else: ?>
-                <a href="/agenda/citas/nueva" class="btn-touch btn-touch-primary">+ Nueva cita hoy</a>
+                <a href="/dashboard/agenda/citas/nueva" class="btn-touch btn-touch-primary">+ Nueva cita hoy</a>
             <?php endif; ?>
         </div>
     </div>
@@ -317,7 +317,7 @@ $boardMeta = [
                                             <span class="opacity-75">· <?= $e($blk['reason']) ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <form method="post" action="/agenda/bloqueos/liberar-tramo" class="shrink-0">
+                                    <form method="post" action="/dashboard/agenda/bloqueos/liberar-tramo" class="shrink-0">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <input type="hidden" name="date" value="<?= $e($date) ?>">
                                         <input type="hidden" name="provider_id" value="<?= (int) $pv['id'] ?>">
@@ -362,7 +362,7 @@ $boardMeta = [
                                 <div class="group absolute left-1 right-1 z-10 flex flex-col justify-between overflow-hidden rounded-md border border-l-4 shadow-sm transition hover:brightness-95 <?= $stStyle['card'] ?>"
                                      style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
                                      title="<?= $e($a['patient_name']) ?> · <?= $e($a['patient_phone']) ?>">
-                                    <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode($returnUrl) ?>"
+                                    <a href="/dashboard/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode($returnUrl) ?>"
                                        aria-label="Abrir cita de <?= $e($a['patient_name']) ?>"
                                        class="absolute inset-0 z-0"></a>
                                     <div class="pointer-events-none relative z-10 flex items-center justify-between gap-1 px-2 pt-1">
@@ -428,7 +428,7 @@ $boardMeta = [
                 <button type="button" @click="slotMenu = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
             </div>
             <div class="grid gap-2.5">
-                <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slotHora) + '&dentista=' + slotProviderId"
+                <a :href="'/dashboard/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slotHora) + '&dentista=' + slotProviderId"
                    class="btn-touch btn-touch-primary w-full justify-center py-3 text-base">
                     + Agendar cita aquí
                 </a>
@@ -536,7 +536,7 @@ $boardMeta = [
                             <div class="flex flex-wrap gap-1.5">
                                 <template x-for="slot in freeSlotsFor(pv.id)" :key="slot.start">
                                     <?php if (! $isPast): ?>
-                                        <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
+                                        <a :href="'/dashboard/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
                                            title="Agendar cita a esta hora"
                                            class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
                                            x-text="slot.start"></a>
@@ -605,7 +605,7 @@ $boardMeta = [
                 <button type="button" @click="blockModal = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
             </div>
 
-            <form method="post" action="/agenda/bloqueos" class="space-y-4">
+            <form method="post" action="/dashboard/agenda/bloqueos" class="space-y-4">
                 <?= \Dental\Core\Csrf::field() ?>
                 <input type="hidden" name="date" value="<?= $e($date) ?>">
                 <input type="hidden" name="provider_id" :value="blockProvider">

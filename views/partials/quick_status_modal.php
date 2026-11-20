@@ -61,7 +61,7 @@ $statusOptions = [
             </div>
             <div class="flex shrink-0 items-center gap-1">
                 <template x-if="appt">
-                    <a :href="'/agenda/citas/' + appt.id + '?desde=' + encodeURIComponent(appt.returnUrl || '/agenda')"
+                    <a :href="'/dashboard/agenda/citas/' + appt.id + '?desde=' + encodeURIComponent(appt.returnUrl || '/dashboard/agenda')"
                        class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-navy hover:border-gold dark:border-white/15 dark:text-gold-light">
                         Ver ficha
                     </a>
@@ -77,7 +77,7 @@ $statusOptions = [
               @submit="if (!canSubmit()) { $event.preventDefault(); }"
               class="mt-4 space-y-4">
             <?= \Dental\Core\Csrf::field() ?>
-            <input type="hidden" name="desde" :value="(appt && appt.returnUrl) ? appt.returnUrl : '/agenda'">
+            <input type="hidden" name="desde" :value="(appt && appt.returnUrl) ? appt.returnUrl : '/dashboard/agenda'">
             <input type="hidden" name="stay" value="1">
             <input type="hidden" name="new_status" :value="newStatus">
 

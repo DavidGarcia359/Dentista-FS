@@ -20,7 +20,7 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
 
 <!-- Calendario del día: lo primero que se ve al entrar (pantalla inicial). -->
 <div id="home-agenda" class="mt-4"
-     hx-get="/agenda?origen=dashboard"
+     hx-get="/dashboard/agenda?origen=dashboard"
      hx-trigger="load"
      hx-target="this"
      hx-swap="innerHTML">
@@ -88,7 +88,7 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
                     </td>
                     <td class="px-4 py-3 text-sm">
                         <a class="font-medium text-navy underline hover:text-gold dark:text-white"
-                           href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/dashboard') ?>"><?= $e($a['patient_name']) ?></a>
+                           href="/dashboard/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/dashboard') ?>"><?= $e($a['patient_name']) ?></a>
                         <?php if (! empty($a['procedures'])): ?>
                             <p class="text-xs text-gray-500 dark:text-night-muted"><?= $e($a['procedures']) ?></p>
                         <?php endif; ?>
@@ -129,7 +129,7 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
                         <td class="whitespace-nowrap px-4 py-2.5 text-end text-xs">
                             <div class="inline-flex flex-wrap items-center justify-end gap-1.5">
                                 <?php if ($st === 'scheduled' || $st === 'rescheduled'): ?>
-                                    <form method="post" action="/agenda/citas/<?= (int) $a['id'] ?>/estatus" class="inline">
+                                    <form method="post" action="/dashboard/agenda/citas/<?= (int) $a['id'] ?>/estatus" class="inline">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <input type="hidden" name="desde" value="/dashboard">
                                         <input type="hidden" name="stay" value="1">
@@ -145,7 +145,7 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
                                         ✓ Finalizar
                                     </button>
                                 <?php elseif ($st === 'confirmed'): ?>
-                                    <form method="post" action="/agenda/citas/<?= (int) $a['id'] ?>/estatus" class="inline">
+                                    <form method="post" action="/dashboard/agenda/citas/<?= (int) $a['id'] ?>/estatus" class="inline">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <input type="hidden" name="desde" value="/dashboard">
                                         <input type="hidden" name="stay" value="1">
@@ -167,7 +167,7 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
                                         ✓ Finalizar cita
                                     </button>
                                 <?php elseif ($st === 'completed'): ?>
-                                    <a href="/agenda/citas/nueva?paciente=<?= (int) ($a['patient_id'] ?? 0) ?>&amp;dentista=<?= (int) $a['provider_id'] ?>&amp;sillon=<?= (int) $a['chair_id'] ?>&amp;duracion=<?= (int) $a['duration_minutes'] ?>"
+                                    <a href="/dashboard/agenda/citas/nueva?paciente=<?= (int) ($a['patient_id'] ?? 0) ?>&amp;dentista=<?= (int) $a['provider_id'] ?>&amp;sillon=<?= (int) $a['chair_id'] ?>&amp;duracion=<?= (int) $a['duration_minutes'] ?>"
                                        class="inline-flex min-h-[36px] items-center rounded-lg border border-navy/30 bg-navy/5 px-2.5 py-1.5 font-semibold text-navy transition hover:bg-navy hover:text-white dark:border-gold/40 dark:bg-gold/10 dark:text-gold-light dark:hover:bg-gold dark:hover:text-navy">
                                         + Siguiente
                                     </a>

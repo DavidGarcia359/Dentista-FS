@@ -8,7 +8,7 @@ $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_Q
             <?= (int) $dueCount ?> recordatorio(s) por enviar ahora.
         </p>
     </div>
-    <a href="/agenda" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ir a la agenda</a>
+    <a href="/dashboard/agenda" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ir a la agenda</a>
 </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>

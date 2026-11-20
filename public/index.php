@@ -282,6 +282,7 @@ $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p)
 // ---- Pagos y presupuestos (Fase 2) ------------------------------------
 $router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
 $router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
+
 $router->get('/pagos', static fn (Request $r): Response => $makePayments()->index($r));
 $router->get('/pagos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
@@ -348,21 +349,21 @@ $router->get('/reportes/pacientes-nuevos', static fn (Request $r): Response => $
 $router->get('/reportes/tratamientos', static fn (Request $r): Response => $makeReports()->treatments($r));
 $router->get('/reportes/asistencia', static fn (Request $r): Response => $makeReports()->attendance($r));
 
-$router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
-$router->get('/agenda/timeline', static fn (Request $r): Response => $makeAppointments()->timeline($r));
-$router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
-$router->get('/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
-$router->post('/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
-$router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
-$router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
-$router->post('/agenda/bloqueos', static fn (Request $r): Response => $makeAppointments()->storeBlock($r));
-$router->post('/agenda/bloqueos/liberar-tramo', static fn (Request $r): Response => $makeAppointments()->releaseSlot($r));
-$router->post('/agenda/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeAppointments()->destroyBlock($r, $p));
+$router->get('/dashboard/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
+$router->get('/dashboard/agenda/timeline', static fn (Request $r): Response => $makeAppointments()->timeline($r));
+$router->get('/dashboard/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
+$router->get('/dashboard/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
+$router->post('/dashboard/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
+$router->get('/dashboard/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
+$router->post('/dashboard/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
+$router->post('/dashboard/agenda/bloqueos', static fn (Request $r): Response => $makeAppointments()->storeBlock($r));
+$router->post('/dashboard/agenda/bloqueos/liberar-tramo', static fn (Request $r): Response => $makeAppointments()->releaseSlot($r));
+$router->post('/dashboard/agenda/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeAppointments()->destroyBlock($r, $p));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.
-$router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
-$router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
-$router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
-$router->post('/agenda/citas/{id}/notas', static fn (Request $r, array $p): Response => $makeAppointments()->addNote($r, $p));
+$router->get('/dashboard/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/notas', static fn (Request $r, array $p): Response => $makeAppointments()->addNote($r, $p));
 
 // ---- Recordatorios (Fase 1) ------------------------------------------
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
