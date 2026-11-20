@@ -2,7 +2,6 @@
 use Dental\Support\ColorPalette;
 
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
-$canFn = $can ?? static fn (string $ability): bool => false;
 $statusLabels = \Dental\Controllers\AppointmentController::STATUS_LABELS;
 $providerColorMap = $providerColors ?? [];
 $chairColorMap = $chairColors ?? [];
@@ -186,92 +185,6 @@ $jsonFlags = JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AM
             <?php endforeach; ?>
         </tbody>
     </table>
-</div>
-
-<h2 class="mb-3 mt-8 text-lg font-semibold text-navy dark:text-white">Accesos rápidos</h2>
-
-<div class="grid gap-4 sm:grid-cols-2 lg:grid-cols-3">
-    <?php if ($canFn('view.appointments')): ?>
-        <a href="/agenda" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Citas</p>
-            <p class="font-semibold text-navy dark:text-white">Agenda (día y semana)</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('view.patients') || $canFn('view.patients.contact')): ?>
-        <a href="/pacientes" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Expediente</p>
-            <p class="font-semibold text-navy dark:text-white">Pacientes</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('view.reminders')): ?>
-        <a href="/recordatorios" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Seguimiento</p>
-            <p class="font-semibold text-navy dark:text-white">Recordatorios</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('view.presupuestos') || $canFn('manage.presupuestos')): ?>
-        <a href="/pagos" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Finanzas</p>
-            <p class="font-semibold text-navy dark:text-white">Presupuestos y pagos</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('view.reports')): ?>
-        <a href="/reportes" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Análisis</p>
-            <p class="font-semibold text-navy dark:text-white">Reportes</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('manage.providers')): ?>
-        <a href="/dentistas" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Equipo</p>
-            <p class="font-semibold text-navy dark:text-white">Dentistas</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('manage.chairs')): ?>
-        <a href="/sillones" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Consultorio</p>
-            <p class="font-semibold text-navy dark:text-white">Sillones</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('manage.procedures')): ?>
-        <a href="/procedimientos" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Catálogo</p>
-            <p class="font-semibold text-navy dark:text-white">Procedimientos</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('manage.users')): ?>
-        <a href="/usuarios" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Administración</p>
-            <p class="font-semibold text-navy dark:text-white">Usuarios</p>
-        </a>
-    <?php endif; ?>
-
-    <?php if ($canFn('manage.settings')): ?>
-        <a href="/configuracion" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Ajustes</p>
-            <p class="font-semibold text-navy dark:text-white">Configuración</p>
-        </a>
-    <?php endif; ?>
-
-    <a href="/configuracion/accesibilidad" class="card p-4 transition hover:bg-gold/10">
-        <p class="text-sm text-gray-500 dark:text-night-muted">Apariencia</p>
-        <p class="font-semibold text-navy dark:text-white">Accesibilidad</p>
-    </a>
-
-    <?php if ($canFn('view.audit_log')): ?>
-        <a href="/bitacora" class="card p-4 transition hover:bg-gold/10">
-            <p class="text-sm text-gray-500 dark:text-night-muted">Seguridad</p>
-            <p class="font-semibold text-navy dark:text-white">Bitácora</p>
-        </a>
-    <?php endif; ?>
 </div>
 
 <?php if ($canManage): ?>
