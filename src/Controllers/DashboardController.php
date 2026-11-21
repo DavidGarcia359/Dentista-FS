@@ -28,6 +28,11 @@ final class DashboardController extends Controller
             return $deny;
         }
 
+        $agendaDate = trim((string) $request->query('fecha', date('Y-m-d')));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $agendaDate) !== 1) {
+            $agendaDate = date('Y-m-d');
+        }
+
         $providerColors = $this->settings !== null
             ? ColorPalette::parseColorMap($this->settings->get('provider_colors'))
             : [];
@@ -36,8 +41,9 @@ final class DashboardController extends Controller
             : [];
 
         return $this->render('dashboard', [
-            'title' => 'Dashboard',
+            'title' => 'Inicio',
             'can' => fn (string $ability): bool => $this->auth->can($ability),
+            'agendaDate' => $agendaDate,
             'todayAppts' => $this->appointments->byDate(date('Y-m-d')),
             'providerColors' => $providerColors,
             'chairColors' => $chairColors,

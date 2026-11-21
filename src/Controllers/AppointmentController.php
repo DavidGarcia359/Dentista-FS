@@ -83,8 +83,18 @@ final class AppointmentController extends Controller
             $date = date('Y-m-d');
         }
 
+        // La ventana independiente de Agenda fue eliminada: esta ruta solo
+        // sirve el fragmento del calendario embebido dentro de Inicio (/dashboard).
         $isHtmx = (string) $request->header('HX-Request', '') === 'true'
             && (string) $request->header('HX-Boosted', '') !== 'true';
+
+        if (! $isHtmx) {
+            $target = $date !== date('Y-m-d')
+                ? '/dashboard?fecha=' . rawurlencode($date)
+                : '/dashboard';
+
+            return Response::redirect($target);
+        }
 
         $open = $this->schedule->openIntervalFor($date);
         $byProvider = [];
@@ -104,8 +114,9 @@ final class AppointmentController extends Controller
             }
         }
 
-        $fromDashboard = (string) $request->query('origen', '') === 'dashboard';
-        $returnUrl = ($fromDashboard && $date === date('Y-m-d')) ? '/dashboard' : '/agenda?fecha=' . $date;
+        $returnUrl = $date !== date('Y-m-d')
+            ? '/dashboard?fecha=' . rawurlencode($date)
+            : '/dashboard';
 
         $data = [
             'title' => 'Agenda del día',
@@ -118,9 +129,9 @@ final class AppointmentController extends Controller
             'blocksByProvider' => $blocksByProvider,
             'globalBlocks' => $globalBlocks,
             'statuses' => self::STATUS_LABELS,
-            'isHtmx' => $isHtmx,
+            'isHtmx' => true,
             'returnUrl' => $returnUrl,
-            'clinicName' => $this->settings->get('clinic_name') ?? 'Dental FS',
+            'clinicName' => (string) ($this->settings->get('clinic_name') ?: 'Dental FS'),
             'providerColors' => $this->providerColorMap(),
             'chairColors' => $this->chairColorMap(),
             'canManageAppointments' => $this->auth->can('manage.appointments'),
@@ -129,7 +140,7 @@ final class AppointmentController extends Controller
             'canWriteNotes' => $this->auth->can('manage.medical_history'),
         ];
 
-        return $isHtmx ? $this->renderFragment('agenda/day', $data) : $this->render('agenda/day', $data);
+        return $this->renderFragment('agenda/day', $data);
     }
 
     public function week(Request $request): Response
@@ -227,10 +238,10 @@ final class AppointmentController extends Controller
                 : [],
             'canWriteNotes' => $this->auth->can('manage.medical_history'),
             'canManageAppointments' => $this->auth->can('manage.appointments'),
-            'canViewPayments' => $this->auth->can('view.payments'),
+            'canViewPayments' => $this->auth->can('view.payments') || $this->auth->can('manage.payments'),
             'canManagePayments' => $this->auth->can('manage.payments'),
             'canUploadFiles' => $this->auth->can('manage.patients') || $this->auth->can('manage.medical_history'),
-            'appointmentPayments' => ($this->payments !== null && $this->auth->can('view.payments'))
+            'appointmentPayments' => ($this->payments !== null && ($this->auth->can('view.payments') || $this->auth->can('manage.payments')))
                 ? $this->payments->forAppointment((int) $appointment['id'])
                 : [],
             'appointmentAttachments' => $this->attachments !== null
@@ -254,7 +265,7 @@ final class AppointmentController extends Controller
         }
 
         $appointment = $this->appointments->find((int) ($params['id'] ?? 0));
-        $ficha = '/agenda/citas/' . (int) ($params['id'] ?? 0);
+        $ficha = '/dashboard/agenda/citas/' . (int) ($params['id'] ?? 0);
 
         if ($appointment === null) {
             return Response::html('Cita no encontrada.', 404);
@@ -345,6 +356,11 @@ final class AppointmentController extends Controller
             return $this->flashTo($back, 'Estatus no válido.', 'error');
         }
 
+        // Una vez cerrada la cita (completada, cancelada o no asistió) su estatus queda bloqueado.
+        if (in_array((string) $appointment['status'], ['completed', 'cancelled', 'no_show'], true)) {
+            return $this->flashTo($back, 'Esta cita ya fue cerrada y su estatus no puede modificarse.', 'error');
+        }
+
         $label = self::STATUS_LABELS[$new] ?? $new;
 
         if ($new === (string) $appointment['status']) {
@@ -373,6 +389,7 @@ final class AppointmentController extends Controller
             }
 
             Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
+                'patient_id' => (int) $appointment['patient_id'],
                 'from' => (string) $appointment['status'],
                 'to' => $new,
                 'notes' => $notes,
@@ -446,12 +463,6 @@ final class AppointmentController extends Controller
             return $this->flashTo($back, 'La cita cambió con otro usuario; recarga la página.', 'error');
         }
 
-        Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
-            'from' => (string) $appointment['status'],
-            'to' => $new,
-            'notes' => $historyNote,
-        ]);
-
         $summaryParts = ['Cita finalizada'];
 
         if ($recordPayment) {
@@ -489,7 +500,9 @@ final class AppointmentController extends Controller
 
         if ($rawNotes !== '' && $this->auth->can('manage.medical_history')) {
             $this->clinicalNotes->create((int) $appointment['id'], (int) $this->auth->id(), $rawNotes);
-            Audit::log('clinical_note_add', 'appointment', (int) $appointment['id']);
+            Audit::log('clinical_note_add', 'appointment', (int) $appointment['id'], [
+                'patient_id' => (int) $appointment['patient_id'],
+            ]);
             $summaryParts[] = 'Nota registrada';
         }
 
@@ -524,7 +537,17 @@ final class AppointmentController extends Controller
             }
         }
 
-        $target = $stay ? $back : ('/agenda/citas/' . (int) $appointment['id']);
+        Audit::log('appointment_status', 'appointment', (int) $appointment['id'], [
+            'patient_id' => (int) $appointment['patient_id'],
+            'from' => (string) $appointment['status'],
+            'to' => $new,
+            'payment_method' => $recordPayment ? $paymentMethod : null,
+            'payment_amount' => $recordPayment ? $paymentAmount : null,
+            'files_count' => $savedFiles,
+            'notes' => $historyNote,
+        ]);
+
+        $target = $stay ? $back : ('/dashboard/agenda/citas/' . (int) $appointment['id']);
         $message = implode(' · ', $summaryParts) . '.';
 
         if ($fileErrors !== []) {
@@ -552,7 +575,16 @@ final class AppointmentController extends Controller
             return Response::html('Cita no encontrada.', 404);
         }
 
-        $ficha = '/agenda/citas/' . (int) $appointment['id'];
+        $ficha = '/dashboard/agenda/citas/' . (int) $appointment['id'];
+
+        if (in_array((string) $appointment['status'], ['completed', 'cancelled', 'no_show'], true)) {
+            return $this->flashTo($ficha, 'No se puede reprogramar una cita que ya fue cerrada.', 'error');
+        }
+
+        if (strtotime((string) $appointment['starts_at']) <= time()) {
+            return $this->flashTo($ficha, 'No se puede reprogramar una cita cuya fecha y hora ya pasaron.', 'error');
+        }
+
         $fecha = trim((string) $request->input('fecha', ''));
         $hora = trim((string) $request->input('hora', ''));
 
@@ -566,6 +598,10 @@ final class AppointmentController extends Controller
         }
 
         $newStart = $fecha . ' ' . $hora . ':00';
+
+        if ($newStart <= date('Y-m-d H:i:s')) {
+            return $this->flashTo($ficha, 'No se puede reprogramar una cita a un horario que ya pasó.', 'error');
+        }
 
         if ($newStart === (string) $appointment['starts_at']) {
             return $this->flashTo($ficha, 'La cita ya está en esa fecha y hora.');
@@ -624,25 +660,24 @@ final class AppointmentController extends Controller
         }
 
         return $this->flashTo(
-            '/agenda?fecha=' . $fecha,
+            '/dashboard?fecha=' . $fecha,
             'Cita reprogramada al ' . date('d/m/Y', strtotime($newStart)) . ' a las ' . $hora . '.',
         );
     }
 
-    /** URL de vuelta segura: solo rutas internas (/agenda o /dashboard). */
+    /** URL de vuelta segura: solo rutas internas (/dashboard o /dashboard/agenda/...). */
     private function backTo(Request $request): string
     {
         $desde = trim((string) $request->input('desde', ''));
 
-        if ($desde === '/dashboard') {
-            return '/dashboard';
-        }
-
-        if (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//')) {
+        if ($desde !== ''
+            && ! str_starts_with($desde, '//')
+            && str_starts_with($desde, '/dashboard')
+        ) {
             return $desde;
         }
 
-        return '/agenda';
+        return '/dashboard';
     }
 
     public function create(Request $request): Response
@@ -686,8 +721,26 @@ final class AppointmentController extends Controller
             $defaultProviderId = (int) $providers[0]['id'];
         }
         $defaultChairId = (int) $request->query('sillon', 0);
-        if ($defaultChairId <= 0 && $chairs !== []) {
-            // Al abrir desde un bloque horario en la agenda, elegir automáticamente un sillón libre a esa hora.
+        $autoChair = $defaultChairId <= 0 && $chairs !== [];
+        if ($autoChair) {
+            $defaultChairId = (int) $chairs[0]['id'];
+        }
+
+        $initialTimeline = $this->buildTimeline($fecha, $defaultProviderId, $autoChair ? 0 : $defaultChairId);
+
+        // Si la hora prellenada ya pasó (ej. hoy a las 09:00), mover al primer bloque libre futuro.
+        if (($fecha . ' ' . $hora . ':00') <= date('Y-m-d H:i:s')) {
+            $hora = '';
+            foreach ($initialTimeline['slots'] ?? [] as $sl) {
+                if (($sl['state'] ?? '') === 'free') {
+                    $hora = (string) $sl['start'];
+                    break;
+                }
+            }
+        }
+
+        if ($autoChair && $hora !== '') {
+            // Elegir automáticamente un sillón libre a la hora efectiva (futura).
             $slotStart = $fecha . ' ' . $hora . ':00';
             $slotDuration = $duracion >= 15 && $duracion <= 600 ? $duracion : 30;
             $slotEnd = date('Y-m-d H:i:s', strtotime($slotStart) + $slotDuration * 60);
@@ -703,10 +756,10 @@ final class AppointmentController extends Controller
                     break;
                 }
             }
+        }
 
-            if ($defaultChairId <= 0) {
-                $defaultChairId = (int) $chairs[0]['id'];
-            }
+        if ($autoChair) {
+            $initialTimeline = $this->buildTimeline($fecha, $defaultProviderId, $defaultChairId);
         }
 
         return $this->render('agenda/form', [
@@ -718,7 +771,7 @@ final class AppointmentController extends Controller
             'procedures' => $procedures,
             'selectedProcedures' => $selectedProcedures,
             'plans' => $this->activePlans(),
-            'initialTimeline' => $this->buildTimeline($fecha, $defaultProviderId, $defaultChairId),
+            'initialTimeline' => $initialTimeline,
             'presets' => [
                 'fecha' => $fecha,
                 'hora' => $hora,
@@ -797,7 +850,10 @@ final class AppointmentController extends Controller
 
         Audit::log('appointment_create', 'appointment', $appointmentId, [
             'patient_id' => $patientId,
+            'provider_id' => (int) $data['provider_id'],
+            'chair_id' => (int) $data['chair_id'],
             'starts_at' => $startsAt,
+            'duration_minutes' => (int) $data['duration'],
         ]);
 
         $patient = $this->patients->find($patientId);
@@ -820,7 +876,7 @@ final class AppointmentController extends Controller
             $message = 'Paciente ' . $name . ' creado. ' . $message;
         }
 
-        return $this->flashTo('/agenda?fecha=' . $data['fecha'], $message);
+        return $this->flashTo('/dashboard?fecha=' . $data['fecha'], $message);
     }
 
     /** Parte "Nombre Apellido" y arma el payload de PatientRepository::create(). */
@@ -931,6 +987,8 @@ final class AppointmentController extends Controller
 
         if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data['hora']) !== 1) {
             $errors['hora'] = 'Indica una hora válida (HH:MM).';
+        } elseif (! isset($errors['fecha']) && ($data['fecha'] . ' ' . $data['hora'] . ':00') <= date('Y-m-d H:i:s')) {
+            $errors['hora'] = 'No puedes agendar citas en un horario que ya pasó.';
         }
 
         if ($data['procedures'] === []) {
@@ -982,6 +1040,7 @@ final class AppointmentController extends Controller
         ));
 
         $slots = [];
+        $nowDt = date('Y-m-d H:i:s');
 
         for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30) {
             if ($m < $startMin) {
@@ -998,6 +1057,9 @@ final class AppointmentController extends Controller
             $label = 'Libre';
 
             foreach ($dayAppts as $a) {
+                if ((string) ($a['status'] ?? '') === 'no_show') {
+                    continue;
+                }
                 if ($excludeAppointmentId > 0 && (int) $a['id'] === $excludeAppointmentId) {
                     continue;
                 }
@@ -1030,6 +1092,12 @@ final class AppointmentController extends Controller
                 }
             }
 
+            // Bloquear horarios cuya hora ya pasó (hoy o días anteriores).
+            if ($sDt <= $nowDt && ($state === 'free' || $state === 'dead_time')) {
+                $state = 'past';
+                $label = 'Pasado';
+            }
+
             $slots[] = ['start' => $sTime, 'end' => $eTime, 'state' => $state, 'label' => $label];
         }
 
@@ -1050,7 +1118,7 @@ final class AppointmentController extends Controller
         $date = trim((string) $request->input('date', date('Y-m-d')));
         $providerId = (int) $request->input('provider_id', 0) ?: null;
         $reason = trim((string) $request->input('reason', '')) ?: 'Hora muerta / espacio reservado';
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
             return $this->flashTo($redirectTo, 'Indica una fecha válida.', 'error');
@@ -1119,6 +1187,10 @@ final class AppointmentController extends Controller
             $startsAt = $date . ' ' . $s . ':00';
             $endsAt = $date . ' ' . $e . ':00';
 
+            if ($startsAt <= date('Y-m-d H:i:s')) {
+                return $this->flashTo($redirectTo, 'No se puede marcar hora muerta en un horario que ya pasó (' . $s . '–' . $e . ').', 'error');
+            }
+
             if ($startsAt < $date . ' ' . $open['v'] . ':00' || $endsAt > $date . ' ' . $open['c'] . ':00') {
                 return $this->flashTo($redirectTo, 'Las horas muertas deben quedar dentro del horario de atención (' . $open['v'] . '–' . $open['c'] . ').', 'error');
             }
@@ -1170,7 +1242,7 @@ final class AppointmentController extends Controller
         $excludeId = (int) $request->input('exclude_appointment_id', 0);
         $wantsJson = (string) $request->input('json', '0') === '1';
 
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
         if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1
             && preg_match('/^\d{2}:\d{2}$/', $startTime) === 1
@@ -1206,11 +1278,17 @@ final class AppointmentController extends Controller
 
         $id = (int) ($params['id'] ?? 0);
         $date = trim((string) $request->input('date', date('Y-m-d')));
-        $redirectTo = '/agenda?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
+        $redirectTo = '/dashboard?fecha=' . rawurlencode(preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) === 1 ? $date : date('Y-m-d'));
 
-        if ($id > 0 && $this->blocks->find($id) !== null) {
+        if ($id > 0 && ($existing = $this->blocks->find($id)) !== null) {
             $this->blocks->delete($id);
-            Audit::log('appointment_block_delete', 'provider_blocks', $id);
+            Audit::log('appointment_block_delete', 'provider_blocks', $id, [
+                'provider_id' => $existing['provider_id'] !== null ? (int) $existing['provider_id'] : null,
+                'type' => (string) ($existing['type'] ?? ''),
+                'starts_at' => (string) ($existing['starts_at'] ?? ''),
+                'ends_at' => (string) ($existing['ends_at'] ?? ''),
+                'reason' => $existing['reason'] ?? null,
+            ]);
         }
 
         return $this->flashTo($redirectTo, 'Espacio liberado en la agenda.');

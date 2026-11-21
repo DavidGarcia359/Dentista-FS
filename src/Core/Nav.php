@@ -24,10 +24,6 @@ final class Nav
             ['label' => 'Inicio', 'href' => '/dashboard'],
         ];
 
-        if ($auth->can('view.appointments')) {
-            $primary[] = ['label' => 'Agenda', 'href' => '/agenda'];
-        }
-
         if ($auth->can('view.reminders')) {
             $primary[] = ['label' => 'Recordatorios', 'href' => '/recordatorios'];
         }

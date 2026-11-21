@@ -29,20 +29,20 @@ $chairColorMap = $chairColors ?? [];
     <!-- Línea 2: controles (un nivel debajo del título) -->
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
-               hx-get="/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+            <a href="/dashboard/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
+               hx-get="/dashboard/agenda/semana?fecha=<?= $e($weekEndPrev) ?>"
                hx-target="#agenda-week"
                hx-swap="innerHTML"
                hx-push-url="true"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Anterior</a>
-            <a href="/agenda/semana"
-               hx-get="/agenda/semana"
+            <a href="/dashboard/agenda/semana"
+               hx-get="/dashboard/agenda/semana"
                hx-target="#agenda-week"
                hx-swap="innerHTML"
                hx-push-url="true"
                class="btn-touch border border-navy bg-white text-navy hover:bg-navy hover:text-white dark:border-white/25 dark:bg-night-card dark:text-white dark:hover:bg-white/10">Esta semana</a>
-            <a href="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
-               hx-get="/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+            <a href="/dashboard/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
+               hx-get="/dashboard/agenda/semana?fecha=<?= $e($weekEndNext) ?>"
                hx-target="#agenda-week"
                hx-swap="innerHTML"
                hx-push-url="true"
@@ -50,8 +50,8 @@ $chairColorMap = $chairColors ?? [];
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
-            <a href="/agenda/citas/nueva?fecha=<?= $e(max($today, $weekStart)) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+            <a href="/dashboard?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día (Inicio)</a>
+            <a href="/dashboard/agenda/citas/nueva?fecha=<?= $e(max($today, $weekStart)) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
         </div>
     </div>
 
@@ -67,7 +67,7 @@ $chairColorMap = $chairColors ?? [];
             $dayAppointments = $byDate[$day] ?? [];
         ?>
             <div class="min-h-[420px]">
-                <a href="/agenda?fecha=<?= $e($day) ?>" class="block border-b border-gray-200 px-2 py-2 transition hover:opacity-90 dark:border-white/10 <?= $isToday ? 'bg-gold/20' : 'bg-gray-50 dark:bg-night-elevated' ?>">
+                <a href="/dashboard?fecha=<?= $e($day) ?>" class="block border-b border-gray-200 px-2 py-2 transition hover:opacity-90 dark:border-white/10 <?= $isToday ? 'bg-gold/20' : 'bg-gray-50 dark:bg-night-elevated' ?>">
                     <p class="text-xs font-semibold <?= $isToday ? 'text-navy dark:text-white' : 'text-gray-600 dark:text-gray-300' ?>"><?= $e($nombresDomingo[$w]) ?></p>
                     <p class="text-sm font-bold <?= $isToday ? 'text-navy dark:text-white' : 'text-gray-500 dark:text-gray-400' ?>"><?= $d ?> <?= $e($abrevMes[$m]) ?><?= $isToday ? ' · hoy' : '' ?></p>
                 </a>
@@ -82,7 +82,7 @@ $chairColorMap = $chairColors ?? [];
                         $chStyle = ColorPalette::chair((int) $a['chair_id'], $chairColorMap);
                         $label = $statuses[(string) $a['status']] ?? $stStyle['label'];
                     ?>
-                        <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/agenda/semana?fecha=' . $weekStart) ?>"
+                        <a href="/dashboard/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/dashboard/agenda/semana?fecha=' . $weekStart) ?>"
                            class="block rounded-md border border-l-4 px-2 py-2 shadow-sm transition hover:brightness-95 <?= $stStyle['card'] ?>"
                            title="<?= $e($a['patient_phone']) ?>">
                             <p class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></p>

@@ -6,7 +6,7 @@ $prev = date('Y-m-d', strtotime($date . ' -1 day'));
 $next = date('Y-m-d', strtotime($date . ' +1 day'));
 $isToday = $date === date('Y-m-d');
 $isPast = $date < date('Y-m-d');
-$returnUrl = $returnUrl ?? ('/agenda?fecha=' . $date);
+$returnUrl = $returnUrl ?? ($isToday ? '/dashboard' : '/dashboard?fecha=' . rawurlencode($date));
 $providerColorMap = $providerColors ?? [];
 $chairColorMap = $chairColors ?? [];
 $canManage = ! empty($canManageAppointments);
@@ -52,6 +52,9 @@ if (! $closed && ! empty($providers)) {
             $label = 'Libre';
 
             foreach ($appts as $a) {
+                if ((string) ($a['status'] ?? '') === 'no_show') {
+                    continue;
+                }
                 if ((string) $a['starts_at'] < $eDt && (string) $a['ends_at'] > $sDt) {
                     $state = 'appointment';
                     $label = 'Cita';
@@ -67,6 +70,11 @@ if (! $closed && ! empty($providers)) {
                         break;
                     }
                 }
+            }
+
+            if ($state === 'free' && $sDt <= date('Y-m-d H:i:s')) {
+                $state = 'past';
+                $label = 'Pasado';
             }
 
             $slots[] = ['start' => $sTime, 'end' => $eTime, 'state' => $state, 'label' => $label];
@@ -128,7 +136,7 @@ $boardMeta = [
             </span>
         <?php elseif (! $closed && ! empty($providers)): ?>
             <p class="text-xs font-medium text-gray-400 dark:text-night-muted">
-                Toca un espacio libre para agendar, o el estado de una cita para actualizarlo al instante
+                Toca un espacio libre para agendar o marcar hora muerta
             </p>
         <?php endif; ?>
     </div>
@@ -136,39 +144,39 @@ $boardMeta = [
     <!-- Línea 2: controles (un nivel debajo del título) -->
     <div class="mb-3 flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/agenda?fecha=<?= $e($prev) ?>"
-               hx-get="/agenda?fecha=<?= $e($prev) ?>"
+            <a href="/dashboard?fecha=<?= $e($prev) ?>"
+               hx-get="/dashboard/agenda?fecha=<?= $e($prev) ?>"
                hx-target="#agenda-day"
                hx-swap="outerHTML"
-               hx-push-url="true"
+               hx-push-url="/dashboard?fecha=<?= $e($prev) ?>"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Ayer</a>
-            <form hx-get="/agenda"
+            <form action="/dashboard"
+                  hx-get="/dashboard/agenda"
                   hx-target="#agenda-day"
                   hx-swap="outerHTML"
-                  hx-push-url="true"
                   class="flex items-center gap-2">
                 <input type="date" name="fecha" value="<?= $e($date) ?>"
                        class="min-h-[44px] rounded-lg border border-gray-300 px-2 py-2 text-sm focus:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">
                 <button type="submit" class="min-h-[44px] rounded-lg bg-navy px-3 py-2 text-sm font-medium text-white transition hover:opacity-90">Ir</button>
             </form>
-            <a href="/agenda?fecha=<?= $e($next) ?>"
-               hx-get="/agenda?fecha=<?= $e($next) ?>"
+            <a href="/dashboard?fecha=<?= $e($next) ?>"
+               hx-get="/dashboard/agenda?fecha=<?= $e($next) ?>"
                hx-target="#agenda-day"
                hx-swap="outerHTML"
-               hx-push-url="true"
+               hx-push-url="/dashboard?fecha=<?= $e($next) ?>"
                class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">Mañana &rarr;</a>
             <?php if (! $isToday): ?>
-                <a href="/agenda"
-                   hx-get="/agenda"
+                <a href="/dashboard"
+                   hx-get="/dashboard/agenda"
                    hx-target="#agenda-day"
                    hx-swap="outerHTML"
-                   hx-push-url="true"
+                   hx-push-url="/dashboard"
                    class="btn-touch border border-navy bg-white text-navy hover:bg-navy hover:text-white dark:border-white/25 dark:bg-night-card dark:text-white dark:hover:bg-white/10">Hoy</a>
             <?php endif; ?>
         </div>
 
         <div class="flex flex-wrap items-center gap-2">
-            <a href="/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
+            <a href="/dashboard/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
             <?php if (! $closed && ! empty($providers)): ?>
                 <button type="button"
                         @click="openAvailability()"
@@ -177,16 +185,16 @@ $boardMeta = [
                 </button>
             <?php endif; ?>
             <?php if (! $isPast): ?>
-                <a href="/agenda/series/nueva?fecha=<?= $e($date) ?>"
+                <a href="/dashboard/agenda/series/nueva?fecha=<?= $e($date) ?>"
                    class="px-1 text-sm font-medium text-navy underline underline-offset-2 hover:text-gold dark:text-gold-light">Nueva serie</a>
                 <button type="button"
                         @click="openBlock()"
                         class="btn-touch border border-amber-400 bg-amber-50 text-amber-900 hover:bg-amber-100 dark:border-amber-500/40 dark:bg-amber-500/15 dark:text-amber-200 dark:hover:bg-amber-500/25">
                     + Hora muerta
                 </button>
-                <a href="/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
+                <a href="/dashboard/agenda/citas/nueva?fecha=<?= $e($date) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
             <?php else: ?>
-                <a href="/agenda/citas/nueva" class="btn-touch btn-touch-primary">+ Nueva cita hoy</a>
+                <a href="/dashboard/agenda/citas/nueva" class="btn-touch btn-touch-primary">+ Nueva cita hoy</a>
             <?php endif; ?>
         </div>
     </div>
@@ -196,7 +204,7 @@ $boardMeta = [
         <div class="mb-3 flex flex-wrap items-center gap-x-4 gap-y-1.5 rounded-xl border border-gray-200/80 bg-white/70 px-3 py-2 text-[11px] dark:border-white/10 dark:bg-night-card/80">
             <div class="flex flex-wrap items-center gap-2">
                 <span class="font-semibold uppercase tracking-wide text-gray-400 dark:text-night-muted">Estados:</span>
-                <?php foreach (['scheduled', 'confirmed', 'in_attention', 'completed', 'rescheduled'] as $stKey):
+                <?php foreach (['scheduled', 'confirmed', 'in_attention', 'completed', 'no_show', 'rescheduled'] as $stKey):
                     $stStyle = ColorPalette::status($stKey); ?>
                     <span class="inline-flex items-center gap-1 rounded-full px-2 py-0.5 font-semibold <?= $stStyle['badge'] ?>">
                         <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $stStyle['dot'] ?>"></span>
@@ -275,18 +283,26 @@ $boardMeta = [
                                 <div class="absolute inset-x-0 border-t border-gray-100 dark:border-white/10" style="top: <?= ($m - $startMin) * $pxPerMin ?>px"></div>
                             <?php endfor; ?>
 
-                            <!-- Horarios libres: toque en tablet o clic = elegir entre agendar cita o marcar hora muerta (solo si no es fecha pasada) -->
+                            <!-- Horarios libres: toque en tablet o clic = elegir entre agendar cita o marcar hora muerta (bloquea horarios que ya pasaron) -->
                             <?php if (! $isPast): ?>
                                 <?php for ($m = $startMin - ($startMin % 30); $m + 30 <= $endMin; $m += 30): ?>
                                     <?php if ($m < $startMin) continue;
-                                    $slotHora = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT); ?>
-                                    <button type="button"
-                                            @click="openSlotAction(<?= (int) $pv['id'] ?>, '<?= $e($pv['name']) ?>', '<?= $e($slotHora) ?>')"
-                                            title="Opciones para <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
-                                            class="absolute inset-x-0 flex items-center justify-center border-b border-dashed border-gray-100/80 text-gray-300 transition active:bg-gold/25 hover:bg-gold/10 dark:border-white/5 dark:text-white/15"
-                                            style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
-                                        <span class="text-xs font-medium">+</span>
-                                    </button>
+                                    $slotHora = str_pad((string) intdiv($m, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($m % 60), 2, '0', STR_PAD_LEFT);
+                                    $slotPassed = $isToday && ($date . ' ' . $slotHora . ':00') <= date('Y-m-d H:i:s');
+                                    ?>
+                                    <?php if ($slotPassed): ?>
+                                        <div title="Horario pasado (<?= $e($slotHora) ?>)"
+                                             class="pointer-events-none absolute inset-x-0 border-b border-dashed border-gray-100/70 bg-gray-100/50 dark:border-white/5 dark:bg-black/20"
+                                             style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px"></div>
+                                    <?php else: ?>
+                                        <button type="button"
+                                                @click="openSlotAction(<?= (int) $pv['id'] ?>, '<?= $e($pv['name']) ?>', '<?= $e($slotHora) ?>')"
+                                                title="Opciones para <?= $e($slotHora) ?> con <?= $e($pv['name']) ?>"
+                                                class="absolute inset-x-0 flex items-center justify-center border-b border-dashed border-gray-100/80 text-gray-300 transition active:bg-gold/25 hover:bg-gold/10 dark:border-white/5 dark:text-white/15"
+                                                style="top: <?= ($m - $startMin) * $pxPerMin ?>px; height: <?= (int) (30 * $pxPerMin) ?>px">
+                                            <span class="text-xs font-medium">+</span>
+                                        </button>
+                                    <?php endif; ?>
                                 <?php endfor; ?>
                             <?php endif; ?>
 
@@ -298,8 +314,55 @@ $boardMeta = [
                                 if ($blkStartDt >= $blkEndDt) continue;
                                 $bStartMin = (int) date('H', strtotime($blkStartDt)) * 60 + (int) date('i', strtotime($blkStartDt));
                                 $bEndMin = (int) date('H', strtotime($blkEndDt)) * 60 + (int) date('i', strtotime($blkEndDt));
+                                $blkType = (string) ($blk['type'] ?? 'dead_time');
 
-                                // Renderizar en bloques individuales de 30 min para poder liberar solo 30 min a la vez
+                                // Vacaciones, festivos y ausencias: bloque completo con botones Modificar y Cancelar
+                                if ($blkType !== 'dead_time'):
+                                    $bTop = max(1, ($bStartMin - $startMin) * $pxPerMin);
+                                    $bHeight = max(56, ($bEndMin - $bStartMin) * $pxPerMin - 2);
+                                    $blkTitle = match ($blkType) {
+                                        'vacation' => 'Vacaciones',
+                                        'holiday' => 'Festivo',
+                                        default => 'Ausencia',
+                                    };
+                                    $blkStyle = match ($blkType) {
+                                        'vacation' => 'border-blue-400 bg-blue-100/90 text-blue-950 dark:border-blue-400/50 dark:bg-blue-950/75 dark:text-blue-100',
+                                        'holiday' => 'border-purple-400 bg-purple-100/90 text-purple-950 dark:border-purple-400/50 dark:bg-purple-950/75 dark:text-purple-100',
+                                        default => 'border-amber-400 bg-amber-100/90 text-amber-950 dark:border-amber-400/50 dark:bg-amber-950/75 dark:text-amber-100',
+                                    };
+                                    $bRange = date('d/m', strtotime((string) $blk['starts_at'])) . ' ' . date('H:i', strtotime((string) $blk['starts_at']))
+                                        . ' – ' . date('d/m', strtotime((string) $blk['ends_at'])) . ' ' . date('H:i', strtotime((string) $blk['ends_at']));
+                            ?>
+                                <div class="absolute left-1 right-1 z-10 flex flex-col justify-between gap-2 rounded-lg border-2 border-dashed p-2.5 shadow-sm <?= $blkStyle ?>"
+                                     style="top: <?= (int) $bTop ?>px; height: <?= (int) $bHeight ?>px">
+                                    <div class="min-w-0">
+                                        <p class="truncate text-xs font-bold uppercase tracking-wide"><?= $e($blkTitle) ?></p>
+                                        <p class="truncate text-[11px] opacity-85"><?= $e($bRange) ?></p>
+                                        <?php if (! empty($blk['reason'])): ?>
+                                            <p class="mt-0.5 truncate text-[11px] opacity-80"><?= $e($blk['reason']) ?></p>
+                                        <?php endif; ?>
+                                    </div>
+                                    <div class="flex flex-wrap items-center gap-1.5">
+                                        <a href="/configuracion#bloqueos-registrados"
+                                           class="rounded bg-white/90 px-2 py-1 text-[10px] font-semibold text-navy shadow-sm hover:bg-white dark:bg-black/35 dark:text-gold-light dark:hover:bg-black/50">
+                                            Modificar
+                                        </a>
+                                        <form method="post" action="/dashboard/agenda/bloqueos/<?= (int) $blk['id'] ?>/eliminar" class="inline"
+                                              onsubmit="return confirm('¿Cancelar <?= $e(strtolower($blkTitle)) ?>?')">
+                                            <?= \Dental\Core\Csrf::field() ?>
+                                            <input type="hidden" name="date" value="<?= $e($date) ?>">
+                                            <button type="submit"
+                                                    class="rounded bg-red-600 px-2 py-1 text-[10px] font-semibold text-white shadow-sm hover:bg-red-700">
+                                                Cancelar
+                                            </button>
+                                        </form>
+                                    </div>
+                                </div>
+                            <?php
+                                    continue;
+                                endif;
+
+                                // Horas muertas: bloques individuales de 30 min para poder liberar solo 30 min a la vez
                                 for ($chunkStart = $bStartMin; $chunkStart < $bEndMin; $chunkStart = min($bEndMin, $chunkStart + 30)):
                                     $chunkEnd = min($bEndMin, $chunkStart + 30);
                                     $chunkStartStr = str_pad((string) intdiv($chunkStart, 60), 2, '0', STR_PAD_LEFT) . ':' . str_pad((string) ($chunkStart % 60), 2, '0', STR_PAD_LEFT);
@@ -317,7 +380,7 @@ $boardMeta = [
                                             <span class="opacity-75">· <?= $e($blk['reason']) ?></span>
                                         <?php endif; ?>
                                     </div>
-                                    <form method="post" action="/agenda/bloqueos/liberar-tramo" class="shrink-0">
+                                    <form method="post" action="/dashboard/agenda/bloqueos/liberar-tramo" class="shrink-0">
                                         <?= \Dental\Core\Csrf::field() ?>
                                         <input type="hidden" name="date" value="<?= $e($date) ?>">
                                         <input type="hidden" name="provider_id" value="<?= (int) $pv['id'] ?>">
@@ -339,61 +402,34 @@ $boardMeta = [
                                 $apptStart = (int) date('H', strtotime($a['starts_at'])) * 60 + (int) date('i', strtotime($a['starts_at']));
                                 $duration = max(15, (int) $a['duration_minutes']);
                                 $top = max(2, ($apptStart - $startMin) * $pxPerMin);
-                                $height = max(44, $duration * $pxPerMin);
-                                $stStyle = ColorPalette::status((string) $a['status']);
+                                $height = max(48, $duration * $pxPerMin);
+                                $st = (string) $a['status'];
+                                $stStyle = ColorPalette::status($st);
                                 $chStyle = ColorPalette::chair((int) $a['chair_id'], $chairColorMap);
-                                $label = $statuses[(string) $a['status']] ?? $stStyle['label'];
-                                $quickPayload = [
-                                    'id' => (int) $a['id'],
-                                    'patientName' => (string) $a['patient_name'],
-                                    'phone' => (string) ($a['patient_phone'] ?? ''),
-                                    'time' => date('H:i', strtotime((string) $a['starts_at'])) . '–' . date('H:i', strtotime((string) $a['ends_at'])),
-                                    'providerName' => (string) $a['provider_name'],
-                                    'providerDot' => $pvStyle['dot'],
-                                    'chairName' => (string) $a['chair_name'],
-                                    'chairDot' => $chStyle['dot'],
-                                    'procedures' => (string) ($a['procedures'] ?? ''),
-                                    'estimatedPrice' => (float) ($a['estimated_price'] ?? 0),
-                                    'status' => (string) $a['status'],
-                                    'treatmentPlanId' => ! empty($a['treatment_plan_id']) ? (int) $a['treatment_plan_id'] : null,
-                                    'returnUrl' => $returnUrl,
-                                ];
+                                $label = $statuses[$st] ?? $stStyle['label'];
                             ?>
-                                <div class="group absolute left-1 right-1 z-10 flex flex-col justify-between overflow-hidden rounded-md border border-l-4 shadow-sm transition hover:brightness-95 <?= $stStyle['card'] ?>"
-                                     style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px"
-                                     title="<?= $e($a['patient_name']) ?> · <?= $e($a['patient_phone']) ?>">
-                                    <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode($returnUrl) ?>"
-                                       aria-label="Abrir cita de <?= $e($a['patient_name']) ?>"
-                                       class="absolute inset-0 z-0"></a>
-                                    <div class="pointer-events-none relative z-10 flex items-center justify-between gap-1 px-2 pt-1">
+                                <a class="absolute left-1 right-1 z-10 flex flex-col justify-between overflow-hidden rounded-md border-l-4 shadow-sm transition hover:brightness-95 <?= $st === 'no_show' ? 'border border-dashed opacity-90 ' : 'border ' ?><?= $stStyle['card'] ?>"
+                                   href="/dashboard/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode($returnUrl) ?>"
+                                   style="top: <?= (int) $top ?>px; height: <?= (int) $height ?>px; border-left-color: <?= $e($stStyle['dot']) ?>"
+                                   title="<?= $e($a['patient_name'] . ' · ' . $a['chair_name'] . ($a['patient_phone'] ? ' · ' . $a['patient_phone'] : '')) ?>">
+                                    <div class="flex items-center justify-between gap-1 px-2 pt-1">
                                         <span class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></span>
-                                        <span class="shrink-0 text-[10px] font-medium opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?></span>
+                                        <span class="shrink-0 text-[10px] font-medium opacity-85"><?= $e(date('H:i', strtotime($a['starts_at']))) ?></span>
                                     </div>
-                                    <div class="relative z-10 flex items-center justify-between gap-1 px-2 pb-1">
-                                        <div class="pointer-events-none flex min-w-0 items-center gap-1">
-                                            <span class="inline-flex shrink-0 items-center gap-1 rounded px-1 py-0.5 text-[9px] font-bold leading-none <?= $chStyle['cardPill'] ?>">
+                                    <div class="flex items-center justify-between gap-1 px-2 pb-1">
+                                        <div class="flex min-w-0 items-center gap-1">
+                                            <span class="inline-flex shrink-0 items-center gap-1 rounded px-1.5 py-0.5 text-[9px] font-bold leading-none <?= $chStyle['cardPill'] ?>">
                                                 <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($chStyle['dot']) ?>"></span>
                                                 <?= $e($a['chair_name']) ?>
                                             </span>
                                             <span class="truncate text-[10px] opacity-80"><?= $e($a['procedures'] ?: 'Consulta') ?></span>
                                         </div>
-                                        <?php if ($canManage): ?>
-                                            <button type="button"
-                                                    @click.stop="openQuickStatus(<?= $e(json_encode($quickPayload, JSON_UNESCAPED_UNICODE | JSON_HEX_TAG | JSON_HEX_APOS | JSON_HEX_AMP)) ?>)"
-                                                    title="Cambiar estado de esta cita"
-                                                    class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase tracking-wide shadow-sm transition hover:scale-105 <?= $stStyle['badge'] ?>">
-                                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
-                                                <span><?= $e($label) ?></span>
-                                                <span aria-hidden="true">▾</span>
-                                            </button>
-                                        <?php else: ?>
-                                            <span class="pointer-events-none inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase <?= $stStyle['badge'] ?>">
-                                                <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
-                                                <?= $e($label) ?>
-                                            </span>
-                                        <?php endif; ?>
+                                        <span class="inline-flex shrink-0 items-center gap-1 rounded-full px-1.5 py-0.5 text-[9px] font-bold uppercase <?= $stStyle['badge'] ?>">
+                                            <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
+                                            <?= $e($label) ?>
+                                        </span>
                                     </div>
-                                </div>
+                                </a>
                             <?php endforeach; ?>
                         </div>
                     <?php endforeach; ?>
@@ -408,7 +444,7 @@ $boardMeta = [
             </div>
         </div>
         <p class="mt-2 text-xs text-gray-500 dark:text-night-muted">
-            Cada columna tiene el color del dentista; cada tarjeta se diferencia por estado y muestra la etiqueta de color de su sillón. Toca el estado para cambiarlo al instante o finalizar la cita.
+            Cada columna tiene el color del dentista; cada tarjeta se diferencia por estado y muestra el color de su sillón. Toca una cita para ver su ficha o un espacio libre para agendar.
         </p>
     <?php endif; ?>
 <?php endif; ?>
@@ -428,7 +464,7 @@ $boardMeta = [
                 <button type="button" @click="slotMenu = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
             </div>
             <div class="grid gap-2.5">
-                <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slotHora) + '&dentista=' + slotProviderId"
+                <a :href="'/dashboard/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slotHora) + '&dentista=' + slotProviderId"
                    class="btn-touch btn-touch-primary w-full justify-center py-3 text-base">
                     + Agendar cita aquí
                 </a>
@@ -503,13 +539,9 @@ $boardMeta = [
                     </div>
 
                     <template x-if="availMeta.isToday">
-                        <label class="inline-flex cursor-pointer items-center gap-2 text-xs font-medium text-gray-700 dark:text-night-text">
-                            <input type="checkbox"
-                                   x-model="availHidePast"
-                                   @change="rebuildAvailabilityText()"
-                                   class="h-4 w-4 rounded border-gray-300 text-navy focus:ring-gold">
-                            <span>Ocultar horas ya pasadas (ahora: <span x-text="availMeta.nowTime"></span>)</span>
-                        </label>
+                        <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
+                            Solo horarios futuros (ahora: <span x-text="availMeta.nowTime"></span>)
+                        </span>
                     </template>
                 </div>
             </div>
@@ -536,7 +568,7 @@ $boardMeta = [
                             <div class="flex flex-wrap gap-1.5">
                                 <template x-for="slot in freeSlotsFor(pv.id)" :key="slot.start">
                                     <?php if (! $isPast): ?>
-                                        <a :href="'/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
+                                        <a :href="'/dashboard/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
                                            title="Agendar cita a esta hora"
                                            class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
                                            x-text="slot.start"></a>
@@ -605,7 +637,7 @@ $boardMeta = [
                 <button type="button" @click="blockModal = false" class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
             </div>
 
-            <form method="post" action="/agenda/bloqueos" class="space-y-4">
+            <form method="post" action="/dashboard/agenda/bloqueos" class="space-y-4">
                 <?= \Dental\Core\Csrf::field() ?>
                 <input type="hidden" name="date" value="<?= $e($date) ?>">
                 <input type="hidden" name="provider_id" :value="blockProvider">
@@ -658,7 +690,8 @@ $boardMeta = [
                                         'border-gold bg-navy text-white shadow-sm ring-2 ring-gold/40': isSelected(idx),
                                         'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white': slot.state === 'free' && !isSelected(idx),
                                         'cursor-not-allowed border-blue-200 bg-blue-50 text-blue-800/70 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300/70': slot.state === 'appointment',
-                                        'cursor-not-allowed border-dashed border-gray-300 bg-gray-100 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'block'
+                                        'cursor-not-allowed border-dashed border-gray-300 bg-gray-100 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'block',
+                                        'cursor-not-allowed border-gray-200 bg-gray-100/70 text-gray-400 opacity-60 dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-500': slot.state === 'past'
                                     }"
                                     class="flex min-h-[48px] flex-col items-center justify-center rounded-lg border px-2 py-1.5 text-center transition">
                                 <span class="text-xs font-bold" x-text="slot.start"></span>
@@ -714,11 +747,3 @@ $boardMeta = [
     </div>
 </div>
 </div>
-
-<?php if (empty($isHtmx) && $canManage): ?>
-    <?= \Dental\Core\View::partial('partials/quick_status_modal', [
-        'canManagePayments' => ! empty($canManagePayments),
-        'canUploadFiles' => ! empty($canUploadFiles),
-        'canWriteNotes' => ! empty($canWriteNotes),
-    ]) ?>
-<?php endif; ?>

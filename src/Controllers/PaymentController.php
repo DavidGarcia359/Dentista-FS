@@ -35,21 +35,6 @@ final class PaymentController extends Controller
         parent::__construct($auth);
     }
 
-    /** Historial global de pagos: destino de la tarjeta "Presupuestos y pagos". */
-    public function index(Request $request): Response
-    {
-        if ($deny = $this->guard('view.payments')) {
-            return $deny;
-        }
-
-        return $this->render('payments/index', [
-            'title' => 'Pagos',
-            'payments' => $this->payments->recent(),
-            'totals' => $this->payments->totals(),
-            'methods' => PaymentRepository::METHODS,
-        ]);
-    }
-
     /** Registrar un pago desde la ficha del paciente. */
     public function store(Request $request, array $params): Response
     {

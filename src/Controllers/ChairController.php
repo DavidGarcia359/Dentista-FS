@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
@@ -76,6 +77,7 @@ final class ChairController extends Controller
 
         $id = $this->chairs->create($data['name'], $data['sort'], $data['is_active']);
         $this->saveColor($id, $data['color']);
+        Audit::log('chair_create', 'chair', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/sillones', 'Sillón registrado.');
     }
@@ -135,6 +137,7 @@ final class ChairController extends Controller
 
         $this->chairs->update($id, $data['name'], $data['sort'], $data['is_active']);
         $this->saveColor($id, $data['color']);
+        Audit::log('chair_update', 'chair', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/sillones', 'Cambios guardados.');
     }
@@ -149,7 +152,10 @@ final class ChairController extends Controller
             return $deny;
         }
 
-        $this->chairs->delete((int) $params['id']);
+        $id = (int) $params['id'];
+        $chair = $this->chairs->find($id);
+        $this->chairs->delete($id);
+        Audit::log('chair_delete', 'chair', $id, ['name' => (string) ($chair['name'] ?? '')]);
 
         return $this->flashTo('/sillones', 'Sillón eliminado.');
     }

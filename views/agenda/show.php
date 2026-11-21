@@ -3,10 +3,11 @@ use Dental\Support\ColorPalette;
 
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
 $appt = $appointment;
-$stStyle = ColorPalette::status((string) $appt['status']);
+$st = (string) $appt['status'];
+$stStyle = ColorPalette::status($st);
 $pvStyle = ColorPalette::provider((int) $appt['provider_id'], $providerColors ?? []);
 $chStyle = ColorPalette::chair((int) $appt['chair_id'], $chairColors ?? []);
-$label = $statuses[(string) $appt['status']] ?? $stStyle['label'];
+$label = $statuses[$st] ?? $stStyle['label'];
 $canManageAppts = ! empty($canManageAppointments);
 $canManagePay = ! empty($canManagePayments);
 $canViewPay = ! empty($canViewPayments);
@@ -15,6 +16,33 @@ $estPrice = (float) ($appt['estimated_price'] ?? 0);
 $apptPayments = $appointmentPayments ?? [];
 $apptAttachments = $appointmentAttachments ?? [];
 $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferencia', 'card' => 'Tarjeta'];
+$isClosed = in_array($st, ['completed', 'cancelled', 'no_show'], true);
+$isPast = strtotime((string) $appt['starts_at']) <= time();
+$canReschedule = $canManageAppts && ! $isClosed && ! $isPast;
+
+$diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+$meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+$startTs = strtotime((string) $appt['starts_at']);
+$fechaCompleta = $diasSemana[(int) date('w', $startTs)]
+    . ' ' . (int) date('j', $startTs)
+    . ' de ' . $meses[(int) date('n', $startTs)]
+    . ' de ' . date('Y', $startTs);
+$horarioText = date('H:i', $startTs) . ' – ' . date('H:i', strtotime((string) $appt['ends_at'])) . ' hrs';
+
+$totalPaid = 0.0;
+foreach ($apptPayments as $payRow) {
+    $totalPaid += (float) ($payRow['amount'] ?? 0);
+}
+
+$closingEvent = null;
+if ($isClosed && ! empty($history)) {
+    foreach (array_reverse($history) as $ev) {
+        if ((string) ($ev['to_status'] ?? '') === $st) {
+            $closingEvent = $ev;
+            break;
+        }
+    }
+}
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <div>
@@ -46,10 +74,10 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
                class="btn-touch border border-green-300 bg-green-50 text-green-800 hover:border-green-500 dark:border-green-500/30 dark:bg-green-500/10 dark:text-green-300">WhatsApp</a>
         <?php endif; ?>
         <?php if ((string) $appt['status'] === 'completed'): ?>
-            <a href="/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
+            <a href="/dashboard/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
                class="btn-touch btn-touch-primary">Agendar siguiente</a>
         <?php endif; ?>
-        <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver a la agenda</a>
+        <a href="<?= $e($desde) ?>" class="btn-touch border border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white">&larr; Volver al inicio</a>
     </div>
 </div>
 
@@ -65,7 +93,19 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
                 <?= $e($label) ?>
             </span>
         </div>
-        <dl class="space-y-2.5 text-sm">
+        <dl class="space-y-2 text-sm">
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Folio</dt>
+                <dd class="text-right font-mono font-semibold text-navy dark:text-gold-light">#<?= (int) $appt['id'] ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Fecha</dt>
+                <dd class="text-right font-medium text-navy dark:text-white"><?= $e($fechaCompleta) ?></dd>
+            </div>
+            <div class="flex justify-between gap-3">
+                <dt class="text-gray-500 dark:text-night-muted">Horario</dt>
+                <dd class="text-right font-medium text-navy dark:text-white"><?= $e($horarioText) ?></dd>
+            </div>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Paciente</dt>
                 <dd class="text-right font-medium">
@@ -98,13 +138,21 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
             </div>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Procedimientos</dt>
-                <dd class="text-right font-medium">
-                    <?= $e($appt['procedures'] ?: '—') ?>
-                    <?php if ($estPrice > 0): ?>
-                        <span class="ml-1 text-xs text-gray-500 dark:text-night-muted">($<?= number_format($estPrice, 2) ?>)</span>
-                    <?php endif; ?>
-                </dd>
+                <dd class="text-right font-medium"><?= $e($appt['procedures'] ?: '—') ?></dd>
             </div>
+            <?php if ($canViewPay && $totalPaid > 0): ?>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Total cobrado</dt>
+                    <dd class="text-right font-bold text-emerald-700 dark:text-emerald-300">
+                        $<?= number_format($totalPaid, 2) ?> MXN
+                    </dd>
+                </div>
+            <?php elseif ($estPrice > 0): ?>
+                <div class="flex justify-between gap-3">
+                    <dt class="text-gray-500 dark:text-night-muted">Costo estimado</dt>
+                    <dd class="text-right font-medium">$<?= number_format($estPrice, 2) ?> MXN</dd>
+                </div>
+            <?php endif; ?>
             <?php if (! empty($appt['treatment_plan_id'])): ?>
                 <div class="flex justify-between gap-3">
                     <dt class="text-gray-500 dark:text-night-muted">Presupuesto</dt>
@@ -117,18 +165,95 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
             <?php endif; ?>
             <div class="flex justify-between gap-3">
                 <dt class="text-gray-500 dark:text-night-muted">Notas</dt>
-                <dd class="text-right font-medium"><?= $e($appt['notes'] ?? '—') ?></dd>
+                <dd class="text-right font-medium"><?= $e($appt['notes'] ?: '—') ?></dd>
             </div>
         </dl>
     </div>
 
-    <!-- Cambio de estatus (con cierre completo al elegir Finalizar / Completada) -->
+    <?php if ($isClosed): ?>
+    <!-- Resumen de cierre (solo lectura: el estatus queda bloqueado una vez cerrada) -->
+    <div class="card flex flex-col justify-between p-4">
+        <div>
+            <div class="mb-3 flex items-center justify-between gap-2">
+                <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Resumen de cierre</h3>
+                <span class="inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-xs font-semibold uppercase <?= $stStyle['badge'] ?>">
+                    <span class="h-2 w-2 rounded-full" style="background-color: <?= $e($stStyle['dot']) ?>"></span>
+                    <?= $e($label) ?>
+                </span>
+            </div>
+
+            <div class="rounded-xl border border-gray-200 bg-gray-50 p-3.5 text-sm dark:border-white/10 dark:bg-night-elevated">
+                <p class="font-medium text-navy dark:text-white">
+                    <?php if ($st === 'completed'): ?>
+                        Esta cita fue finalizada y cerrada correctamente.
+                    <?php elseif ($st === 'no_show'): ?>
+                        El paciente no asistió a esta cita.
+                    <?php else: ?>
+                        Esta cita fue cancelada y cerrada.
+                    <?php endif; ?>
+                </p>
+                <p class="mt-1 text-xs text-gray-500 dark:text-night-muted">
+                    Una vez cerrada, el estatus y el horario quedan protegidos para mantener intacto el historial clínico y de auditoría.
+                </p>
+
+                <dl class="mt-3 space-y-1.5 border-t border-gray-200 pt-3 text-xs dark:border-white/10">
+                    <?php if ($closingEvent !== null): ?>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-gray-500 dark:text-night-muted">Fecha de cierre</dt>
+                            <dd class="font-semibold text-navy dark:text-white">
+                                <?= $e(date('d/m/Y H:i', strtotime((string) $closingEvent['created_at']))) ?>
+                            </dd>
+                        </div>
+                        <?php if (! empty($closingEvent['user_name'])): ?>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-gray-500 dark:text-night-muted">Registrado por</dt>
+                                <dd class="font-semibold text-navy dark:text-white"><?= $e($closingEvent['user_name']) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                        <?php if (! empty($closingEvent['notes'])): ?>
+                            <div class="flex justify-between gap-2">
+                                <dt class="text-gray-500 dark:text-night-muted">Detalle</dt>
+                                <dd class="text-right font-medium text-gray-700 dark:text-night-text"><?= $e($closingEvent['notes']) ?></dd>
+                            </div>
+                        <?php endif; ?>
+                    <?php endif; ?>
+                    <?php if ($canViewPay && $apptPayments !== []): ?>
+                        <div class="flex justify-between gap-2">
+                            <dt class="text-gray-500 dark:text-night-muted">Pagos registrados</dt>
+                            <dd class="font-bold text-emerald-700 dark:text-emerald-300">
+                                <?= count($apptPayments) ?> · $<?= number_format($totalPaid, 2) ?> MXN
+                            </dd>
+                        </div>
+                    <?php endif; ?>
+                    <div class="flex justify-between gap-2">
+                        <dt class="text-gray-500 dark:text-night-muted">Archivos adjuntos</dt>
+                        <dd class="font-semibold text-navy dark:text-white"><?= count($apptAttachments) ?></dd>
+                    </div>
+                </dl>
+            </div>
+        </div>
+
+        <div class="mt-4 flex flex-wrap gap-2">
+            <?php if ($canManageAppts): ?>
+                <a href="/dashboard/agenda/citas/nueva?paciente=<?= (int) $appt['patient_id'] ?>&amp;dentista=<?= (int) $appt['provider_id'] ?>&amp;sillon=<?= (int) $appt['chair_id'] ?>&amp;duracion=<?= (int) $appt['duration_minutes'] ?>"
+                   class="btn-touch btn-touch-primary flex-1 text-sm">
+                    <?= $st === 'completed' ? '+ Agendar siguiente cita' : '+ Agendar nueva cita' ?>
+                </a>
+            <?php endif; ?>
+            <a href="/pacientes/<?= (int) $appt['patient_id'] ?>"
+               class="btn-touch border border-gray-300 bg-white text-sm text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-gold-light">
+                Ver expediente
+            </a>
+        </div>
+    </div>
+    <?php elseif ($canManageAppts): ?>
+    <!-- Cambio de estatus / cierre con pago, nota y adjuntos -->
     <?php
-    $defaultNext = match ((string) $appt['status']) {
+    $defaultNext = match ($st) {
         'scheduled', 'rescheduled' => 'confirmed',
         'confirmed' => 'in_attention',
         'in_attention' => 'completed',
-        default => (string) $appt['status'],
+        default => $st,
     };
     if (! in_array($defaultNext, $changable, true)) {
         $defaultNext = 'confirmed';
@@ -140,17 +265,8 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
              payMethod: '<?= $canManagePay ? 'cash' : 'none' ?>',
              payAmount: '<?= $estPrice > 0 ? number_format($estPrice, 2, '.', '') : '' ?>'
          }">
-        <div class="mb-3 flex items-center justify-between gap-2">
-            <h3 class="text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Estatus</h3>
-            <?php if ((string) $appt['status'] !== 'completed' && $canManageAppts): ?>
-                <button type="button"
-                        @click="selStatus = 'completed'"
-                        class="rounded-lg bg-emerald-600 px-2.5 py-1 text-xs font-semibold text-white transition hover:bg-emerald-700">
-                    ✓ Finalizar cita
-                </button>
-            <?php endif; ?>
-        </div>
-        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/estatus" enctype="multipart/form-data" class="space-y-3">
+        <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Estatus y cierre</h3>
+        <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/estatus" enctype="multipart/form-data" class="space-y-3">
             <?= \Dental\Core\Csrf::field() ?>
             <input type="hidden" name="desde" value="<?= $e($desde) ?>">
             <select name="new_status"
@@ -166,41 +282,40 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
             <template x-if="selStatus === 'completed'">
                 <div class="space-y-3 rounded-xl border border-emerald-300/60 bg-emerald-50/40 p-3 dark:border-emerald-400/25 dark:bg-emerald-500/5">
                     <?php if ($canManagePay): ?>
-                        <div class="grid gap-2 sm:grid-cols-2">
-                            <label class="block">
-                                <span class="text-xs font-semibold text-navy dark:text-white">Método de pago</span>
-                                <select name="payment_method" x-model="payMethod"
-                                        class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
-                                    <option value="cash">Efectivo</option>
-                                    <option value="transfer">Transferencia</option>
-                                    <option value="card">Tarjeta</option>
-                                    <option value="none">Sin cobro ahora</option>
-                                </select>
-                            </label>
-                            <label class="block" x-show="payMethod !== 'none'">
-                                <span class="text-xs font-semibold text-navy dark:text-white">Importe ($ MXN) *</span>
-                                <input type="number" name="payment_amount" x-model="payAmount" min="0.01" max="1000000" step="0.01"
-                                       :required="payMethod !== 'none'" placeholder="Ej. 500.00"
-                                       class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm font-semibold dark:border-white/15 dark:bg-night-card dark:text-white">
-                            </label>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-navy dark:text-white">1. ¿Con qué pagó?</label>
+                            <select name="payment_method" x-model="payMethod"
+                                    class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                <option value="cash">Efectivo</option>
+                                <option value="transfer">Transferencia</option>
+                                <option value="card">Tarjeta</option>
+                                <option value="none">Sin cobro ahora</option>
+                            </select>
+                        </div>
+                        <div x-show="payMethod !== 'none'">
+                            <label class="mb-1 block text-xs font-semibold text-navy dark:text-white">2. ¿Cuánto pagó? ($ MXN) *</label>
+                            <input type="number" name="payment_amount" x-model="payAmount" min="0.01" max="1000000" step="0.01"
+                                   :required="payMethod !== 'none'" placeholder="Ej. 500.00"
+                                   class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm font-semibold dark:border-white/15 dark:bg-night-card dark:text-white">
                         </div>
                     <?php endif; ?>
 
-                    <label class="block">
-                        <span class="text-xs font-semibold text-navy dark:text-white">Nota de cierre / evolución</span>
+                    <div>
+                        <label class="mb-1 block text-xs font-semibold text-navy dark:text-white">
+                            <?= ! empty($canWriteNotes) ? '3. Nota clínica / observaciones' : 'Nota de cierre (opcional)' ?>
+                        </label>
                         <textarea name="notes" rows="2" maxlength="<?= ! empty($canWriteNotes) ? '4000' : '200' ?>"
-                                  placeholder="Observaciones, avances de brackets, indicaciones…"
-                                  class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm focus:border-gold focus:ring-gold dark:border-white/15 dark:bg-night-card dark:text-white"></textarea>
-                    </label>
+                                  placeholder="Observaciones de la visita…"
+                                  class="w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white"></textarea>
+                    </div>
 
                     <?php if ($canUpload): ?>
-                        <label class="block">
-                            <span class="text-xs font-semibold text-navy dark:text-white">Fotos o documentos PDF (opcional)</span>
+                        <div>
+                            <label class="mb-1 block text-xs font-semibold text-navy dark:text-white">4. Imagen o documento PDF (opcional)</label>
                             <input type="file" name="files[]" multiple
                                    accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
-                                   class="mt-1 w-full rounded-lg border border-dashed border-gray-300 px-2.5 py-2 text-xs file:mr-2 file:rounded file:border-0 file:bg-navy file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-night-card dark:text-white">
-                            <span class="mt-1 block text-[11px] text-gray-500 dark:text-night-muted">Radiografías, fotos de avance de brackets o PDF (máx. 10 MB c/u).</span>
-                        </label>
+                                   class="w-full rounded-lg border border-dashed border-gray-300 px-2.5 py-2 text-xs file:mr-2 file:rounded file:border-0 file:bg-navy file:px-2.5 file:py-1 file:text-xs file:font-semibold file:text-white dark:border-white/20 dark:bg-night-card dark:text-white">
+                        </div>
                     <?php endif; ?>
                 </div>
             </template>
@@ -212,17 +327,19 @@ $pmLabels = $paymentMethods ?? ['cash' => 'Efectivo', 'transfer' => 'Transferenc
 
             <button type="submit"
                     :class="selStatus === 'completed' ? 'bg-emerald-600 hover:bg-emerald-700' : 'bg-navy hover:opacity-90'"
-                    class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition"
-                    x-text="selStatus === 'completed' ? '✓ Finalizar cita y guardar' : 'Aplicar estatus'">
+                    class="w-full rounded-lg px-4 py-2.5 text-sm font-semibold text-white transition">
+                <span x-text="selStatus === 'completed' ? '✓ Finalizar cita' : 'Aplicar estatus'"></span>
             </button>
         </form>
         <p class="mt-3 text-xs text-gray-500 dark:text-night-muted">
-            El cambio queda registrado con fecha, usuario y motivo.
+            El cambio queda registrado con fecha, usuario y motivo en la bitácora.
         </p>
     </div>
+    <?php endif; ?>
 </div>
 
-<!-- Reprogramar -->
+<?php if ($canReschedule): ?>
+<!-- Reprogramar (solo citas activas con fecha y hora futura) -->
 <?php
 $resDate = $rescheduleDate ?? max(date('Y-m-d'), date('Y-m-d', strtotime($appt['starts_at'])));
 $resHora = date('H:i', strtotime($appt['starts_at']));
@@ -249,7 +366,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
         </span>
     </div>
 
-    <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" @submit="if (!canSubmit()) { $event.preventDefault(); }" class="space-y-4">
+    <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/reprogramar" @submit="if (!canSubmit()) { $event.preventDefault(); }" class="space-y-4">
         <?= \Dental\Core\Csrf::field() ?>
         <input type="hidden" name="hora" :value="hora">
 
@@ -325,7 +442,8 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                                      'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white': slot.state === 'free' && !isSelected(idx),
                                      'border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:border-white/20 dark:bg-white/10 dark:text-gray-200': slot.state === 'dead_time',
                                      'border-blue-200 bg-blue-50 text-blue-800/70 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300/70': slot.state === 'appointment',
-                                     'border-gray-300 bg-gray-200 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'hard_block'
+                                     'border-gray-300 bg-gray-200 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'hard_block',
+                                     'border-gray-200 bg-gray-100/70 text-gray-400 opacity-60 dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-500': slot.state === 'past'
                                  }"
                                  class="relative flex min-h-[58px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition">
                                 <button type="button"
@@ -453,7 +571,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                 if (!this.fecha) return;
                 this.loading = true;
                 try {
-                    const url = '/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
+                    const url = '/dashboard/agenda/timeline?fecha=' + encodeURIComponent(this.fecha)
                         + '&dentista=' + encodeURIComponent(this.providerId)
                         + '&sillon=' + encodeURIComponent(this.chairId)
                         + '&excluir=' + encodeURIComponent(this.appointmentId);
@@ -533,7 +651,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                     end_time: slot.end,
                     json: '1'
                 });
-                const res = await fetch('/agenda/bloqueos/liberar-tramo', {
+                const res = await fetch('/dashboard/agenda/bloqueos/liberar-tramo', {
                     method: 'POST',
                     headers: { 'Content-Type': 'application/x-www-form-urlencoded' },
                     body: body.toString()
@@ -547,6 +665,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
         };
     }
 </script>
+<?php endif; ?>
 
 <!-- Historial de cambios -->
 <div class="card mt-4 p-4">
@@ -581,7 +700,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Notas de evolución</h3>
 
     <?php if ($canWriteNotes): ?>
-        <form method="post" action="/agenda/citas/<?= (int) $appt['id'] ?>/notas" class="mb-4 space-y-2">
+        <form method="post" action="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>/notas" class="mb-4 space-y-2">
             <?= \Dental\Core\Csrf::field() ?>
             <textarea name="body" rows="3" maxlength="4000" required
                       placeholder="Evolución, hallazgos, indicaciones…"
@@ -630,7 +749,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
                         <p class="mt-0.5 text-xs text-gray-600 dark:text-night-muted"><?= $e($pay['notes']) ?></p>
                     <?php endif; ?>
                 </div>
-                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank" rel="noopener noreferrer"
+                <a href="/reportes/ingresos/<?= (int) $pay['id'] ?>/recibo" target="_blank" rel="noopener noreferrer"
                    class="shrink-0 rounded-lg border border-navy/30 bg-white px-3 py-1.5 text-xs font-semibold text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-gold-light">
                     Ver recibo
                 </a>
@@ -659,7 +778,7 @@ $resTimeline = $rescheduleTimeline ?? ['closed' => false, 'slots' => []];
               class="mb-4 flex flex-wrap items-end gap-3">
             <?= \Dental\Core\Csrf::field() ?>
             <input type="hidden" name="appointment_id" value="<?= (int) $appt['id'] ?>">
-            <input type="hidden" name="desde" value="/agenda/citas/<?= (int) $appt['id'] ?>">
+            <input type="hidden" name="desde" value="/dashboard/agenda/citas/<?= (int) $appt['id'] ?>">
             <label class="block flex-1 min-w-[200px]">
                 <span class="text-xs font-medium text-gray-700 dark:text-night-text">Agregar foto o PDF a esta cita</span>
                 <input type="file" name="files[]" multiple required

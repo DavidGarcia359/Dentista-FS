@@ -183,9 +183,9 @@ php scripts/migrate.php
 ### Dentista
 | Tema | Dónde | Tiempo |
 |---|---|---|
-| Ver agenda del día y semana | `/agenda`, `/agenda/semana` | 10 min |
-| Crear cita y cambiar estatus | `/agenda/citas/nueva` | 10 min |
-| Buscar huecos disponibles | `/agenda/buscador` | 10 min |
+| Ver agenda del día y semana | `/dashboard/agenda`, `/dashboard/agenda/semana` | 10 min |
+| Crear cita y cambiar estatus | `/dashboard/agenda/citas/nueva` | 10 min |
+| Buscar huecos disponibles | `/dashboard/agenda/buscador` | 10 min |
 | Ver ficha, historia clínica y adjuntos | `/pacientes/{id}` | 15 min |
 | Registrar nota de evolución | Ficha de la cita | 5 min |
 | Marcar consentimiento del paciente | Ficha del paciente | 5 min |
@@ -194,7 +194,7 @@ php scripts/migrate.php
 ### Asistente
 | Tema | Dónde | Tiempo |
 |---|---|---|
-| Ver agenda y cambiar estatus | `/agenda` | 10 min |
+| Ver agenda y cambiar estatus | `/dashboard/agenda` | 10 min |
 | Registrar paciente nuevo | `/pacientes/nuevo` | 5 min |
 | Subir fotos/radiografías | Ficha del paciente | 5 min |
 | Enviar recordatorios | `/recordatorios` | 5 min |

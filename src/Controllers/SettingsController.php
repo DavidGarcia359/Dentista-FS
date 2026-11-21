@@ -13,6 +13,7 @@ use Dental\Repositories\ProcedureCategoryRepository;
 use Dental\Repositories\ProviderBlockRepository;
 use Dental\Repositories\ProviderRepository;
 use Dental\Repositories\SettingRepository;
+use Dental\Services\DatabaseStorageService;
 use Dental\Services\MessageTemplate;
 use Dental\Services\ReminderRules;
 use Dental\Services\ScheduleService;
@@ -243,6 +244,7 @@ final class SettingsController extends Controller
             'reminder' => $old['reminder'] ?? $this->reminderTimes(),
             'categories' => $this->categories->all(),
             'depositPolicy' => $old['depositPolicy'] ?? $this->settings->get('deposit_policy') ?? self::DEFAULT_DEPOSIT_POLICY,
+            'dbStorage' => DatabaseStorageService::current(true),
         ] + $extra;
 
         if ($old !== []) {
@@ -336,7 +338,65 @@ final class SettingsController extends Controller
 
         $label = self::TYPES[$type];
 
-        return $this->flashTo('/configuracion', "Bloqueo ($label) registrado.");
+        return $this->flashTo('/configuracion#bloqueos-registrados', "Bloqueo ($label) registrado.");
+    }
+
+    public function updateBlock(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) ($params['id'] ?? 0);
+        $existing = $this->blocks->find($id);
+
+        if ($existing === null) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Bloqueo no encontrado.', 'error');
+        }
+
+        $providerId = (int) $request->input('provider_id', 0) ?: null;
+        $type = (string) $request->input('type', (string) ($existing['type'] ?? 'absence'));
+        $reason = trim((string) $request->input('reason', '')) ?: null;
+        $startDate = trim((string) $request->input('start_date', ''));
+        $startTime = trim((string) $request->input('start_time', '09:00')) ?: '09:00';
+        $endDate = trim((string) $request->input('end_date', ''));
+        $endTime = trim((string) $request->input('end_time', '19:00')) ?: '19:00';
+
+        $allowedTypes = self::TYPES + ['dead_time' => 'Hora muerta'];
+
+        if ($startDate === '' || $endDate === '') {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Las fechas de inicio y fin son obligatorias.', 'error');
+        }
+        if ($startDate > $endDate) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'La fecha fin debe ser igual o posterior a la fecha inicio.', 'error');
+        }
+        if ($startDate === $endDate && $startTime >= $endTime) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'En el mismo día, la hora de fin debe ser posterior a la de inicio.', 'error');
+        }
+        if (! isset($allowedTypes[$type])) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Tipo de bloqueo no válido.', 'error');
+        }
+
+        $startsAt = $startDate . ' ' . $startTime . ':00';
+        $endsAt = $endDate . ' ' . $endTime . ':00';
+
+        $this->blocks->update($id, $providerId, $startsAt, $endsAt, $reason !== null ? mb_substr($reason, 0, 255) : null, $type);
+        Audit::log('settings_update', 'settings', null, [
+            'key' => 'provider_block_update',
+            'block_id' => $id,
+            'provider_id' => $providerId,
+            'type' => $type,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ]);
+
+        $label = $allowedTypes[$type];
+
+        return $this->flashTo('/configuracion#bloqueos-registrados', "Bloqueo ($label) actualizado.");
     }
 
     public function destroyBlock(Request $request, array $params): Response
@@ -352,7 +412,7 @@ final class SettingsController extends Controller
         $this->blocks->delete((int) $params['id']);
         Audit::log('settings_update', 'settings', null, ['key' => 'provider_block_delete', 'block_id' => (int) $params['id']]);
 
-        return $this->flashTo('/configuracion', 'Bloqueo eliminado.');
+        return $this->flashTo('/configuracion#bloqueos-registrados', 'Bloqueo cancelado y eliminado.');
     }
 
     /** Alta de categoría de procedimientos (catálogo editable). */
@@ -446,6 +506,39 @@ final class SettingsController extends Controller
         Audit::log('settings_update', 'settings', null, ['key' => 'procedure_category_delete', 'name' => (string) $category['name']]);
 
         return $this->flashTo('/configuracion', 'Categoría eliminada.');
+    }
+
+    /** Actualiza el límite de memoria (MB) de la base de datos o refresca la medición. */
+    public function updateStorageLimit(Request $request): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $action = trim((string) $request->input('action', 'save'));
+
+        if ($action === 'refresh') {
+            DatabaseStorageService::clearCache();
+
+            return $this->flashTo('/configuracion#memoria-bd', 'Medición de memoria de la base de datos actualizada.');
+        }
+
+        $rawLimit = trim((string) $request->input('db_storage_limit_mb', ''));
+
+        if (! preg_match('/^\d+$/', $rawLimit) || (int) $rawLimit < 10 || (int) $rawLimit > 1048576) {
+            return $this->renderIndex(['storageLimit' => 'El límite de memoria debe ser un número entero entre 10 y 1,048,576 MB.']);
+        }
+
+        $limitMb = (int) $rawLimit;
+        $this->settings->set(DatabaseStorageService::SETTING_KEY, (string) $limitMb);
+        DatabaseStorageService::clearCache();
+        Audit::log('settings_update', 'settings', null, ['key' => DatabaseStorageService::SETTING_KEY, 'limit_mb' => $limitMb]);
+
+        return $this->flashTo('/configuracion#memoria-bd', "Límite de memoria de la base de datos actualizado a {$limitMb} MB.");
     }
 
     /** @return string|null mensaje de error o null si el nombre es válido */

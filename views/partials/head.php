@@ -471,8 +471,9 @@
             selectedFiles: [],
             openFor(detail) {
                 if (!detail || !detail.id) return;
-                this.appt = detail;
                 const cur = String(detail.status || 'scheduled');
+                if (cur === 'completed' || cur === 'cancelled' || cur === 'no_show') return;
+                this.appt = detail;
                 if (detail.targetStatus) {
                     this.newStatus = String(detail.targetStatus);
                 } else if (cur === 'scheduled' || cur === 'rescheduled') {
@@ -500,7 +501,7 @@
                 this.open = false;
             },
             actionUrl() {
-                return this.appt ? '/agenda/citas/' + this.appt.id + '/estatus' : '#';
+                return this.appt ? '/dashboard/agenda/citas/' + this.appt.id + '/estatus' : '#';
             },
             handleFiles(evt) {
                 const files = Array.from((evt && evt.target && evt.target.files) ? evt.target.files : []);

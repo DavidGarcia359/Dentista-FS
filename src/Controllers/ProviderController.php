@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
@@ -76,6 +77,7 @@ final class ProviderController extends Controller
 
         $id = $this->providers->create($data);
         $this->saveColor($id, $data['color']);
+        Audit::log('provider_create', 'provider', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/dentistas', 'Dentista registrado.');
     }
@@ -136,6 +138,7 @@ final class ProviderController extends Controller
 
         $this->providers->update($id, $data);
         $this->saveColor($id, $data['color']);
+        Audit::log('provider_update', 'provider', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/dentistas', 'Cambios guardados.');
     }
@@ -156,9 +159,14 @@ final class ProviderController extends Controller
             return Response::html('Dentista no encontrado.', 404);
         }
 
-        $this->providers->setActive((int) $provider['id'], !(bool) $provider['is_active']);
+        $active = ! (bool) $provider['is_active'];
+        $this->providers->setActive((int) $provider['id'], $active);
+        Audit::log('provider_toggle', 'provider', (int) $provider['id'], [
+            'name' => (string) $provider['name'],
+            'activated' => $active,
+        ]);
 
-        return $this->flashTo('/dentistas', (bool) $provider['is_active'] ? 'Dentista desactivado.' : 'Dentista activado.');
+        return $this->flashTo('/dentistas', $active ? 'Dentista activado.' : 'Dentista desactivado.');
     }
 
     /** @return array<string, mixed> */

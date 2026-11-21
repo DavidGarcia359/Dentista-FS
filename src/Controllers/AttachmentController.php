@@ -40,11 +40,13 @@ final class AttachmentController extends Controller
         }
 
         $patientId = (int) ($params['id'] ?? 0);
+        $ficha = '/pacientes/' . $patientId;
+        $rawDesde = trim((string) $request->input('desde', ''));
+        $redirect = ($rawDesde !== '' && str_starts_with($rawDesde, '/') && ! str_starts_with($rawDesde, '//'))
+            ? $rawDesde
+            : $ficha;
         $appointmentId = (int) $request->input('appointment_id', 0);
-        $desde = (string) $request->input('desde', '');
-        $ficha = (str_starts_with($desde, '/agenda') && ! str_starts_with($desde, '//'))
-            ? $desde
-            : '/pacientes/' . $patientId;
+        $appointmentIdOrNull = $appointmentId > 0 ? $appointmentId : null;
 
         if ($this->patients->find($patientId) === null) {
             return Response::html('Paciente no encontrado.', 404);
@@ -52,14 +54,14 @@ final class AttachmentController extends Controller
 
         $files = $_FILES['files'] ?? null;
         if ($files === null || ! is_array($files) || ! isset($files['name']) || ! is_array($files['name'])) {
-            return $this->flashTo($ficha, 'Selecciona al menos un archivo.', 'error');
+            return $this->flashTo($redirect, 'Selecciona al menos un archivo.', 'error');
         }
 
         // Normaliza $_FILES multi a una lista de archivos.
         $list = [];
         foreach ($files['name'] as $i => $name) {
             $err = (int) ($files['error'][$i] ?? UPLOAD_ERR_NO_FILE);
-            if ($err === UPLOAD_ERR_NO_FILE && trim((string) $name) === '') {
+            if ($err === UPLOAD_ERR_NO_FILE) {
                 continue;
             }
             $list[] = [
@@ -71,11 +73,11 @@ final class AttachmentController extends Controller
         }
 
         if ($list === []) {
-            return $this->flashTo($ficha, 'Selecciona al menos un archivo.', 'error');
+            return $this->flashTo($redirect, 'Selecciona al menos un archivo.', 'error');
         }
 
         if (count($list) > AttachmentService::MAX_FILES) {
-            return $this->flashTo($ficha, 'Máximo ' . AttachmentService::MAX_FILES . ' archivos por carga.', 'error');
+            return $this->flashTo($redirect, 'Máximo ' . AttachmentService::MAX_FILES . ' archivos por carga.', 'error');
         }
 
         $saved = 0;
@@ -86,7 +88,7 @@ final class AttachmentController extends Controller
                 $meta = $this->service->validateAndStore($patientId, $file);
                 $this->attachments->create([
                     'patient_id' => $patientId,
-                    'appointment_id' => $appointmentId > 0 ? $appointmentId : null,
+                    'appointment_id' => $appointmentIdOrNull,
                     'original_name' => $meta['original_name'],
                     'stored_name' => $meta['stored_name'],
                     'mime' => $meta['mime'],
@@ -99,24 +101,30 @@ final class AttachmentController extends Controller
             }
         }
 
+        $auditMeta = ['count' => $saved];
+        if ($appointmentIdOrNull !== null) {
+            $auditMeta['appointment_id'] = $appointmentIdOrNull;
+        }
+
         if ($saved > 0 && $errors === []) {
-            Audit::log('attachment_upload', 'patient', $patientId, ['count' => $saved]);
-            return $this->flashTo($ficha, $saved . ' archivo(s) adjunto(s).');
+            Audit::log('attachment_upload', 'patient', $patientId, $auditMeta);
+            return $this->flashTo($redirect, $saved . ' archivo(s) adjunto(s).');
         }
 
         if ($saved > 0) {
-            Audit::log('attachment_upload', 'patient', $patientId, ['count' => $saved, 'errors' => count($errors)]);
+            $auditMeta['errors'] = count($errors);
+            Audit::log('attachment_upload', 'patient', $patientId, $auditMeta);
             return $this->flashTo(
-                $ficha,
+                $redirect,
                 $saved . ' archivo(s) guardado(s). ' . implode(' | ', $errors),
                 'error',
             );
         }
 
-        return $this->flashTo($ficha, implode(' | ', $errors) ?: 'No se pudo guardar ningún archivo.', 'error');
+        return $this->flashTo($redirect, implode(' | ', $errors) ?: 'No se pudo guardar ningún archivo.', 'error');
     }
 
-    /** Sirve el binario con Content-Disposition; nunca expone la ruta de disco. */
+    /** Sirve el binario con Content-Disposition; ?ver=1 muestra inline (fotos/PDF). */
     public function download(Request $request, array $params): Response
     {
         if ($deny = $this->guard('view.patients', 'view.patients.contact', 'view.medical_history')) {

@@ -56,10 +56,10 @@ final class ColorPalette
         ],
         'no_show' => [
             'label' => 'No asistió',
-            'dot' => '#64748B',
-            'accent' => '#475569',
-            'card' => 'border-slate-500 bg-slate-100 text-slate-900 dark:border-slate-400 dark:bg-slate-800/75 dark:text-slate-200',
-            'badge' => 'border border-slate-300 bg-slate-200 text-slate-700 dark:border-slate-400/40 dark:bg-slate-500/25 dark:text-slate-300',
+            'dot' => '#E11D48',
+            'accent' => '#BE123C',
+            'card' => 'border-rose-500 bg-rose-50/95 text-rose-950 dark:border-rose-400 dark:bg-rose-950/60 dark:text-rose-100',
+            'badge' => 'border border-rose-300 bg-rose-100 text-rose-800 dark:border-rose-400/45 dark:bg-rose-500/25 dark:text-rose-200',
         ],
     ];
 

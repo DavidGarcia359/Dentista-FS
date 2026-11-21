@@ -87,7 +87,7 @@ final class AppointmentRepository
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
              WHERE a.starts_at >= ? AND a.starts_at < ?
-               AND a.status NOT IN (\'cancelled\', \'no_show\')
+               AND a.status != \'cancelled\'
              ORDER BY a.starts_at'
         );
         $stmt->execute([$date . ' 00:00:00', date('Y-m-d', strtotime($date . ' +1 day')) . ' 00:00:00']);
@@ -113,7 +113,7 @@ final class AppointmentRepository
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
              WHERE a.starts_at >= ? AND a.starts_at < ?
-               AND a.status NOT IN (\'cancelled\', \'no_show\')
+               AND a.status != \'cancelled\'
              ORDER BY a.starts_at'
         );
         $stmt->execute([$from . ' 00:00:00', $to . ' 00:00:00']);

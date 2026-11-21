@@ -1,8 +1,9 @@
 <?php
 /**
- * Modal global reutilizable para cambiar el estado de una cita en 1 clic
- * desde el calendario o la tabla de Inicio, y capturar los datos de cierre
- * (método de pago, importe, nota y fotos/PDF) al finalizar.
+ * Modal exclusivo de "Clientes a atender hoy" (Inicio) para cambiar el estado
+ * de una cita y capturar los datos de cierre al finalizar:
+ * 1) Con qué pagó (método), 2) Cuánto pagó (importe), 3) Nota clínica,
+ * 4) Imagen o documento PDF (radiografías, fotos de avance de brackets, etc.).
  *
  * @var bool $canManagePayments
  * @var bool $canUploadFiles
@@ -17,7 +18,7 @@ $statusOptions = [
     ['value' => 'in_attention', 'label' => 'En atención',  'dot' => '#F59E0B', 'active' => 'border-amber-500 bg-amber-50 text-amber-900 ring-2 ring-amber-400/40 dark:bg-amber-500/20 dark:text-amber-100'],
     ['value' => 'completed',    'label' => 'Finalizar',    'dot' => '#10B981', 'active' => 'border-emerald-500 bg-emerald-50 text-emerald-900 ring-2 ring-emerald-400/40 dark:bg-emerald-500/20 dark:text-emerald-100'],
     ['value' => 'cancelled',    'label' => 'Cancelada',    'dot' => '#EF4444', 'active' => 'border-red-500 bg-red-50 text-red-900 ring-2 ring-red-400/40 dark:bg-red-500/20 dark:text-red-100'],
-    ['value' => 'no_show',      'label' => 'No asistió',   'dot' => '#64748B', 'active' => 'border-slate-500 bg-slate-100 text-slate-900 ring-2 ring-slate-400/40 dark:bg-slate-500/25 dark:text-slate-100'],
+    ['value' => 'no_show',      'label' => 'No asistió',   'dot' => '#E11D48', 'active' => 'border-rose-500 bg-rose-50 text-rose-900 ring-2 ring-rose-400/40 dark:bg-rose-500/20 dark:text-rose-100'],
 ];
 ?>
 <div x-data="quickStatusModal({
@@ -61,7 +62,7 @@ $statusOptions = [
             </div>
             <div class="flex shrink-0 items-center gap-1">
                 <template x-if="appt">
-                    <a :href="'/agenda/citas/' + appt.id + '?desde=' + encodeURIComponent(appt.returnUrl || '/agenda')"
+                    <a :href="'/dashboard/agenda/citas/' + appt.id + '?desde=' + encodeURIComponent(appt.returnUrl || '/dashboard')"
                        class="rounded-lg border border-gray-200 px-2.5 py-1.5 text-xs font-medium text-navy hover:border-gold dark:border-white/15 dark:text-gold-light">
                         Ver ficha
                     </a>
@@ -77,7 +78,7 @@ $statusOptions = [
               @submit="if (!canSubmit()) { $event.preventDefault(); }"
               class="mt-4 space-y-4">
             <?= \Dental\Core\Csrf::field() ?>
-            <input type="hidden" name="desde" :value="(appt && appt.returnUrl) ? appt.returnUrl : '/agenda'">
+            <input type="hidden" name="desde" :value="(appt && appt.returnUrl) ? appt.returnUrl : '/dashboard'">
             <input type="hidden" name="stay" value="1">
             <input type="hidden" name="new_status" :value="newStatus">
 
@@ -101,13 +102,13 @@ $statusOptions = [
                 </div>
             </div>
 
-            <!-- Campos extra al FINALIZAR (Completada) -->
+            <!-- Campos extra al FINALIZAR (Completada): 1) Con qué pagó, 2) Cuánto, 3) Nota clínica, 4) Imagen/documento -->
             <template x-if="newStatus === 'completed'">
                 <div class="space-y-4 rounded-xl border border-emerald-300/60 bg-emerald-50/40 p-4 dark:border-emerald-400/25 dark:bg-emerald-500/5">
                     <?php if ($canPay): ?>
                         <div class="space-y-2.5">
                             <div class="flex flex-wrap items-center justify-between gap-2">
-                                <span class="text-xs font-semibold uppercase tracking-wide text-navy dark:text-white">Método de pago</span>
+                                <span class="text-xs font-semibold uppercase tracking-wide text-navy dark:text-white">1. ¿Con qué pagó? (Método de pago)</span>
                                 <template x-if="appt && appt.treatmentPlanId">
                                     <span class="rounded-full bg-gold/20 px-2 py-0.5 text-[11px] font-semibold text-navy dark:text-gold-light"
                                           x-text="'Abonará al presupuesto #' + appt.treatmentPlanId"></span>
@@ -147,7 +148,7 @@ $statusOptions = [
 
                             <div x-show="payMethod !== 'none'" class="pt-1">
                                 <label class="block">
-                                    <span class="text-xs font-medium text-gray-700 dark:text-night-text">Importe recibido ($ MXN) *</span>
+                                    <span class="text-xs font-semibold uppercase tracking-wide text-navy dark:text-white">2. ¿Cuánto pagó? ($ MXN) *</span>
                                     <input type="number"
                                            name="payment_amount"
                                            x-model="payAmount"
@@ -165,7 +166,7 @@ $statusOptions = [
                     <div>
                         <label class="block">
                             <span class="text-xs font-semibold uppercase tracking-wide text-navy dark:text-white">
-                                <?= $canNotes ? 'Nota clínica / observaciones de la visita' : 'Nota de cierre (opcional)' ?>
+                                <?= $canNotes ? '3. Nota clínica / observaciones de la visita' : 'Nota de cierre (opcional)' ?>
                             </span>
                             <textarea name="notes"
                                       x-model="notes"
@@ -180,7 +181,7 @@ $statusOptions = [
                         <div class="space-y-2">
                             <div class="flex items-center justify-between gap-2">
                                 <span class="text-xs font-semibold uppercase tracking-wide text-navy dark:text-white">
-                                    Fotos o documentos PDF (opcional)
+                                    4. Imagen o documento PDF (opcional)
                                 </span>
                                 <button type="button"
                                         x-show="selectedFiles.length > 0"
