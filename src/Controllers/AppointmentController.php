@@ -998,7 +998,7 @@ final class AppointmentController extends Controller
         return $errors;
     }
 
-    /** JSON con los bloques de 30 min del día para un dentista y sillón (usado por Nueva Cita y Reprogramar). */
+    /** JSON con los bloques de 30 min del día (por dentista/sillón o todos los dentistas con todos=1). */
     public function timeline(Request $request): Response
     {
         if ($deny = $this->guard('view.appointments')) {
@@ -1006,6 +1006,44 @@ final class AppointmentController extends Controller
         }
 
         $date = trim((string) $request->query('fecha', date('Y-m-d')));
+        if (preg_match('/^\d{4}-\d{2}-\d{2}$/', $date) !== 1) {
+            $date = date('Y-m-d');
+        }
+
+        if ((string) $request->query('todos', '0') === '1') {
+            $providers = $this->activeProviders();
+            $timelines = [];
+            $open = $this->schedule->openIntervalFor($date);
+            $closed = $open === null;
+
+            if (! $closed) {
+                foreach ($providers as $pv) {
+                    $pid = (int) $pv['id'];
+                    $built = $this->buildTimeline($date, $pid, 0, 0);
+                    $timelines[(string) $pid] = $built['slots'];
+                }
+            }
+
+            $diasSemana = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
+            $meses = [1 => 'enero', 'febrero', 'marzo', 'abril', 'mayo', 'junio', 'julio', 'agosto', 'septiembre', 'octubre', 'noviembre', 'diciembre'];
+            $ts = strtotime($date);
+            $fechaLarga = $diasSemana[(int) date('w', $ts)]
+                . ' ' . (int) date('j', $ts)
+                . ' de ' . $meses[(int) date('n', $ts)]
+                . ' de ' . date('Y', $ts);
+
+            return Response::json([
+                'date' => $date,
+                'fechaLarga' => $fechaLarga,
+                'isToday' => $date === date('Y-m-d'),
+                'isPast' => $date < date('Y-m-d'),
+                'nowTime' => date('H:i'),
+                'closed' => $closed,
+                'open' => $open,
+                'timelines' => $timelines,
+            ]);
+        }
+
         $providerId = (int) $request->query('dentista', 0);
         $chairId = (int) $request->query('sillon', 0);
         $excludeId = (int) $request->query('excluir', 0);

@@ -35,6 +35,17 @@ $showNow = $isToday && ! $closed && $nowMin >= $startMin && $nowMin <= $endMin;
 // Línea de tiempo por bloques de 30 min para Hora Muerta y Plantilla de horarios disponibles.
 $agendaTimeline = [];
 $availProvidersMeta = [];
+foreach ($providers ?? [] as $pv) {
+    $pid = (int) $pv['id'];
+    $pvColor = ColorPalette::provider($pid, $providerColorMap);
+    $availProvidersMeta[] = [
+        'id' => $pid,
+        'name' => (string) $pv['name'],
+        'specialty' => (string) ($pv['specialty'] ?? ''),
+        'type' => (string) ($pv['type'] ?? 'internal'),
+        'dot' => $pvColor['dot'],
+    ];
+}
 if (! $closed && ! empty($providers)) {
     $buildSlots = static function (array $appts, array $blks) use ($date, $startMin, $endMin): array {
         $slots = [];
@@ -86,28 +97,24 @@ if (! $closed && ! empty($providers)) {
     $allBlks = $globalBlocks ?? [];
     foreach ($providers as $pv) {
         $pid = (int) $pv['id'];
-        $pvColor = ColorPalette::provider($pid, $providerColorMap);
         $pAppts = $byProvider[$pid] ?? [];
         $pBlks = array_merge($globalBlocks ?? [], $blocksByProvider[$pid] ?? []);
         $agendaTimeline[(string) $pid] = $buildSlots($pAppts, $pBlks);
         $allAppts = array_merge($allAppts, $pAppts);
         $allBlks = array_merge($allBlks, $blocksByProvider[$pid] ?? []);
-        $availProvidersMeta[] = [
-            'id' => $pid,
-            'name' => (string) $pv['name'],
-            'specialty' => (string) ($pv['specialty'] ?? ''),
-            'type' => (string) ($pv['type'] ?? 'internal'),
-            'dot' => $pvColor['dot'],
-        ];
     }
     $agendaTimeline['0'] = $buildSlots($allAppts, $allBlks);
 }
 
 $boardMeta = [
     'date' => $date,
+    'todayDate' => date('Y-m-d'),
+    'tomorrowDate' => date('Y-m-d', strtotime('+1 day')),
     'fechaLarga' => $fechaLarga,
     'clinicName' => (string) ($clinicName ?? 'Dental FS'),
     'isToday' => $isToday,
+    'isPast' => $isPast,
+    'closed' => (bool) $closed,
     'nowTime' => date('H:i'),
     'providers' => $availProvidersMeta,
 ];
@@ -177,11 +184,11 @@ $boardMeta = [
 
         <div class="flex flex-wrap items-center gap-2">
             <a href="/dashboard/agenda/semana?fecha=<?= $e($date) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Semana</a>
-            <?php if (! $closed && ! empty($providers)): ?>
+            <?php if (! empty($providers)): ?>
                 <button type="button"
                         @click="openAvailability()"
                         class="btn-touch border border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25">
-                    Horarios disponibles
+                    📋 Copiar horarios
                 </button>
             <?php endif; ?>
             <?php if (! $isPast): ?>
@@ -477,7 +484,7 @@ $boardMeta = [
         </div>
     </div>
 
-    <!-- Modal: Plantilla de horarios disponibles del día mostrado en el calendario -->
+    <!-- Modal: Atajo para asistente — elegir día, todos o un solo doctor y copiar horarios al portapapeles -->
     <div x-show="availModal"
          x-cloak
          @keydown.escape.window="availModal = false"
@@ -486,19 +493,74 @@ $boardMeta = [
              class="card max-h-[92vh] w-full max-w-2xl space-y-4 overflow-y-auto p-5 shadow-2xl">
             <div class="flex items-start justify-between gap-3 border-b border-gray-200 pb-3 dark:border-white/10">
                 <div>
-                    <h2 class="text-base font-bold text-navy dark:text-white">Plantilla de horarios disponibles</h2>
+                    <h2 class="text-base font-bold text-navy dark:text-white">📋 Copiar horarios disponibles</h2>
                     <p class="text-xs text-gray-500 dark:text-night-muted">
-                        <?= $e($fechaLarga) ?><?= $isToday ? ' (hoy)' : '' ?> — lista para copiar y enviar al paciente
+                        <span class="font-semibold text-navy dark:text-gold-light" x-text="availFechaLarga"></span>
+                        <span x-show="availIsToday" x-cloak> (hoy)</span>
+                        — elige el día y si deseas copiar todos los doctores o uno solo
                     </p>
                 </div>
                 <button type="button" @click="availModal = false" aria-label="Cerrar"
                         class="rounded-lg p-2 text-lg leading-none text-gray-400 hover:bg-gray-100 dark:hover:bg-white/10">&times;</button>
             </div>
 
-            <!-- Filtros: dentista + formato + ocultar horas pasadas -->
+            <!-- 1. Selector de día + 2. Selector de doctor (todos o uno solo) + 3. Formato -->
             <div class="space-y-3">
+                <!-- 1. Elegir el día -->
+                <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3 dark:border-white/10 dark:bg-white/5">
+                    <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
+                        <label for="avail-date-picker" class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">
+                            1. Elegir el día
+                        </label>
+                        <div class="flex flex-wrap items-center gap-1.5">
+                            <button type="button"
+                                    @click="setAvailQuickDate(availMeta.todayDate)"
+                                    :disabled="availLoading"
+                                    :class="availDate === availMeta.todayDate
+                                        ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                        : 'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white'"
+                                    class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition">
+                                Hoy
+                            </button>
+                            <button type="button"
+                                    @click="setAvailQuickDate(availMeta.tomorrowDate)"
+                                    :disabled="availLoading"
+                                    :class="availDate === availMeta.tomorrowDate
+                                        ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
+                                        : 'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white'"
+                                    class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition">
+                                Mañana
+                            </button>
+                        </div>
+                    </div>
+                    <div class="flex flex-wrap items-center gap-2">
+                        <button type="button"
+                                @click="stepAvailDay(-1)"
+                                :disabled="availLoading || (availMeta.todayDate && availDate <= availMeta.todayDate)"
+                                class="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-night-elevated dark:text-white">
+                            &larr; Día ant.
+                        </button>
+                        <input id="avail-date-picker"
+                               type="date"
+                               x-model="availDate"
+                               :min="availMeta.todayDate"
+                               :disabled="availLoading"
+                               @change="loadAvailabilityForDate(availDate)"
+                               class="min-h-[40px] flex-1 min-w-[150px] rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-sm font-medium text-navy focus:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white">
+                        <button type="button"
+                                @click="stepAvailDay(1)"
+                                :disabled="availLoading"
+                                class="inline-flex min-h-[40px] items-center justify-center rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-gold disabled:cursor-not-allowed disabled:opacity-40 dark:border-white/15 dark:bg-night-elevated dark:text-white">
+                            Sig. día &rarr;
+                        </button>
+                    </div>
+                </div>
+
+                <!-- 2. Elegir doctor: Todos o un solo doctor -->
                 <div>
-                    <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">Incluir dentistas</span>
+                    <span class="mb-1.5 block text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">
+                        2. Elegir doctor (todos o uno solo)
+                    </span>
                     <div class="flex flex-wrap gap-2">
                         <button type="button"
                                 @click="availProvider = 'all'; rebuildAvailabilityText()"
@@ -506,7 +568,7 @@ $boardMeta = [
                                     ? 'border-navy bg-navy text-white dark:border-gold dark:bg-gold dark:text-navy'
                                     : 'border-gray-300 bg-white text-gray-700 hover:border-gold dark:border-white/15 dark:bg-night-elevated dark:text-white'"
                                 class="min-h-[40px] rounded-lg border px-3 py-1.5 text-xs font-semibold transition">
-                            Todos los dentistas
+                            Todos los doctores
                         </button>
                         <template x-for="pv in availMeta.providers" :key="pv.id">
                             <button type="button"
@@ -538,19 +600,30 @@ $boardMeta = [
                         </button>
                     </div>
 
-                    <template x-if="availMeta.isToday">
+                    <template x-if="availIsToday">
                         <span class="inline-flex items-center gap-1.5 rounded-full border border-amber-300/60 bg-amber-50 px-2.5 py-1 text-xs font-medium text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
-                            Solo horarios futuros (ahora: <span x-text="availMeta.nowTime"></span>)
+                            Solo horarios futuros (ahora: <span x-text="availNowTime"></span>)
                         </span>
                     </template>
                 </div>
             </div>
 
-            <!-- Resumen visual por dentista (clic en un bloque abre Nueva cita en esa hora) -->
-            <div class="space-y-2.5">
+            <div x-show="availLoading" x-cloak
+                 class="rounded-xl border border-dashed border-gray-300 bg-white px-4 py-4 text-center text-xs font-medium text-gray-500 dark:border-white/15 dark:bg-night-elevated dark:text-night-muted">
+                Consultando horarios disponibles del día seleccionado…
+            </div>
+
+            <template x-if="!availLoading && availClosed">
+                <div class="rounded-xl border border-amber-300 bg-amber-50 px-4 py-3 text-xs font-medium text-amber-900 dark:border-amber-400/30 dark:bg-amber-500/15 dark:text-amber-200">
+                    El consultorio está cerrado en esta fecha. Elige otro día arriba.
+                </div>
+            </template>
+
+            <!-- Resumen visual por dentista (clic en un bloque abre Nueva cita en esa hora + botón rápido para copiar solo ese doctor) -->
+            <div x-show="!availLoading && !availClosed" class="space-y-2.5">
                 <template x-for="pv in filteredAvailProviders()" :key="pv.id">
                     <div class="rounded-xl border border-gray-200 bg-gray-50/70 p-3 dark:border-white/10 dark:bg-white/5">
-                        <div class="mb-2 flex items-center justify-between gap-2">
+                        <div class="mb-2 flex flex-wrap items-center justify-between gap-2">
                             <div class="flex items-center gap-2">
                                 <span class="h-2.5 w-2.5 rounded-full" :style="'background-color:' + pv.dot"></span>
                                 <span class="text-sm font-semibold text-navy dark:text-white" x-text="pv.name"></span>
@@ -558,24 +631,29 @@ $boardMeta = [
                                     <span class="text-xs text-gray-500 dark:text-night-muted" x-text="'· ' + pv.specialty"></span>
                                 </template>
                             </div>
-                            <span class="text-xs font-medium text-gray-500 dark:text-night-muted"
-                                  x-text="freeSlotsFor(pv.id).length + ' libre(s)'"></span>
+                            <div class="flex items-center gap-2">
+                                <span class="text-xs font-medium text-gray-500 dark:text-night-muted"
+                                      x-text="freeSlotsFor(pv.id).length + ' libre(s)'"></span>
+                                <button type="button"
+                                        @click="copySingleProvider(pv)"
+                                        :class="availCopiedDoctorId === String(pv.id)
+                                            ? 'border-emerald-600 bg-emerald-600 text-white'
+                                            : 'border-navy/30 bg-white text-navy hover:border-gold dark:border-white/20 dark:bg-night-elevated dark:text-gold-light'"
+                                        class="rounded-lg border px-2.5 py-1 text-xs font-semibold transition">
+                                    <span x-text="availCopiedDoctorId === String(pv.id) ? '✓ Copiado' : '📋 Copiar solo este doctor'"></span>
+                                </button>
+                            </div>
                         </div>
                         <template x-if="freeSlotsFor(pv.id).length === 0">
-                            <p class="text-xs italic text-gray-500 dark:text-night-muted">Sin horarios disponibles en este filtro.</p>
+                            <p class="text-xs italic text-gray-500 dark:text-night-muted">Sin horarios disponibles en este día.</p>
                         </template>
                         <template x-if="freeSlotsFor(pv.id).length > 0">
                             <div class="flex flex-wrap gap-1.5">
                                 <template x-for="slot in freeSlotsFor(pv.id)" :key="slot.start">
-                                    <?php if (! $isPast): ?>
-                                        <a :href="'/dashboard/agenda/citas/nueva?fecha=<?= rawurlencode($date) ?>&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
-                                           title="Agendar cita a esta hora"
-                                           class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
-                                           x-text="slot.start"></a>
-                                    <?php else: ?>
-                                        <span class="rounded-lg border border-gray-300 bg-white px-2 py-1 text-xs font-semibold text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-night-text"
-                                              x-text="slot.start"></span>
-                                    <?php endif; ?>
+                                    <a :href="'/dashboard/agenda/citas/nueva?fecha=' + encodeURIComponent(availDate) + '&hora=' + encodeURIComponent(slot.start) + '&dentista=' + pv.id"
+                                       title="Agendar cita a esta hora"
+                                       class="rounded-lg border border-emerald-300 bg-emerald-50 px-2 py-1 text-xs font-semibold text-emerald-900 transition hover:bg-emerald-100 dark:border-emerald-500/35 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25"
+                                       x-text="slot.start"></a>
                                 </template>
                             </div>
                         </template>
@@ -587,7 +665,7 @@ $boardMeta = [
             <div class="space-y-1.5">
                 <div class="flex items-center justify-between gap-2">
                     <label for="avail-template-text" class="text-xs font-semibold uppercase tracking-wide text-gray-500 dark:text-night-muted">
-                        Plantilla de mensaje (editable)
+                        3. Mensaje listo para el portapapeles (editable)
                     </label>
                     <button type="button"
                             @click="rebuildAvailabilityText()"
@@ -615,8 +693,8 @@ $boardMeta = [
                 <button type="button"
                         @click="copyAvailabilityText()"
                         :class="availCopied ? 'bg-emerald-600 text-white hover:bg-emerald-700' : 'btn-touch-primary'"
-                        class="btn-touch min-w-[160px]">
-                    <span x-text="availCopied ? '✓ ¡Plantilla copiada!' : 'Copiar plantilla'"></span>
+                        class="btn-touch min-w-[190px]">
+                    <span x-text="availCopied ? '✓ ¡Copiado al portapapeles!' : '📋 Copiar al portapapeles'"></span>
                 </button>
             </div>
         </div>

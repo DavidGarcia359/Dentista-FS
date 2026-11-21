@@ -161,11 +161,16 @@
         var m = meta || {};
         return {
             timeline: timeline || {},
+            availTimeline: timeline || {},
             availMeta: {
                 date: m.date || '',
+                todayDate: m.todayDate || '',
+                tomorrowDate: m.tomorrowDate || '',
                 fechaLarga: m.fechaLarga || '',
                 clinicName: m.clinicName || 'Dental FS',
                 isToday: !!m.isToday,
+                isPast: !!m.isPast,
+                closed: !!m.closed,
                 nowTime: m.nowTime || '00:00',
                 providers: Array.isArray(m.providers) ? m.providers : []
             },
@@ -178,11 +183,19 @@
             selectedIndices: [],
             blockReason: '',
             availModal: false,
+            availDate: m.date || '',
+            availFechaLarga: m.fechaLarga || '',
+            availIsToday: !!m.isToday,
+            availIsPast: !!m.isPast,
+            availClosed: !!m.closed,
+            availNowTime: m.nowTime || '00:00',
+            availLoading: false,
             availProvider: 'all',
             availFormat: 'slots',
             availHidePast: false,
             availText: '',
             availCopied: false,
+            availCopiedDoctorId: '',
             openSlotAction(providerId, providerName, hora) {
                 this.slotProviderId = String(providerId);
                 this.slotProviderName = providerName;
@@ -209,23 +222,106 @@
             openAvailability() {
                 this.availProvider = 'all';
                 this.availCopied = false;
-                if (this.availMeta.isToday) {
+                this.availCopiedDoctorId = '';
+                this.availModal = true;
+                if (this.availMeta.isPast && this.availMeta.todayDate) {
+                    this.availDate = this.availMeta.todayDate;
+                    this.loadAvailabilityForDate(this.availDate);
+                    return;
+                }
+                this.availDate = this.availMeta.date;
+                this.availFechaLarga = this.availMeta.fechaLarga;
+                this.availIsToday = this.availMeta.isToday;
+                this.availIsPast = this.availMeta.isPast;
+                this.availClosed = this.availMeta.closed;
+                this.availNowTime = this.availMeta.nowTime;
+                this.availTimeline = this.timeline || {};
+                this.syncAvailHidePast();
+                this.rebuildAvailabilityText();
+            },
+            syncAvailHidePast() {
+                if (this.availIsToday) {
                     const hasFuture = this.availMeta.providers.some(pv => {
-                        const list = this.timeline[String(pv.id)] || [];
-                        return list.some(s => s.state === 'free' && s.start >= this.availMeta.nowTime);
+                        const list = this.availTimeline[String(pv.id)] || [];
+                        return list.some(s => s.state === 'free' && s.start >= this.availNowTime);
                     });
                     this.availHidePast = hasFuture;
                 } else {
                     this.availHidePast = false;
                 }
-                this.rebuildAvailabilityText();
-                this.availModal = true;
+            },
+            parseIsoDate(iso) {
+                const p = String(iso || '').split('-').map(Number);
+                if (p.length !== 3) return null;
+                return new Date(p[0], p[1] - 1, p[2]);
+            },
+            toIsoDate(d) {
+                const y = d.getFullYear();
+                const m = String(d.getMonth() + 1).padStart(2, '0');
+                const day = String(d.getDate()).padStart(2, '0');
+                return y + '-' + m + '-' + day;
+            },
+            stepAvailDay(delta) {
+                const base = this.parseIsoDate(this.availDate || this.availMeta.todayDate || this.availMeta.date);
+                if (!base) return;
+                base.setDate(base.getDate() + delta);
+                const next = this.toIsoDate(base);
+                if (this.availMeta.todayDate && next < this.availMeta.todayDate) {
+                    this.availDate = this.availMeta.todayDate;
+                } else {
+                    this.availDate = next;
+                }
+                this.loadAvailabilityForDate(this.availDate);
+            },
+            setAvailQuickDate(iso) {
+                if (!iso) return;
+                this.availDate = iso;
+                this.loadAvailabilityForDate(iso);
+            },
+            async loadAvailabilityForDate(targetDate = null) {
+                const d = targetDate || this.availDate;
+                if (!d) return;
+                if (this.availMeta.todayDate && d < this.availMeta.todayDate) {
+                    this.availDate = this.availMeta.todayDate;
+                }
+                const queryDate = this.availDate;
+                if (queryDate === this.availMeta.date && !this.availMeta.closed && Object.keys(this.timeline || {}).length > 0) {
+                    this.availTimeline = this.timeline;
+                    this.availFechaLarga = this.availMeta.fechaLarga;
+                    this.availIsToday = this.availMeta.isToday;
+                    this.availIsPast = this.availMeta.isPast;
+                    this.availClosed = this.availMeta.closed;
+                    this.availNowTime = this.availMeta.nowTime;
+                    this.syncAvailHidePast();
+                    this.rebuildAvailabilityText();
+                    return;
+                }
+                this.availLoading = true;
+                this.availCopied = false;
+                this.availCopiedDoctorId = '';
+                try {
+                    const res = await fetch('/dashboard/agenda/timeline?fecha=' + encodeURIComponent(queryDate) + '&todos=1');
+                    if (!res.ok) return;
+                    const data = await res.json();
+                    this.availDate = data.date || queryDate;
+                    this.availFechaLarga = data.fechaLarga || queryDate;
+                    this.availIsToday = !!data.isToday;
+                    this.availIsPast = !!data.isPast;
+                    this.availClosed = !!data.closed;
+                    this.availNowTime = data.nowTime || this.availNowTime;
+                    this.availTimeline = data.timelines || {};
+                    this.syncAvailHidePast();
+                    this.rebuildAvailabilityText();
+                } finally {
+                    this.availLoading = false;
+                }
             },
             freeSlotsFor(pid) {
-                const list = this.timeline[String(pid)] || [];
+                if (this.availClosed) return [];
+                const list = this.availTimeline[String(pid)] || [];
                 return list.filter(s => {
                     if (s.state !== 'free') return false;
-                    if (this.availMeta.isToday && this.availHidePast && s.start < this.availMeta.nowTime) {
+                    if (this.availIsToday && this.availHidePast && s.start < this.availNowTime) {
                         return false;
                     }
                     return true;
@@ -257,16 +353,21 @@
                 }
                 return free.map(s => s.start).join(', ');
             },
-            rebuildAvailabilityText() {
-                const fechaTexto = this.availMeta.fechaLarga
-                    ? this.availMeta.fechaLarga.charAt(0).toLowerCase() + this.availMeta.fechaLarga.slice(1)
-                    : this.availMeta.date;
-                const lines = [
-                    'Hola, estos son los horarios disponibles en ' + this.availMeta.clinicName + ' para el ' + fechaTexto + ':',
-                    ''
-                ];
+            buildTextForProviders(providersList) {
+                const fechaTexto = this.availFechaLarga
+                    ? this.availFechaLarga.charAt(0).toLowerCase() + this.availFechaLarga.slice(1)
+                    : this.availDate;
+                if (this.availClosed) {
+                    return 'Hola, el ' + fechaTexto + ' el consultorio permanece cerrado. ¿Te gustaría consultar otra fecha?';
+                }
+                const isSingle = providersList.length === 1;
+                const singleName = isSingle ? providersList[0].name : '';
+                const header = isSingle
+                    ? 'Hola, estos son los horarios disponibles con ' + singleName + ' en ' + this.availMeta.clinicName + ' para el ' + fechaTexto + ':'
+                    : 'Hola, estos son los horarios disponibles en ' + this.availMeta.clinicName + ' para el ' + fechaTexto + ':';
+                const lines = [header, ''];
                 let anyFree = false;
-                for (const pv of this.filteredAvailProviders()) {
+                for (const pv of providersList) {
                     const free = this.freeSlotsFor(pv.id);
                     const spec = pv.specialty ? ' (' + pv.specialty + ')' : '';
                     if (free.length > 0) {
@@ -278,27 +379,50 @@
                 }
                 lines.push('');
                 if (anyFree) {
-                    lines.push('¿Con qué dentista y a qué hora te gustaría agendar tu cita?');
+                    lines.push(isSingle
+                        ? '¿A qué hora te gustaría agendar tu cita?'
+                        : '¿Con qué dentista y a qué hora te gustaría agendar tu cita?');
                 } else {
                     lines.push('Por el momento no quedan espacios libres este día. ¿Te gustaría revisar otra fecha?');
                 }
-                this.availText = lines.join('\n');
+                return lines.join('\n');
             },
-            copyAvailabilityText() {
-                const text = this.availText || '';
-                const done = () => {
-                    this.availCopied = true;
-                    setTimeout(() => { this.availCopied = false; }, 2200);
-                };
+            rebuildAvailabilityText() {
+                this.availText = this.buildTextForProviders(this.filteredAvailProviders());
+            },
+            copyTextToClipboard(text, onDone) {
                 if (navigator.clipboard && navigator.clipboard.writeText) {
-                    navigator.clipboard.writeText(text).then(done).catch(() => {
+                    navigator.clipboard.writeText(text).then(onDone).catch(() => {
                         this.fallbackCopy(text);
-                        done();
+                        onDone();
                     });
                 } else {
                     this.fallbackCopy(text);
-                    done();
+                    onDone();
                 }
+            },
+            copyAvailabilityText() {
+                const text = this.availText || '';
+                this.copyTextToClipboard(text, () => {
+                    this.availCopied = true;
+                    setTimeout(() => { this.availCopied = false; }, 2200);
+                });
+            },
+            copySingleProvider(pv) {
+                if (!pv) return;
+                this.availProvider = String(pv.id);
+                this.rebuildAvailabilityText();
+                const text = this.availText || '';
+                this.copyTextToClipboard(text, () => {
+                    this.availCopied = true;
+                    this.availCopiedDoctorId = String(pv.id);
+                    setTimeout(() => {
+                        this.availCopied = false;
+                        if (this.availCopiedDoctorId === String(pv.id)) {
+                            this.availCopiedDoctorId = '';
+                        }
+                    }, 2200);
+                });
             },
             fallbackCopy(text) {
                 const ta = document.createElement('textarea');
