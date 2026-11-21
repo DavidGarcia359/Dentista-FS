@@ -33,6 +33,25 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $chair[$key
             </label>
         </div>
 
+        <?php
+        $presets = $colorPresets ?? \Dental\Support\ColorPalette::CHAIR_PRESETS;
+        $selColor = (string) ($selectedColor ?? 'amber');
+        ?>
+        <div>
+            <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-night-text">Color identificador del sillón</span>
+            <div class="flex flex-wrap gap-2">
+                <?php foreach ($presets as $key => $preset): ?>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="color" value="<?= $e($key) ?>" class="peer sr-only" <?= $selColor === $key ? 'checked' : '' ?>>
+                        <span class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition peer-checked:border-gold peer-checked:ring-2 peer-checked:ring-gold/50 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                            <span class="h-3.5 w-3.5 rounded-full" style="background-color: <?= $e($preset['dot']) ?>"></span>
+                            <?= $e($preset['label']) ?>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
         <label class="flex items-center gap-2">
             <input type="checkbox" name="is_active" value="1" <?= $val('is_active', '1') ? 'checked' : '' ?>
                    class="h-5 w-5 rounded border-gray-300 text-navy focus:border-navy">

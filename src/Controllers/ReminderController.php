@@ -73,7 +73,7 @@ final class ReminderController extends Controller
         }
 
         $redirectTo = trim((string) $request->input('redirect_to', '/recordatorios'));
-        if (! str_starts_with($redirectTo, '/agenda') && ! str_starts_with($redirectTo, '/recordatorios')) {
+        if (! str_starts_with($redirectTo, '/dashboard') && ! str_starts_with($redirectTo, '/agenda') && ! str_starts_with($redirectTo, '/recordatorios')) {
             $redirectTo = '/recordatorios';
         }
 

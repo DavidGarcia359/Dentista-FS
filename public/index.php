@@ -130,7 +130,11 @@ $router->post(
 );
 $router->get(
     '/dashboard',
-    static fn (Request $request): Response => (new DashboardController($makeAuth(), new AppointmentRepository(Database::instance())))->index($request),
+    static fn (Request $request): Response => (new DashboardController(
+        $makeAuth(),
+        new AppointmentRepository(Database::instance()),
+        new SettingRepository(Database::instance()),
+    ))->index($request),
     'dashboard',
 );
 
@@ -169,10 +173,12 @@ $makeAttachments = static fn (): AttachmentController => new AttachmentControlle
 $makeProviders = static fn (): ProviderController => new ProviderController(
     $makeAuth(),
     new ProviderRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeChairs = static fn (): ChairController => new ChairController(
     $makeAuth(),
     new ChairRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeProcedures = static fn (): ProcedureController => new ProcedureController(
     $makeAuth(),
@@ -193,12 +199,13 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
 $makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
     $makeAuth(),
     new AuditLogRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeReports = static fn (): ReportController => new ReportController(
     $makeAuth(),
     new ReportRepository(Database::instance()),
 );
-$makeAppointments = static function () use ($makeAuth): AppointmentController {
+$makeAppointments = static function () use ($makeAuth, $root): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
     $blocks = new ProviderBlockRepository(Database::instance());
     $schedule = new ScheduleService(
@@ -225,6 +232,9 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         new TreatmentPlanRepository(Database::instance()),
         $blocks,
         new BotConversationRepository(Database::instance()),
+        new PaymentRepository(Database::instance()),
+        new AttachmentRepository(Database::instance()),
+        new AttachmentService($root . '/storage'),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {
@@ -369,6 +379,7 @@ $router->post('/configuracion/plantilla', static fn (Request $r): Response => $m
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
+$router->post('/configuracion/bloqueos/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateBlock($r, $p));
 $router->post('/configuracion/categorias', static fn (Request $r): Response => $makeSettings()->storeCategory($r));
 $router->post('/configuracion/categorias/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateCategory($r, $p));
 $router->post('/configuracion/categorias/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyCategory($r, $p));
@@ -376,6 +387,8 @@ $router->post('/configuracion/memoria-bd', static fn (Request $r): Response => $
 
 // ---- Bitácora de auditoría (solo admin) -------------------------------
 $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));
+$router->get('/bitacora/documento', static fn (Request $r): Response => $makeAuditLogs()->document($r));
+$router->get('/bitacora/exportar', static fn (Request $r): Response => $makeAuditLogs()->exportCsv($r));
 
 // ---- Reportes (Fase 2) ------------------------------------------------
 $router->get('/reportes', static fn (Request $r): Response => $makeReports()->index($r));

@@ -50,6 +50,17 @@ final class ProviderBlockRepository
         return (int) $this->pdo->lastInsertId();
     }
 
+    public function update(int $id, ?int $providerId, string $startsAt, string $endsAt, ?string $reason, string $type): void
+    {
+        $stmt = $this->pdo->prepare(
+            'UPDATE provider_blocks
+             SET provider_id = ?, starts_at = ?, ends_at = ?, reason = ?, type = ?, updated_at = ?
+             WHERE id = ?'
+        );
+
+        $stmt->execute([$providerId, $startsAt, $endsAt, $reason, $type, date('Y-m-d H:i:s'), $id]);
+    }
+
     public function delete(int $id): void
     {
         $stmt = $this->pdo->prepare('DELETE FROM provider_blocks WHERE id = ?');

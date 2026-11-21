@@ -31,6 +31,21 @@ final class AttachmentRepository
         return $stmt->fetchAll();
     }
 
+    /** @return list<array<string, mixed>> archivos ligados a una cita, más recientes primero */
+    public function forAppointment(int $appointmentId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT a.*, u.name AS uploader_name
+             FROM attachments a
+             LEFT JOIN users u ON u.id = a.created_by
+             WHERE a.appointment_id = ?
+             ORDER BY a.created_at DESC, a.id DESC'
+        );
+        $stmt->execute([$appointmentId]);
+
+        return $stmt->fetchAll();
+    }
+
     public function find(int $id): ?array
     {
         $stmt = $this->pdo->prepare('SELECT * FROM attachments WHERE id = ? LIMIT 1');

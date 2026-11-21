@@ -106,7 +106,7 @@ final class SeriesController extends Controller
         $count = count($result['visits']);
 
         return $this->flashTo(
-            '/agenda?fecha=' . $data['fecha'],
+            '/dashboard?fecha=' . $data['fecha'],
             'Serie creada: ' . $count . ' visita' . ($count === 1 ? '' : 's') . ' mensual' . ($count === 1 ? '' : 'es') . '.',
         );
     }
@@ -171,6 +171,8 @@ final class SeriesController extends Controller
 
         if (preg_match('/^([01]\d|2[0-3]):[0-5]\d$/', $data['hora']) !== 1) {
             $errors['hora'] = 'Indica una hora válida (HH:MM).';
+        } elseif (! isset($errors['fecha']) && ($data['fecha'] . ' ' . $data['hora'] . ':00') <= date('Y-m-d H:i:s')) {
+            $errors['hora'] = 'No puedes iniciar una serie en un horario que ya pasó.';
         }
 
         if ($data['visits'] < AppointmentSeriesService::MIN_VISITS || $data['visits'] > AppointmentSeriesService::MAX_VISITS) {

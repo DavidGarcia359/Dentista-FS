@@ -88,6 +88,21 @@ final class PaymentRepository
         return $stmt->fetchAll();
     }
 
+    /** Pagos ligados a una cita específica. */
+    public function forAppointment(int $appointmentId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT p.*, u.name AS user_name
+             FROM payments p
+             LEFT JOIN users u ON u.id = p.user_id
+             WHERE p.appointment_id = ? AND p.deleted_at IS NULL
+             ORDER BY p.received_at DESC, p.id DESC'
+        );
+        $stmt->execute([$appointmentId]);
+
+        return $stmt->fetchAll();
+    }
+
     /** Suma de pagos no eliminados de un presupuesto. */
     public function sumForPlan(int $planId): float
     {

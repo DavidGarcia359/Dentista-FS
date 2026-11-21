@@ -56,6 +56,25 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $provider[$
             </label>
         </div>
 
+        <?php
+        $presets = $colorPresets ?? \Dental\Support\ColorPalette::PROVIDER_PRESETS;
+        $selColor = (string) ($selectedColor ?? 'blue');
+        ?>
+        <div>
+            <span class="mb-2 block text-sm font-medium text-gray-700 dark:text-night-text">Color identificador en el calendario e Inicio</span>
+            <div class="flex flex-wrap gap-2">
+                <?php foreach ($presets as $key => $preset): ?>
+                    <label class="cursor-pointer">
+                        <input type="radio" name="color" value="<?= $e($key) ?>" class="peer sr-only" <?= $selColor === $key ? 'checked' : '' ?>>
+                        <span class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-gray-700 transition peer-checked:border-gold peer-checked:ring-2 peer-checked:ring-gold/50 dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                            <span class="h-3.5 w-3.5 rounded-full" style="background-color: <?= $e($preset['dot']) ?>"></span>
+                            <?= $e($preset['label']) ?>
+                        </span>
+                    </label>
+                <?php endforeach; ?>
+            </div>
+        </div>
+
         <div class="flex gap-3">
             <button type="submit" class="btn-touch btn-touch-primary">
                 <?= $editing ? 'Guardar cambios' : 'Registrar dentista' ?>

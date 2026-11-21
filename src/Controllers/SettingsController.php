@@ -338,7 +338,65 @@ final class SettingsController extends Controller
 
         $label = self::TYPES[$type];
 
-        return $this->flashTo('/configuracion', "Bloqueo ($label) registrado.");
+        return $this->flashTo('/configuracion#bloqueos-registrados', "Bloqueo ($label) registrado.");
+    }
+
+    public function updateBlock(Request $request, array $params): Response
+    {
+        if ($deny = $this->guard('manage.settings')) {
+            return $deny;
+        }
+
+        if ($deny = $this->verifyCsrf($request)) {
+            return $deny;
+        }
+
+        $id = (int) ($params['id'] ?? 0);
+        $existing = $this->blocks->find($id);
+
+        if ($existing === null) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Bloqueo no encontrado.', 'error');
+        }
+
+        $providerId = (int) $request->input('provider_id', 0) ?: null;
+        $type = (string) $request->input('type', (string) ($existing['type'] ?? 'absence'));
+        $reason = trim((string) $request->input('reason', '')) ?: null;
+        $startDate = trim((string) $request->input('start_date', ''));
+        $startTime = trim((string) $request->input('start_time', '09:00')) ?: '09:00';
+        $endDate = trim((string) $request->input('end_date', ''));
+        $endTime = trim((string) $request->input('end_time', '19:00')) ?: '19:00';
+
+        $allowedTypes = self::TYPES + ['dead_time' => 'Hora muerta'];
+
+        if ($startDate === '' || $endDate === '') {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Las fechas de inicio y fin son obligatorias.', 'error');
+        }
+        if ($startDate > $endDate) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'La fecha fin debe ser igual o posterior a la fecha inicio.', 'error');
+        }
+        if ($startDate === $endDate && $startTime >= $endTime) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'En el mismo día, la hora de fin debe ser posterior a la de inicio.', 'error');
+        }
+        if (! isset($allowedTypes[$type])) {
+            return $this->flashTo('/configuracion#bloqueos-registrados', 'Tipo de bloqueo no válido.', 'error');
+        }
+
+        $startsAt = $startDate . ' ' . $startTime . ':00';
+        $endsAt = $endDate . ' ' . $endTime . ':00';
+
+        $this->blocks->update($id, $providerId, $startsAt, $endsAt, $reason !== null ? mb_substr($reason, 0, 255) : null, $type);
+        Audit::log('settings_update', 'settings', null, [
+            'key' => 'provider_block_update',
+            'block_id' => $id,
+            'provider_id' => $providerId,
+            'type' => $type,
+            'starts_at' => $startsAt,
+            'ends_at' => $endsAt,
+        ]);
+
+        $label = $allowedTypes[$type];
+
+        return $this->flashTo('/configuracion#bloqueos-registrados', "Bloqueo ($label) actualizado.");
     }
 
     public function destroyBlock(Request $request, array $params): Response
@@ -354,7 +412,7 @@ final class SettingsController extends Controller
         $this->blocks->delete((int) $params['id']);
         Audit::log('settings_update', 'settings', null, ['key' => 'provider_block_delete', 'block_id' => (int) $params['id']]);
 
-        return $this->flashTo('/configuracion', 'Bloqueo eliminado.');
+        return $this->flashTo('/configuracion#bloqueos-registrados', 'Bloqueo cancelado y eliminado.');
     }
 
     /** Alta de categoría de procedimientos (catálogo editable). */

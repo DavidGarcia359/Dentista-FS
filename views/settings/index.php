@@ -265,6 +265,160 @@ require __DIR__ . '/../partials/settings_tabs.php';
     </div>
 </div>
 
+<!-- Bloqueos registrados (vacaciones, festivos, ausencias y horas muertas) con edición y cancelación -->
+<div id="bloqueos-registrados" class="card mt-6 p-6">
+    <div class="mb-4 flex flex-wrap items-center justify-between gap-2">
+        <div>
+            <h2 class="text-lg font-semibold text-navy dark:text-white">Bloqueos y vacaciones registradas</h2>
+            <p class="text-xs text-gray-500 dark:text-night-muted">
+                Aquí puedes modificar fechas, horarios o cancelar vacaciones, festivos y ausencias de cualquier dentista.
+            </p>
+        </div>
+        <span class="rounded-full bg-navy/10 px-2.5 py-0.5 text-xs font-semibold text-navy dark:bg-gold/15 dark:text-gold-light">
+            <?= count($blocks ?? []) ?> registrado(s)
+        </span>
+    </div>
+
+    <?php if (empty($blocks)): ?>
+        <p class="py-4 text-center text-sm text-gray-500 dark:text-night-muted">
+            No hay bloqueos ni vacaciones registradas.
+        </p>
+    <?php else: ?>
+        <?php $allBlockTypes = $types + ['dead_time' => 'Hora muerta']; ?>
+        <div class="space-y-3">
+            <?php foreach ($blocks as $b):
+                $bType = (string) ($b['type'] ?? 'absence');
+                $tLabel = $allBlockTypes[$bType] ?? $bType;
+                $sTs = strtotime((string) $b['starts_at']);
+                $eTs = strtotime((string) $b['ends_at']);
+                $sDate = $sTs ? date('Y-m-d', $sTs) : '';
+                $sTime = $sTs ? date('H:i', $sTs) : '09:00';
+                $eDate = $eTs ? date('Y-m-d', $eTs) : '';
+                $eTime = $eTs ? date('H:i', $eTs) : '19:00';
+                $badgeCls = match ($bType) {
+                    'vacation' => 'bg-blue-100 text-blue-800 dark:bg-blue-500/20 dark:text-blue-200',
+                    'holiday' => 'bg-purple-100 text-purple-800 dark:bg-purple-500/20 dark:text-purple-200',
+                    'dead_time' => 'bg-gray-200 text-gray-700 dark:bg-white/10 dark:text-gray-300',
+                    default => 'bg-amber-100 text-amber-800 dark:bg-amber-500/20 dark:text-amber-200',
+                };
+            ?>
+                <div x-data="{ editing: false }"
+                     class="rounded-xl border border-gray-200 bg-white p-4 transition dark:border-white/10 dark:bg-night-elevated/60">
+                    <div class="flex flex-wrap items-center justify-between gap-3">
+                        <div class="min-w-0 space-y-1">
+                            <div class="flex flex-wrap items-center gap-2">
+                                <span class="rounded-full px-2.5 py-0.5 text-xs font-semibold <?= $badgeCls ?>">
+                                    <?= $e($tLabel) ?>
+                                </span>
+                                <span class="text-sm font-semibold text-navy dark:text-white">
+                                    <?= $b['provider_name'] ? $e($b['provider_name']) : 'Global (todos los dentistas)' ?>
+                                </span>
+                            </div>
+                            <p class="text-xs text-gray-600 dark:text-night-muted">
+                                Del <strong class="text-navy dark:text-white"><?= $e($sTs ? date('d/m/Y H:i', $sTs) : $b['starts_at']) ?></strong>
+                                al <strong class="text-navy dark:text-white"><?= $e($eTs ? date('d/m/Y H:i', $eTs) : $b['ends_at']) ?></strong>
+                                <?php if (! empty($b['reason'])): ?>
+                                    · <span><?= $e($b['reason']) ?></span>
+                                <?php endif; ?>
+                            </p>
+                        </div>
+
+                        <div class="flex shrink-0 flex-wrap items-center gap-2">
+                            <button type="button"
+                                    @click="editing = !editing"
+                                    class="min-h-[38px] rounded-lg border border-gray-300 bg-white px-3 py-1.5 text-xs font-semibold text-navy transition hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-gold-light"
+                                    x-text="editing ? 'Cerrar edición' : 'Modificar'">
+                            </button>
+                            <form method="post" action="/configuracion/bloqueos/<?= (int) $b['id'] ?>/eliminar" class="inline"
+                                  onsubmit="return confirm('¿Cancelar y eliminar este bloqueo (<?= $e($tLabel) ?>)?')">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit"
+                                        class="min-h-[38px] rounded-lg border border-red-300 bg-red-50 px-3 py-1.5 text-xs font-semibold text-red-700 transition hover:bg-red-100 dark:border-red-500/35 dark:bg-red-500/15 dark:text-red-300 dark:hover:bg-red-500/25">
+                                    Cancelar bloqueo
+                                </button>
+                            </form>
+                        </div>
+                    </div>
+
+                    <!-- Formulario inline para modificar fechas, horarios, dentista, tipo y motivo -->
+                    <form x-show="editing" x-cloak
+                          method="post" action="/configuracion/bloqueos/<?= (int) $b['id'] ?>"
+                          class="mt-4 space-y-3 border-t border-gray-200 pt-4 dark:border-white/10">
+                        <?= \Dental\Core\Csrf::field() ?>
+
+                        <div class="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+                            <label class="block">
+                                <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Tipo *</span>
+                                <select name="type" required
+                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                    <?php foreach ($allBlockTypes as $val => $lbl): ?>
+                                        <option value="<?= $e($val) ?>" <?= $bType === $val ? 'selected' : '' ?>><?= $e($lbl) ?></option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+
+                            <label class="block">
+                                <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Dentista</span>
+                                <select name="provider_id"
+                                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                    <option value="">— Todos (Global) —</option>
+                                    <?php foreach ($providers as $p): ?>
+                                        <option value="<?= (int) $p['id'] ?>" <?= (int) ($b['provider_id'] ?? 0) === (int) $p['id'] ? 'selected' : '' ?>>
+                                            <?= $e($p['name']) ?>
+                                        </option>
+                                    <?php endforeach; ?>
+                                </select>
+                            </label>
+
+                            <label class="block sm:col-span-2 lg:col-span-1">
+                                <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Motivo</span>
+                                <input type="text" name="reason" maxlength="255" value="<?= $e($b['reason'] ?? '') ?>"
+                                       placeholder="Ej. Vacaciones"
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                            </label>
+
+                            <label class="block">
+                                <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Fecha inicio *</span>
+                                <input type="date" name="start_date" required value="<?= $e($sDate) ?>"
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                            </label>
+
+                            <label class="block">
+                                <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Hora inicio</span>
+                                <input type="time" name="start_time" value="<?= $e($sTime) ?>"
+                                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                            </label>
+
+                            <div class="grid grid-cols-2 gap-2">
+                                <label class="block">
+                                    <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Fecha fin *</span>
+                                    <input type="date" name="end_date" required value="<?= $e($eDate) ?>"
+                                           class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                </label>
+                                <label class="block">
+                                    <span class="text-xs font-medium text-gray-600 dark:text-night-muted">Hora fin</span>
+                                    <input type="time" name="end_time" value="<?= $e($eTime) ?>"
+                                           class="mt-1 w-full rounded-lg border border-gray-300 px-2.5 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
+                                </label>
+                            </div>
+                        </div>
+
+                        <div class="flex flex-wrap justify-end gap-2">
+                            <button type="button" @click="editing = false"
+                                    class="btn-touch border border-gray-300 bg-white text-xs text-gray-700 dark:border-white/15 dark:bg-night-card dark:text-night-text">
+                                Cancelar
+                            </button>
+                            <button type="submit" class="btn-touch btn-touch-primary text-xs">
+                                Guardar cambios
+                            </button>
+                        </div>
+                    </form>
+                </div>
+            <?php endforeach; ?>
+        </div>
+    <?php endif; ?>
+</div>
+
 <div class="card mt-6 p-6">
     <h2 class="mb-1 text-lg font-semibold text-navy dark:text-white">Reglamento del consultorio</h2>
     <p class="mb-3 text-xs text-gray-500 dark:text-night-muted">
@@ -377,56 +531,6 @@ require __DIR__ . '/../partials/settings_tabs.php';
             <button type="submit" class="btn-touch btn-touch-primary">Guardar reglas</button>
         </div>
     </form>
-</div>
-
-<div class="card mt-6 overflow-x-auto">
-    <h2 class="mb-4 text-lg font-semibold text-navy dark:text-white">Bloqueos registrados</h2>
-    <table class="min-w-full divide-y divide-gray-200 dark:divide-white/10">
-        <thead class="bg-gray-50 dark:bg-night-elevated">
-            <tr>
-                <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Tipo</th>
-                <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Dentista</th>
-                <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Inicio</th>
-                <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Fin</th>
-                <th class="px-4 py-3 text-start text-sm font-semibold text-navy dark:text-white">Motivo</th>
-                <th class="px-4 py-3 text-end text-sm font-semibold text-navy dark:text-white">Acción</th>
-            </tr>
-        </thead>
-        <tbody class="divide-y divide-gray-100 dark:divide-white/5">
-            <?php if (empty($blocks)): ?>
-                <tr>
-                    <td colspan="6" class="px-4 py-6 text-center text-sm text-gray-500 dark:text-night-muted">
-                        No hay bloqueos registrados.
-                    </td>
-                </tr>
-            <?php endif; ?>
-            <?php foreach ($blocks as $b): ?>
-                <tr class="hover:bg-gold/10 transition">
-                    <td class="px-4 py-3 text-sm">
-                        <?php $t = $types[$b['type']] ?? $b['type']; ?>
-                        <?php if ($b['type'] === 'vacation'): ?>
-                            <span class="rounded-full bg-blue-100 px-2 py-0.5 text-xs font-medium text-blue-800 dark:bg-blue-500/15 dark:text-blue-300"><?= $e($t) ?></span>
-                        <?php elseif ($b['type'] === 'holiday'): ?>
-                            <span class="rounded-full bg-purple-100 px-2 py-0.5 text-xs font-medium text-purple-800 dark:bg-purple-500/15 dark:text-purple-300"><?= $e($t) ?></span>
-                        <?php else: ?>
-                            <span class="rounded-full bg-amber-100 px-2 py-0.5 text-xs font-medium text-amber-800 dark:bg-amber-500/15 dark:text-amber-300"><?= $e($t) ?></span>
-                        <?php endif; ?>
-                    </td>
-                    <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text"><?= $b['provider_name'] ? $e($b['provider_name']) : 'Global' ?></td>
-                    <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text"><?= $e($b['starts_at']) ?></td>
-                    <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text"><?= $e($b['ends_at']) ?></td>
-                    <td class="px-4 py-3 text-sm text-gray-700 dark:text-night-text"><?= $e($b['reason'] ?? '—') ?></td>
-                    <td class="px-4 py-3 text-end text-sm">
-                        <form method="post" action="/configuracion/bloqueos/<?= (int) $b['id'] ?>/eliminar" class="inline"
-                              onsubmit="return confirm('¿Eliminar este bloqueo?')">
-                            <?= \Dental\Core\Csrf::field() ?>
-                            <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
-                        </form>
-                    </td>
-                </tr>
-            <?php endforeach; ?>
-        </tbody>
-    </table>
 </div>
 
 <div class="card mt-6 p-6">

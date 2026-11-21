@@ -1,20 +1,15 @@
 <?php
+use Dental\Support\ColorPalette;
+
 $e = static fn (mixed $v): string => htmlspecialchars((string) ($v ?? ''), ENT_QUOTES);
+$providerColorMap = $providerColors ?? [];
+$chairColorMap = $chairColors ?? [];
 $nombresDomingo = ['Domingo', 'Lunes', 'Martes', 'Miércoles', 'Jueves', 'Viernes', 'Sábado'];
 $abrevMes = [1 => 'ene', 'feb', 'mar', 'abr', 'may', 'jun', 'jul', 'ago', 'sep', 'oct', 'nov', 'dic'];
 $today = date('Y-m-d');
 $weekStart = $days[0];
 $weekEndPrev = date('Y-m-d', strtotime($weekStart . ' -7 days'));
 $weekEndNext = date('Y-m-d', strtotime($weekStart . ' +7 days'));
-$colorFor = static function (string $status): string {
-    return match ($status) {
-        'completed' => 'border-green-400 bg-green-50 text-green-900 dark:bg-green-500/15 dark:text-green-200',
-        'in_attention' => 'border-amber-400 bg-amber-50 text-amber-900 dark:bg-amber-500/15 dark:text-amber-200',
-        'confirmed' => 'border-blue-300 bg-blue-50 text-blue-900 dark:bg-blue-500/15 dark:text-blue-200',
-        'rescheduled' => 'border-purple-300 bg-purple-50 text-purple-900 dark:bg-purple-500/15 dark:text-purple-200',
-        default => 'border-gold bg-navy text-white',
-    };
-};
 ?>
 <div id="agenda-week" class="mb-4">
 
@@ -55,7 +50,7 @@ $colorFor = static function (string $status): string {
         </div>
 
         <div class="flex flex-wrap items-center gap-x-3 gap-y-2">
-            <a href="/agenda?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día</a>
+            <a href="/dashboard?fecha=<?= $e($weekStart) ?>" class="btn-touch bg-navy text-white hover:opacity-90">Día (Inicio)</a>
             <a href="/agenda/citas/nueva?fecha=<?= $e(max($today, $weekStart)) ?>" class="btn-touch btn-touch-primary">+ Nueva cita</a>
         </div>
     </div>
@@ -72,7 +67,7 @@ $colorFor = static function (string $status): string {
             $dayAppointments = $byDate[$day] ?? [];
         ?>
             <div class="min-h-[420px]">
-                <a href="/agenda?fecha=<?= $e($day) ?>" class="block border-b border-gray-200 px-2 py-2 transition hover:opacity-90 dark:border-white/10 <?= $isToday ? 'bg-gold/20' : 'bg-gray-50 dark:bg-night-elevated' ?>">
+                <a href="/dashboard?fecha=<?= $e($day) ?>" class="block border-b border-gray-200 px-2 py-2 transition hover:opacity-90 dark:border-white/10 <?= $isToday ? 'bg-gold/20' : 'bg-gray-50 dark:bg-night-elevated' ?>">
                     <p class="text-xs font-semibold <?= $isToday ? 'text-navy dark:text-white' : 'text-gray-600 dark:text-gray-300' ?>"><?= $e($nombresDomingo[$w]) ?></p>
                     <p class="text-sm font-bold <?= $isToday ? 'text-navy dark:text-white' : 'text-gray-500 dark:text-gray-400' ?>"><?= $d ?> <?= $e($abrevMes[$m]) ?><?= $isToday ? ' · hoy' : '' ?></p>
                 </a>
@@ -82,14 +77,28 @@ $colorFor = static function (string $status): string {
                         <p class="py-6 text-center text-xs text-gray-300 dark:text-night-muted">—</p>
                     <?php endif; ?>
                     <?php foreach ($dayAppointments as $a):
-                        $label = $statuses[(string) $a['status']] ?? (string) $a['status'];
+                        $st = (string) $a['status'];
+                        $stStyle = ColorPalette::status($st);
+                        $pvStyle = ColorPalette::provider((int) $a['provider_id'], $providerColorMap);
+                        $chStyle = ColorPalette::chair((int) $a['chair_id'], $chairColorMap);
+                        $label = $statuses[$st] ?? $stStyle['label'];
                     ?>
                         <a href="/agenda/citas/<?= (int) $a['id'] ?>?desde=<?= rawurlencode('/agenda/semana?fecha=' . $weekStart) ?>"
-                           class="block rounded-md border-l-4 px-2 py-2 shadow-sm transition hover:brightness-95 <?= $colorFor((string) $a['status']) ?>"
+                           class="block rounded-md border-l-4 px-2 py-2 shadow-sm transition hover:brightness-95 <?= $stStyle['card'] ?>"
+                           style="border-left-color: <?= $e($stStyle['dot']) ?>"
                            title="<?= $e($a['patient_phone']) ?>">
                             <p class="truncate text-xs font-semibold"><?= $e($a['patient_name']) ?></p>
-                            <p class="truncate text-[11px] opacity-80"><?= $e(date('H:i', strtotime($a['starts_at']))) ?> · <?= $e($a['provider_name']) ?></p>
-                            <p class="truncate text-[10px] opacity-70"><?= $e($label) ?> · <?= $e($a['chair_name']) ?></p>
+                            <p class="mt-0.5 flex items-center gap-1 truncate text-[11px] opacity-85">
+                                <span class="h-2 w-2 shrink-0 rounded-full" style="background-color: <?= $e($pvStyle['dot']) ?>"></span>
+                                <span class="truncate"><?= $e(date('H:i', strtotime($a['starts_at']))) ?> · <?= $e($a['provider_name']) ?></span>
+                            </p>
+                            <div class="mt-1 flex flex-wrap items-center justify-between gap-1 text-[9px]">
+                                <span class="inline-flex items-center gap-1 rounded px-1 py-0.5 font-semibold <?= $chStyle['cardPill'] ?>">
+                                    <span class="h-1.5 w-1.5 rounded-full" style="background-color: <?= $e($chStyle['dot']) ?>"></span>
+                                    <?= $e($a['chair_name']) ?>
+                                </span>
+                                <span class="rounded-full px-1.5 py-0.5 font-bold uppercase <?= $stStyle['badge'] ?>"><?= $e($label) ?></span>
+                            </div>
                         </a>
                     <?php endforeach; ?>
                 </div>

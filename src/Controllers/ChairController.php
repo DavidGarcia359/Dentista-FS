@@ -4,16 +4,22 @@ declare(strict_types=1);
 
 namespace Dental\Controllers;
 
+use Dental\Core\Audit;
 use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
 use Dental\Repositories\ChairRepository;
+use Dental\Repositories\SettingRepository;
+use Dental\Support\ColorPalette;
 
 final class ChairController extends Controller
 {
-    public function __construct(Auth $auth, private ChairRepository $chairs)
-    {
+    public function __construct(
+        Auth $auth,
+        private ChairRepository $chairs,
+        private ?SettingRepository $settings = null,
+    ) {
         parent::__construct($auth);
     }
 
@@ -26,6 +32,7 @@ final class ChairController extends Controller
         return $this->render('chairs/index', [
             'title' => 'Sillones',
             'chairs' => $this->chairs->all(),
+            'chairColors' => $this->colorMap(),
         ]);
     }
 
@@ -39,6 +46,8 @@ final class ChairController extends Controller
             'title' => 'Nuevo sillón',
             'chair' => null,
             'errors' => [],
+            'selectedColor' => 'amber',
+            'colorPresets' => ColorPalette::CHAIR_PRESETS,
         ]);
     }
 
@@ -53,6 +62,7 @@ final class ChairController extends Controller
         }
 
         $data = $this->data($request);
+        $color = trim((string) $request->input('color', ''));
         $errors = $this->validate($data);
 
         if ($errors !== []) {
@@ -61,10 +71,14 @@ final class ChairController extends Controller
                 'chair' => null,
                 'errors' => $errors,
                 'old' => $data,
+                'selectedColor' => isset(ColorPalette::CHAIR_PRESETS[$color]) ? $color : 'amber',
+                'colorPresets' => ColorPalette::CHAIR_PRESETS,
             ]);
         }
 
-        $this->chairs->create($data['name'], $data['sort'], $data['is_active']);
+        $id = $this->chairs->create($data['name'], $data['sort'], $data['is_active']);
+        $this->saveColor($id, $color);
+        Audit::log('chair_create', 'chair', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/sillones', 'Sillón registrado.');
     }
@@ -81,10 +95,14 @@ final class ChairController extends Controller
             return Response::html('Sillón no encontrado.', 404);
         }
 
+        $style = ColorPalette::chair((int) $chair['id'], $this->colorMap());
+
         return $this->render('chairs/form', [
             'title' => 'Editar sillón',
             'chair' => $chair,
             'errors' => [],
+            'selectedColor' => $style['key'],
+            'colorPresets' => ColorPalette::CHAIR_PRESETS,
         ]);
     }
 
@@ -106,17 +124,24 @@ final class ChairController extends Controller
         }
 
         $data = $this->data($request);
+        $color = trim((string) $request->input('color', ''));
         $errors = $this->validate($data, $id);
 
         if ($errors !== []) {
+            $style = ColorPalette::chair($id, $this->colorMap());
+
             return $this->render('chairs/form', [
                 'title' => 'Editar sillón',
                 'chair' => $chair + $data,
                 'errors' => $errors,
+                'selectedColor' => isset(ColorPalette::CHAIR_PRESETS[$color]) ? $color : $style['key'],
+                'colorPresets' => ColorPalette::CHAIR_PRESETS,
             ]);
         }
 
         $this->chairs->update($id, $data['name'], $data['sort'], $data['is_active']);
+        $this->saveColor($id, $color);
+        Audit::log('chair_update', 'chair', $id, ['name' => $data['name']]);
 
         return $this->flashTo('/sillones', 'Cambios guardados.');
     }
@@ -131,9 +156,33 @@ final class ChairController extends Controller
             return $deny;
         }
 
-        $this->chairs->delete((int) $params['id']);
+        $id = (int) $params['id'];
+        $chair = $this->chairs->find($id);
+        $this->chairs->delete($id);
+        Audit::log('chair_delete', 'chair', $id, ['name' => (string) ($chair['name'] ?? '')]);
 
         return $this->flashTo('/sillones', 'Sillón eliminado.');
+    }
+
+    /** @return array<int, string> */
+    private function colorMap(): array
+    {
+        if ($this->settings === null) {
+            return [];
+        }
+
+        return ColorPalette::parseColorMap($this->settings->get('chair_colors'));
+    }
+
+    private function saveColor(int $chairId, string $colorKey): void
+    {
+        if ($this->settings === null || $chairId <= 0 || ! isset(ColorPalette::CHAIR_PRESETS[$colorKey])) {
+            return;
+        }
+
+        $map = $this->colorMap();
+        $map[$chairId] = $colorKey;
+        $this->settings->set('chair_colors', ColorPalette::encodeColorMap($map));
     }
 
     /** @return array<string, mixed> */

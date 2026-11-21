@@ -5,7 +5,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Nueva serie de citas</h1>
-    <a href="/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
+    <a href="/dashboard" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver al inicio</a>
 </div>
 
 <p class="mb-4 text-sm text-gray-500 dark:text-night-muted">
@@ -178,7 +178,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 
     <div class="flex flex-wrap gap-3 pt-2">
         <button type="submit" class="btn-touch btn-touch-primary">Crear serie</button>
-        <a href="/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        <a href="/dashboard" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
     </div>
 </form>
 

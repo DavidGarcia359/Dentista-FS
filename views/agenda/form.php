@@ -7,7 +7,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Nueva cita</h1>
-    <a href="/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
+    <a href="/dashboard" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver al inicio</a>
 </div>
 
 <?= \Dental\Core\View::partial('partials/flash', ['status' => $status ?? null]) ?>
@@ -210,7 +210,8 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
                                  'border-gray-300 bg-white text-navy hover:border-gold dark:border-white/15 dark:bg-night-card dark:text-white': slot.state === 'free' && !isSelected(idx),
                                  'border-dashed border-gray-400 bg-gray-100 text-gray-700 dark:border-white/20 dark:bg-white/10 dark:text-gray-200': slot.state === 'dead_time',
                                  'border-blue-200 bg-blue-50 text-blue-800/70 dark:border-blue-500/20 dark:bg-blue-500/10 dark:text-blue-300/70': slot.state === 'appointment',
-                                 'border-gray-300 bg-gray-200 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'hard_block'
+                                 'border-gray-300 bg-gray-200 text-gray-500 dark:border-white/10 dark:bg-white/5 dark:text-gray-400': slot.state === 'hard_block',
+                                 'border-gray-200 bg-gray-100/70 text-gray-400 opacity-60 dark:border-white/5 dark:bg-white/[0.03] dark:text-gray-500': slot.state === 'past'
                              }"
                              class="relative flex min-h-[58px] flex-col items-center justify-center rounded-xl border px-2 py-2 text-center transition">
                             <button type="button"
@@ -296,7 +297,7 @@ $timelineData = $initialTimeline ?? ['closed' => false, 'slots' => []];
 
     <div class="flex gap-3">
         <button type="submit" class="btn-touch btn-touch-primary">Registrar cita</button>
-        <a href="/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        <a href="/dashboard" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
     </div>
 </form>
 

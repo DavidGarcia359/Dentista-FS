@@ -27,9 +27,16 @@
                     </td>
                 </tr>
             <?php endif; ?>
-            <?php foreach ($providers as $d): ?>
+            <?php foreach ($providers as $d):
+                $pvStyle = \Dental\Support\ColorPalette::provider((int) $d['id'], $providerColors ?? []);
+            ?>
                 <tr class="hover:bg-gold/10 transition">
-                    <td class="px-4 py-3 text-sm font-medium text-navy dark:text-white"><?= htmlspecialchars($d['name'], ENT_QUOTES) ?></td>
+                    <td class="px-4 py-3 text-sm font-medium text-navy dark:text-white">
+                        <span class="inline-flex items-center gap-2">
+                            <span class="h-3 w-3 shrink-0 rounded-full ring-2 ring-black/10 dark:ring-white/20" style="background-color: <?= htmlspecialchars($pvStyle['dot'], ENT_QUOTES) ?>"></span>
+                            <span><?= htmlspecialchars($d['name'], ENT_QUOTES) ?></span>
+                        </span>
+                    </td>
                     <td class="px-4 py-3 text-sm">
                         <span class="rounded-full bg-navy/10 px-2 py-0.5 text-xs font-medium text-navy dark:bg-gold/15 dark:text-gold-light">
                             <?= $d['type'] === 'guest' ? 'Invitado' : 'Interno' ?>

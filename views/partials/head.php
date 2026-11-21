@@ -331,12 +331,104 @@
         };
     };
 
+    window.quickStatusModal = function (cfg) {
+        const c = cfg || {};
+        return {
+            open: false,
+            appt: null,
+            newStatus: 'confirmed',
+            payMethod: 'cash',
+            payAmount: '',
+            notes: '',
+            selectedFiles: [],
+            canManagePayments: !!c.canManagePayments,
+            canUploadFiles: !!c.canUploadFiles,
+            canWriteNotes: !!c.canWriteNotes,
+            openFor(detail) {
+                if (!detail || !detail.id) return;
+                this.appt = detail;
+                const current = String(detail.status || 'scheduled');
+                if (detail.targetStatus) {
+                    this.newStatus = String(detail.targetStatus);
+                } else if (current === 'scheduled' || current === 'rescheduled') {
+                    this.newStatus = 'confirmed';
+                } else if (current === 'confirmed') {
+                    this.newStatus = 'in_attention';
+                } else {
+                    this.newStatus = 'completed';
+                }
+                const est = parseFloat(detail.estimatedPrice || 0);
+                this.payAmount = est > 0 ? est.toFixed(2) : '';
+                this.payMethod = 'cash';
+                this.notes = '';
+                this.selectedFiles = [];
+                if (this.$refs.fileInput) {
+                    this.$refs.fileInput.value = '';
+                }
+                this.open = true;
+            },
+            close() {
+                this.open = false;
+            },
+            actionUrl() {
+                return this.appt ? '/agenda/citas/' + this.appt.id + '/estatus' : '#';
+            },
+            handleFiles(evt) {
+                const files = Array.from((evt && evt.target && evt.target.files) ? evt.target.files : []);
+                this.selectedFiles = [];
+                files.forEach(file => {
+                    const kb = Math.max(1, Math.round(file.size / 1024));
+                    const sizeLabel = kb >= 1024 ? (kb / 1024).toFixed(1) + ' MB' : kb + ' KB';
+                    const isImage = file.type && file.type.startsWith('image/');
+                    const item = {
+                        name: file.name,
+                        sizeLabel: sizeLabel,
+                        isImage: !!isImage,
+                        isPdf: file.type === 'application/pdf' || /\.pdf$/i.test(file.name),
+                        previewUrl: ''
+                    };
+                    this.selectedFiles.push(item);
+                    if (isImage) {
+                        const reader = new FileReader();
+                        reader.onload = (e) => {
+                            item.previewUrl = String((e && e.target && e.target.result) || '');
+                        };
+                        reader.readAsDataURL(file);
+                    }
+                });
+            },
+            clearFiles() {
+                this.selectedFiles = [];
+                if (this.$refs.fileInput) {
+                    this.$refs.fileInput.value = '';
+                }
+            },
+            canSubmit() {
+                if (!this.appt || !this.newStatus) return false;
+                if (this.newStatus === 'completed' && this.canManagePayments && this.payMethod !== 'none') {
+                    const amt = parseFloat(this.payAmount);
+                    return Number.isFinite(amt) && amt > 0;
+                }
+                return true;
+            }
+        };
+    };
+
     document.addEventListener('htmx:afterSwap', function (evt) {
-        if (window.Alpine && evt.detail && evt.detail.target) {
-            try {
-                window.Alpine.initTree(evt.detail.target);
-            } catch (e) {}
+        if (!window.Alpine || !evt.detail || !evt.detail.target) return;
+        var root = evt.detail.target;
+        var nodes = [];
+        if (root.matches && root.matches('[x-data]')) {
+            nodes.push(root);
         }
+        if (root.querySelectorAll) {
+            nodes = nodes.concat(Array.prototype.slice.call(root.querySelectorAll('[x-data]')));
+        }
+        nodes.forEach(function (el) {
+            if (!el._x_dataStack) {
+                try { window.Alpine.initTree(el); } catch (e) {}
+            }
+        });
     });
 </script>
 
