@@ -204,6 +204,7 @@ $makeReports = static fn (): ReportController => new ReportController(
     $makeAuth(),
     new ReportRepository(Database::instance()),
     new PaymentRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeAppointments = static function () use ($makeAuth, $root): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());

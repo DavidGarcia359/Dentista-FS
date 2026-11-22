@@ -8,12 +8,14 @@ use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Core\View;
 use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\ReportRepository;
+use Dental\Repositories\SettingRepository;
 
 /**
  * Reportes del consultorio: ingresos, pacientes nuevos, tratamientos
- * y asistencia. Cada vista permite exportar a CSV.
+ * y asistencia. Cada vista permite exportar a CSV y a documento PDF/HTML.
  */
 final class ReportController extends Controller
 {
@@ -21,6 +23,7 @@ final class ReportController extends Controller
         Auth $auth,
         private ReportRepository $reports,
         private PaymentRepository $payments,
+        private ?SettingRepository $settings = null,
     ) {
         parent::__construct($auth);
     }
@@ -49,9 +52,14 @@ final class ReportController extends Controller
         }
 
         [$from, $to] = $this->range($request);
+        $format = (string) $request->query('format', '');
 
-        if ($request->query('format') === 'csv') {
+        if ($format === 'csv') {
             return $this->csvIncome($from, $to);
+        }
+
+        if ($format === 'pdf') {
+            return $this->documentIncome($request, $from, $to);
         }
 
         return $this->render('reports/income', [
@@ -74,9 +82,14 @@ final class ReportController extends Controller
         }
 
         [$from, $to] = $this->range($request);
+        $format = (string) $request->query('format', '');
 
-        if ($request->query('format') === 'csv') {
+        if ($format === 'csv') {
             return $this->csvPatients($from, $to);
+        }
+
+        if ($format === 'pdf') {
+            return $this->documentPatients($request, $from, $to);
         }
 
         return $this->render('reports/patients', [
@@ -97,9 +110,14 @@ final class ReportController extends Controller
         }
 
         [$from, $to] = $this->range($request);
+        $format = (string) $request->query('format', '');
 
-        if ($request->query('format') === 'csv') {
+        if ($format === 'csv') {
             return $this->csvTreatments($from, $to);
+        }
+
+        if ($format === 'pdf') {
+            return $this->documentTreatments($request, $from, $to);
         }
 
         return $this->render('reports/treatments', [
@@ -118,9 +136,14 @@ final class ReportController extends Controller
         }
 
         [$from, $to] = $this->range($request);
+        $format = (string) $request->query('format', '');
 
-        if ($request->query('format') === 'csv') {
+        if ($format === 'csv') {
             return $this->csvAttendance($from, $to);
+        }
+
+        if ($format === 'pdf') {
+            return $this->documentAttendance($request, $from, $to);
         }
 
         $statusLabels = [
@@ -140,6 +163,210 @@ final class ReportController extends Controller
             'rows' => $this->reports->attendance($from, $to),
             'statusLabels' => $statusLabels,
         ]);
+    }
+
+    // --- documentos PDF/HTML ---
+
+    private function documentIncome(Request $request, string $from, string $to): Response
+    {
+        $rows = $this->reports->incomeByDay($from, $to);
+        $totals = $this->reports->incomeTotals($from, $to);
+        $byProvider = $this->reports->incomeByProvider($from, $to);
+        $payments = $this->payments->forRange($from, $to);
+        $methods = PaymentRepository::METHODS;
+
+        $summary = [
+            ['label' => 'Total', 'value' => '$' . number_format((float) ($totals['total'] ?? 0), 2)],
+            ['label' => 'Pagos', 'value' => (string) (int) ($totals['payments_count'] ?? 0)],
+            ['label' => 'Efectivo', 'value' => '$' . number_format((float) ($totals['cash'] ?? 0), 2)],
+            ['label' => 'Transferencia', 'value' => '$' . number_format((float) ($totals['transfer'] ?? 0), 2)],
+            ['label' => 'Tarjeta', 'value' => '$' . number_format((float) ($totals['card'] ?? 0), 2)],
+        ];
+
+        $sections = [];
+        $sections[] = [
+            'title' => 'Ingresos por día',
+            'columns' => ['Fecha', 'Efectivo', 'Transferencia', 'Tarjeta', 'Total'],
+            'rows' => array_map(static fn (array $r): array => [
+                date('d/m/Y', strtotime((string) $r['day'])),
+                '$' . number_format((float) $r['cash'], 2),
+                '$' . number_format((float) $r['transfer'], 2),
+                '$' . number_format((float) $r['card'], 2),
+                '$' . number_format((float) $r['total'], 2),
+            ], $rows),
+            'empty' => 'Sin ingresos en el rango seleccionado.',
+        ];
+
+        $sections[] = [
+            'title' => 'Ingresos por dentista',
+            'columns' => ['Dentista', 'Pagos', 'Total'],
+            'rows' => array_map(static fn (array $p): array => [
+                (string) $p['provider'],
+                (string) (int) $p['payments'],
+                '$' . number_format((float) $p['total'], 2),
+            ], $byProvider),
+            'empty' => 'Sin ingresos por dentista en el rango.',
+        ];
+
+        $sections[] = [
+            'title' => 'Detalle de pagos',
+            'columns' => ['Fecha', 'Paciente', 'Método', 'Monto', 'Registró'],
+            'rows' => array_map(static function (array $p) use ($methods): array {
+                return [
+                    date('d/m/Y H:i', strtotime((string) $p['received_at'])),
+                    (string) ($p['patient_name'] ?? ''),
+                    (string) ($methods[$p['method']] ?? $p['method']),
+                    '$' . number_format((float) $p['amount'], 2),
+                    (string) ($p['recorded_by_name'] ?? '—'),
+                ];
+            }, $payments),
+            'empty' => 'No hay pagos registrados en el rango.',
+        ];
+
+        return $this->reportDocument($request, 'Reporte de Ingresos', $from, $to, $summary, $sections, 'reporte-ingresos');
+    }
+
+    private function documentPatients(Request $request, string $from, string $to): Response
+    {
+        $rows = $this->reports->newPatients($from, $to);
+        $total = $this->reports->newPatientsTotal($from, $to);
+        $bySource = $this->reports->newPatientsBySource($from, $to);
+
+        $summary = [
+            ['label' => 'Total pacientes nuevos', 'value' => (string) (int) $total],
+        ];
+
+        $sections = [];
+        $sections[] = [
+            'title' => 'Por fuente',
+            'columns' => ['Fuente', 'Pacientes', '%'],
+            'rows' => array_map(static function (array $s) use ($total): array {
+                $qty = (int) $s['qty'];
+                $pct = $total > 0 ? round($qty / $total * 100, 1) : 0;
+                return [(string) $s['source'], (string) $qty, $pct . '%'];
+            }, $bySource),
+            'empty' => 'Sin datos por fuente.',
+        ];
+
+        $sections[] = [
+            'title' => 'Por día',
+            'columns' => ['Fecha', 'Pacientes nuevos'],
+            'rows' => array_map(static fn (array $r): array => [
+                date('d/m/Y', strtotime((string) $r['day'])),
+                (string) (int) $r['qty'],
+            ], $rows),
+            'empty' => 'Sin pacientes nuevos en el rango.',
+        ];
+
+        return $this->reportDocument($request, 'Reporte de Pacientes Nuevos', $from, $to, $summary, $sections, 'reporte-pacientes-nuevos');
+    }
+
+    private function documentTreatments(Request $request, string $from, string $to): Response
+    {
+        $rows = $this->reports->treatments($from, $to);
+        $totalQty = 0;
+        $totalRevenue = 0.0;
+        foreach ($rows as $r) {
+            $totalQty += (int) $r['qty'];
+            $totalRevenue += (float) $r['revenue'];
+        }
+
+        $summary = [
+            ['label' => 'Procedimientos distintos', 'value' => (string) count($rows)],
+            ['label' => 'Tratamientos completados', 'value' => (string) $totalQty],
+            ['label' => 'Ingresos', 'value' => '$' . number_format($totalRevenue, 2)],
+        ];
+
+        $sections = [[
+            'title' => 'Tratamientos completados',
+            'columns' => ['Procedimiento', 'Categoría', 'Cantidad', 'Ingresos'],
+            'rows' => array_map(static fn (array $r): array => [
+                (string) $r['name'],
+                (string) $r['category'],
+                (string) (int) $r['qty'],
+                '$' . number_format((float) $r['revenue'], 2),
+            ], $rows),
+            'empty' => 'Sin tratamientos completados en el rango.',
+        ]];
+
+        return $this->reportDocument($request, 'Reporte de Tratamientos', $from, $to, $summary, $sections, 'reporte-tratamientos');
+    }
+
+    private function documentAttendance(Request $request, string $from, string $to): Response
+    {
+        $rows = $this->reports->attendance($from, $to);
+        $statusLabels = [
+            'scheduled' => 'Programada',
+            'confirmed' => 'Confirmada',
+            'in_attention' => 'En atención',
+            'completed' => 'Completada',
+            'cancelled' => 'Cancelada',
+            'no_show' => 'No asistió',
+            'rescheduled' => 'Reprogramada',
+        ];
+        $total = 0;
+        foreach ($rows as $r) {
+            $total += (int) $r['qty'];
+        }
+
+        $summary = [
+            ['label' => 'Total de citas', 'value' => (string) $total],
+        ];
+
+        $sections = [[
+            'title' => 'Asistencia por estatus',
+            'columns' => ['Estatus', 'Citas', '%'],
+            'rows' => array_map(static function (array $r) use ($total, $statusLabels): array {
+                $qty = (int) $r['qty'];
+                $pct = $total > 0 ? round($qty / $total * 100, 1) : 0;
+                return [
+                    (string) ($statusLabels[$r['status']] ?? $r['status']),
+                    (string) $qty,
+                    $pct . '%',
+                ];
+            }, $rows),
+            'empty' => 'Sin citas en el rango.',
+        ]];
+
+        return $this->reportDocument($request, 'Reporte de Asistencia', $from, $to, $summary, $sections, 'reporte-asistencia');
+    }
+
+    /**
+     * @param list<array{label:string,value:string}> $summary
+     * @param list<array{title:string,columns:list<string>,rows:list<list<string>>,empty:string}> $sections
+     */
+    private function reportDocument(Request $request, string $title, string $from, string $to, array $summary, array $sections, string $filenameBase): Response
+    {
+        $clinicName = $this->settings !== null
+            ? (string) ($this->settings->get('clinic_name') ?: 'Dental FS')
+            : 'Dental FS';
+        $download = (string) $request->query('descargar', '') === '1';
+        $qs = http_build_query(['from' => $from, 'to' => $to, 'format' => 'pdf']);
+
+        $html = View::partial('reports/document', [
+            'clinicName' => $clinicName,
+            'generatedAt' => date('d/m/Y H:i:s'),
+            'generatedBy' => (string) (($this->auth->user()['name'] ?? '') ?: 'Administrador'),
+            'title' => $title,
+            'from' => $from,
+            'to' => $to,
+            'summary' => $summary,
+            'sections' => $sections,
+            'isDownload' => $download,
+            'queryString' => $qs,
+            'filenameBase' => $filenameBase,
+        ]);
+
+        if ($download) {
+            $filename = $filenameBase . '-' . date('Y-m-d-His') . '.html';
+            return new Response($html, 200, [
+                'Content-Type' => 'text/html; charset=utf-8',
+                'Content-Disposition' => 'attachment; filename="' . $filename . '"',
+                'Cache-Control' => 'no-store, no-cache, must-revalidate',
+            ]);
+        }
+
+        return Response::html($html);
     }
 
     // --- helpers ---
