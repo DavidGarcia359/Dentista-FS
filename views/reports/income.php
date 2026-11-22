@@ -9,7 +9,8 @@ $methods = $methods ?? \Dental\Repositories\PaymentRepository::METHODS;
         <p class="text-sm text-gray-500 dark:text-night-muted"><?= $e(date('d/m/Y', strtotime($from))) ?> — <?= $e(date('d/m/Y', strtotime($to))) ?></p>
     </div>
     <div class="flex gap-2">
-        <a href="/reportes/ingresos<?= $e($qs(['format' => 'csv'])) ?>" hx-boost="false" class="btn-touch">Descargar CSV</a>
+        <a href="/reportes/ingresos<?= $e($qs(['format' => 'pdf'])) ?>" hx-boost="false" class="btn-touch border border-red-300 bg-red-50 text-red-800 hover:bg-red-100 dark:border-red-500/40 dark:bg-red-500/15 dark:text-red-200 dark:hover:bg-red-500/25">Guardar PDF</a>
+        <a href="/reportes/ingresos<?= $e($qs(['format' => 'csv'])) ?>" hx-boost="false" class="btn-touch border border-emerald-400 bg-emerald-50 text-emerald-900 hover:bg-emerald-100 dark:border-emerald-500/40 dark:bg-emerald-500/15 dark:text-emerald-200 dark:hover:bg-emerald-500/25">Descargar CSV</a>
         <a href="/reportes<?= $e($qs()) ?>" class="btn-touch">← Volver</a>
     </div>
 </div>

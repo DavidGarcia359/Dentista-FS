@@ -15,24 +15,20 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Reporte de Bitácora de Auditoría — <?= $e($clinicName) ?></title>
+    <script>
+        (function () {
+            try {
+                var t = localStorage.getItem('dentalfs-theme');
+                var dark = t ? t === 'dark' : window.matchMedia('(prefers-color-scheme: dark)').matches;
+                if (dark) document.documentElement.classList.add('dark');
+            } catch (e) {}
+        })();
+    </script>
     <style>
-        :root {
-            --navy: #0B2447;
-            --gold: #D4AF37;
-            --line: #CBD5E1;
-            --muted: #475569;
-            --bg-soft: #F8FAFC;
-        }
+        :root { --navy:#0B2447; --gold:#D4AF37; --line:#CBD5E1; --muted:#475569; --bg-soft:#F8FAFC; --bg-page:#EEF2F7; --bg-surface:#FFFFFF; --text:#0F172A; --text-soft:#334155; --row-alt:#FAFCFF; --th-bg:#F1F5F9; --th-line:#CBD5E1; --shadow:0 4px 16px rgba(15,23,42,0.06); }
+        html.dark { --line:#334155; --muted:#94A3B8; --bg-soft:#182A44; --bg-page:#0B1526; --bg-surface:#111E34; --text:#E2E9F3; --text-soft:#CBD5E1; --row-alt:#16263E; --th-bg:#182A44; --th-line:#334155; --shadow:0 4px 16px rgba(0,0,0,0.35); }
         * { box-sizing: border-box; }
-        body {
-            margin: 0;
-            padding: 24px;
-            font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Arial, sans-serif;
-            color: #0F172A;
-            background: #EEF2F7;
-            font-size: 13px;
-            line-height: 1.45;
-        }
+        body { margin:0; padding:24px; font-family:-apple-system,BlinkMacSystemFont,"Segoe UI",Roboto,Arial,sans-serif; color:var(--text); background:var(--bg-page); font-size:13px; line-height:1.45; }
         .toolbar {
             max-width: 1120px;
             margin: 0 auto 16px;
@@ -41,7 +37,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             align-items: center;
             justify-content: space-between;
             gap: 10px;
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px solid var(--line);
             border-radius: 12px;
             padding: 12px 16px;
@@ -54,8 +50,8 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             padding: 9px 14px;
             border-radius: 8px;
             border: 1px solid var(--line);
-            background: #FFFFFF;
-            color: var(--navy);
+            background: var(--bg-surface);
+            color: var(--text);
             font-weight: 600;
             font-size: 12px;
             text-decoration: none;
@@ -63,18 +59,18 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
         }
         .btn-primary {
             background: var(--navy);
-            border-color: var(--navy);
+            border-color: var(--text);
             color: #FFFFFF;
         }
         .btn:hover { opacity: 0.9; }
         .sheet {
             max-width: 1120px;
             margin: 0 auto;
-            background: #FFFFFF;
+            background: var(--bg-surface);
             border: 1px solid var(--line);
             border-radius: 12px;
             overflow: hidden;
-            box-shadow: 0 4px 16px rgba(15, 23, 42, 0.06);
+            box-shadow: var(--shadow);
         }
         .header {
             background: var(--navy);
@@ -104,7 +100,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
         .meta strong { color: #FFFFFF; }
         .section {
             padding: 18px 26px;
-            border-bottom: 1px solid #E2E8F0;
+            border-bottom: 1px solid var(--line);
         }
         .section:last-child { border-bottom: none; }
         .section-heading {
@@ -112,7 +108,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             font-size: 13px;
             text-transform: uppercase;
             letter-spacing: 0.6px;
-            color: var(--navy);
+            color: var(--text);
             border-left: 4px solid var(--gold);
             padding-left: 8px;
         }
@@ -128,7 +124,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             border-radius: 999px;
             padding: 4px 10px;
             font-size: 11px;
-            color: #334155;
+            color: var(--text-soft);
             font-weight: 600;
         }
         .summary-grid {
@@ -138,12 +134,12 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
         }
         .kpi {
             background: var(--bg-soft);
-            border: 1px solid #E2E8F0;
+            border: 1px solid var(--line);
             border-radius: 8px;
             padding: 10px 12px;
         }
         .kpi-label { font-size: 10px; text-transform: uppercase; color: var(--muted); font-weight: 700; }
-        .kpi-value { font-size: 20px; font-weight: 800; color: var(--navy); margin-top: 2px; }
+        .kpi-value { font-size: 20px; font-weight: 800; color: var(--text); margin-top: 2px; }
         .user-table {
             width: 100%;
             border-collapse: collapse;
@@ -151,13 +147,13 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             font-size: 12px;
         }
         .user-table th, .user-table td {
-            border: 1px solid #E2E8F0;
+            border: 1px solid var(--line);
             padding: 6px 10px;
             text-align: left;
         }
         .user-table th {
             background: var(--bg-soft);
-            color: var(--navy);
+            color: var(--text);
             font-size: 11px;
             text-transform: uppercase;
         }
@@ -167,21 +163,21 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             font-size: 12px;
         }
         .log-table thead th {
-            background: #F1F5F9;
-            color: var(--navy);
-            border: 1px solid #CBD5E1;
+            background: var(--th-bg);
+            color: var(--text);
+            border: 1px solid var(--th-line);
             padding: 8px 9px;
             text-align: left;
             font-size: 11px;
             text-transform: uppercase;
         }
         .log-table tbody td {
-            border: 1px solid #E2E8F0;
+            border: 1px solid var(--line);
             padding: 8px 9px;
             vertical-align: top;
         }
         .log-table tbody tr:nth-child(even) {
-            background: #FAFCFF;
+            background: var(--row-alt);
         }
         .badge {
             display: inline-block;
@@ -192,7 +188,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             margin-bottom: 4px;
         }
         .mono { font-family: Consolas, "Courier New", monospace; font-size: 11px; color: var(--muted); }
-        .summary-text { font-weight: 600; color: #0F172A; margin: 0 0 6px; }
+        .summary-text { font-weight: 600; color: var(--text); margin: 0 0 6px; }
         .field-list {
             margin: 0;
             padding: 0;
@@ -201,13 +197,13 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             flex-wrap: wrap;
             gap: 4px 10px;
             font-size: 11px;
-            color: #334155;
+            color: var(--text-soft);
         }
-        .field-list li strong { color: var(--navy); }
+        .field-list li strong { color: var(--text); }
         .footer {
             padding: 14px 26px;
             background: var(--bg-soft);
-            border-top: 1px solid #E2E8F0;
+            border-top: 1px solid var(--line);
             font-size: 11px;
             color: var(--muted);
             display: flex;
@@ -215,10 +211,11 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             flex-wrap: wrap;
             gap: 8px;
         }
-        @media print {
-            body { background: #FFFFFF; padding: 0; font-size: 11px; }
-            .toolbar { display: none !important; }
-            .sheet { box-shadow: none; border: none; border-radius: 0; max-width: none; }
+                @media print {
+            html.dark { --bg-page:#FFFFFF; --bg-surface:#FFFFFF; --text:#0F172A; --text-soft:#334155; --bg-soft:#F8FAFC; --line:#CBD5E1; --muted:#475569; --row-alt:#FAFCFF; --th-bg:#F1F5F9; --th-line:#CBD5E1; --shadow:none; }
+            body { background:#FFFFFF; padding:0; font-size:11px; color:#0F172A; }
+            .toolbar { display:none !important; }
+            .sheet { box-shadow:none; border:none; border-radius:0; max-width:none; }
             .header { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .badge, .kpi, .log-table thead th { -webkit-print-color-adjust: exact; print-color-adjust: exact; }
             .log-table tr { page-break-inside: avoid; }
@@ -230,7 +227,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
     <div class="toolbar">
         <div>
             <strong>Documento de Bitácora de Auditoría</strong>
-            <span style="color: #64748B; font-size: 12px; margin-left: 8px;"><?= number_format((int) $totalCount) ?> movimiento(s) incluidos</span>
+            <span style="color: var(--muted); font-size: 12px; margin-left: 8px;"><?= number_format((int) $totalCount) ?> movimiento(s) incluidos</span>
         </div>
         <div class="toolbar-actions">
             <button type="button" class="btn btn-primary" onclick="window.print()">🖨️ Imprimir / Guardar como PDF</button>
@@ -303,7 +300,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
             <h2 class="section-heading">Desglose detallado de movimientos</h2>
 
             <?php if (empty($items)): ?>
-                <p style="color: #64748B;">No hay movimientos registrados para los criterios seleccionados.</p>
+                <p style="color: var(--muted);">No hay movimientos registrados para los criterios seleccionados.</p>
             <?php else: ?>
                 <table class="log-table">
                     <thead>
@@ -326,7 +323,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
                                 <td>
                                     <strong><?= $e($log['user_name']) ?></strong>
                                     <?php if ($log['user_role'] !== ''): ?>
-                                        <br><span style="color: #475569; font-size: 11px;"><?= $e($log['user_role']) ?></span>
+                                        <br><span style="color: var(--muted); font-size: 11px;"><?= $e($log['user_role']) ?></span>
                                     <?php endif; ?>
                                     <br><span class="mono">IP: <?= $e($log['ip_address']) ?></span>
                                 </td>
@@ -340,7 +337,7 @@ $dlCsvUrl = '/bitacora/exportar' . ($qs !== '' ? ('?' . $qs) : '');
                                 <td>
                                     <strong><?= $e($log['entity_label']) ?></strong>
                                     <?php if ($log['entity_reference'] !== ''): ?>
-                                        <br><span style="color: #475569; font-size: 11px;"><?= $e($log['entity_reference']) ?></span>
+                                        <br><span style="color: var(--muted); font-size: 11px;"><?= $e($log['entity_reference']) ?></span>
                                     <?php endif; ?>
                                 </td>
                                 <td>
