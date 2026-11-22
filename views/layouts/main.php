@@ -11,7 +11,7 @@ $dbStorageHref = (($user['role'] ?? '') === 'admin') ? '/configuracion#memoria-b
 <head>
     <?= \Dental\Core\View::partial('partials/head', ['title' => $title ?? 'Dental FS']) ?>
 </head>
-<body class="font-sans antialiased" hx-boost="true">
+<body class="font-sans antialiased">
     <div id="htmx-progress" class="pointer-events-none fixed inset-x-0 top-0 z-[100] h-0.5 origin-left scale-x-0 bg-gold opacity-0 transition-all duration-200"></div>
     <div class="min-h-screen bg-surface dark:bg-night">
 
