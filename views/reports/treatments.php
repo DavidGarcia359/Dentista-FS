@@ -8,7 +8,7 @@ $qs = static fn (array $extra = []): string => '?' . http_build_query(array_merg
         <p class="text-sm text-gray-500 dark:text-night-muted"><?= $e(date('d/m/Y', strtotime($from))) ?> — <?= $e(date('d/m/Y', strtotime($to))) ?></p>
     </div>
     <div class="flex gap-2">
-        <a href="/reportes/tratamientos<?= $e($qs(['format' => 'csv'])) ?>" class="btn-touch">Descargar CSV</a>
+        <a href="/reportes/tratamientos<?= $e($qs(['format' => 'csv'])) ?>" hx-boost="false" class="btn-touch">Descargar CSV</a>
         <a href="/reportes<?= $e($qs()) ?>" class="btn-touch">← Volver</a>
     </div>
 </div>

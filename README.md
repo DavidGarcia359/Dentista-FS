@@ -77,6 +77,11 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
   está vacía.
 - Después del seed, entrar con: `admin@demo.test` / `password`
   (o `dentista@demo.test` / `asistente@demo.test`, misma clave).
+- Para llenar la aplicación con **datos ficticios de demostración en volumen**
+  (150 pacientes, ~2900 citas, pagos, recordatorios, notas, presupuestos,
+  bitácora, adjuntos, etc.), ejecutar después:
+  `C:\xampp\php\php.exe scripts\seed_masivo.php`. Es seguro re-ejecutarlo:
+  solo crea lo que falta. En Linux: `/opt/lampp/bin/php scripts/seed_masivo.php`.
 
 **Si no deja entrar (usuarios inválidos):**
 
@@ -207,8 +212,8 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
   crear/eliminar bloqueos con validación de fechas.
 - ✅ Fase 1: crear citas — `AppointmentRepository` (cita + procedimientos +
   historial de estatus en transacción), `AppointmentService` (horario de
-  atención, bloqueos y empalmes), alta en `/agenda/citas/nueva` y lista del
-  día en `/agenda`. Humo E2E 18/18.
+  atención, bloqueos y empalmes), alta en `/dashboard/agenda/citas/nueva` y lista del
+  día en `/dashboard/agenda`. Humo E2E 18/18.
 - ✅ Fase 1: reglamento editable — texto de política de cancelación en
   `/configuracion` (settings `appointment_policy`, máx. 2000), listo como
   variable `{reglamento}` para los recordatorios.
@@ -217,8 +222,8 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
   con aviso y preselección de fecha/hora/dentista al agendar desde un hueco.
 - ✅ Fase 1: vista de agenda por semana — 7 columnas (lunes→domingo) con
   tarjetas compactas, hoy resaltado, navegación de semanas y enlace a la
-  vista de día por columna (`/agenda/semana`).
-- ✅ Fase 1: estatus de cita — ficha de la cita (`/agenda/citas/{id}`) con
+  vista de día por columna (`/dashboard/agenda/semana`).
+- ✅ Fase 1: estatus de cita — ficha de la cita (`/dashboard/agenda/citas/{id}`) con
   cambio rápido de estatus (confirmada / en atención / completada /
   cancelada / no asistió + motivo), guarda optimista e historial con
   usuario; las tarjetas de la agenda enlazan a la ficha.
@@ -229,7 +234,7 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
   (`/manifest.json` instalable + iconos 192/512/svg, favicon y
   apple-touch-icon enlazados desde el head).
 - ✅ Fase 1: reprogramar cita — desde la ficha (`POST
-  /agenda/citas/{id}/reprogramar`) con revalidación completa (horario,
+  /dashboard/agenda/citas/{id}/reprogramar`) con revalidación completa (horario,
   bloqueos y empalmes excluyendo la propia cita), estatus `rescheduled` y
   nota de "de … a …" en el historial. Humo E2E 20/20.
 - ✅ Fase 1: alta rápida de paciente — checkbox "¿Es un paciente nuevo?"
@@ -267,7 +272,7 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
   (suite 85/85).
 - ✅ Fase 1: buscador de disponibilidad — `AvailabilityService` (huecos
   cada 30 min dentro del horario de atención, restando bloqueos y
-  empalmes, y proponiendo sillón libre) + `GET /agenda/buscador` con
+  empalmes, y proponiendo sillón libre) + `GET /dashboard/agenda/buscador` con
   filtros por fechas, procedimiento (duración automática), dentista
   (o cualquiera) y duración. Botón "Buscar hueco" en la vista día y
   enlace "Buscador" en el nav. 10 tests PHPUnit (suite 95/95).
@@ -275,7 +280,7 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
   formulario de nueva cita con fecha, hora, dentista, sillón, duración
   y procedimiento prellenados; solo falta elegir o crear el paciente y
   guardar. Humo E2E 28/28.
-- ✅ Fase 1: series de citas mensuales — `/agenda/series/nueva` genera
+- ✅ Fase 1: series de citas mensuales — `/dashboard/agenda/series/nueva` genera
   N visitas mensuales (ortodoncia) del mismo dentista/sillón/procedimiento
   en modo todo-o-nada (si una visita choca, no se crea ninguna y el error
   nombra la visita); el día se ajusta al fin de mes (31 → feb). Cada
@@ -360,10 +365,10 @@ docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
 - `src/Controllers/AppointmentController.php`: `day()` y `week()` detectan
   `HX-Request` y devuelven el fragmento correspondiente; HTML completo
   cuando no es HTMX.
-- `views/agenda/day.php`: contenedor `#agenda-day`; enlaces Ayer/Mañana y
+- `views/dashboard/agenda/day.php`: contenedor `#agenda-day`; enlaces Ayer/Mañana y
   selector de fecha usan `hx-get`, `hx-target="#agenda-day"` y
   `hx-push-url="true"` (refresco parcial sin recargar página).
-- `views/agenda/week.php`: contenedor `#agenda-week`; enlaces Anterior/
+- `views/dashboard/agenda/week.php`: contenedor `#agenda-week`; enlaces Anterior/
   Siguiente/Esta semana usan `hx-get`, `hx-target="#agenda-week"` y
   `hx-push-url="true"`.
 - `docs/ESTADO_TRELLO.md`: tarjeta "Integrar Alpine.js y HTMX" pasada de

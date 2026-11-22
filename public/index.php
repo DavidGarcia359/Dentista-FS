@@ -11,7 +11,6 @@ use Dental\Controllers\AppointmentController;
 use Dental\Controllers\AttachmentController;
 use Dental\Controllers\AuditLogController;
 use Dental\Controllers\AuthController;
-use Dental\Controllers\AvailabilityController;
 use Dental\Controllers\ChairController;
 use Dental\Controllers\DashboardController;
 use Dental\Controllers\PaymentController;
@@ -57,7 +56,6 @@ use Dental\Repositories\UserRepository;
 use Dental\Services\AppointmentService;
 use Dental\Services\AppointmentSeriesService;
 use Dental\Services\AttachmentService;
-use Dental\Services\AvailabilityService;
 use Dental\Services\ReminderService;
 use Dental\Services\ScheduleService;
 use Dental\Services\WhatsAppManualSender;
@@ -129,7 +127,11 @@ $router->post(
 );
 $router->get(
     '/dashboard',
-    static fn (Request $request): Response => (new DashboardController($makeAuth(), new AppointmentRepository(Database::instance())))->index($request),
+    static fn (Request $request): Response => (new DashboardController(
+        $makeAuth(),
+        new AppointmentRepository(Database::instance()),
+        new SettingRepository(Database::instance()),
+    ))->index($request),
     'dashboard',
 );
 
@@ -149,6 +151,8 @@ $makePayments = static fn (): PaymentController => new PaymentController(
     new PatientRepository(Database::instance()),
     new TreatmentPlanRepository(Database::instance()),
     new SettingRepository(Database::instance()),
+    new AttachmentRepository(Database::instance()),
+    new AttachmentService($root . '/storage'),
 );
 $makePlans = static fn (): TreatmentPlanController => new TreatmentPlanController(
     $makeAuth(),
@@ -168,10 +172,12 @@ $makeAttachments = static fn (): AttachmentController => new AttachmentControlle
 $makeProviders = static fn (): ProviderController => new ProviderController(
     $makeAuth(),
     new ProviderRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeChairs = static fn (): ChairController => new ChairController(
     $makeAuth(),
     new ChairRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeProcedures = static fn (): ProcedureController => new ProcedureController(
     $makeAuth(),
@@ -192,16 +198,19 @@ $makeSettings = static fn (): SettingsController => new SettingsController(
 $makeAuditLogs = static fn (): AuditLogController => new AuditLogController(
     $makeAuth(),
     new AuditLogRepository(Database::instance()),
+    new SettingRepository(Database::instance()),
 );
 $makeReports = static fn (): ReportController => new ReportController(
     $makeAuth(),
     new ReportRepository(Database::instance()),
+    new PaymentRepository(Database::instance()),
 );
-$makeAppointments = static function () use ($makeAuth): AppointmentController {
+$makeAppointments = static function () use ($makeAuth, $root): AppointmentController {
     $repo = new AppointmentRepository(Database::instance());
+    $blocks = new ProviderBlockRepository(Database::instance());
     $schedule = new ScheduleService(
         new SettingRepository(Database::instance()),
-        new ProviderBlockRepository(Database::instance()),
+        $blocks,
     );
 
     return new AppointmentController(
@@ -221,6 +230,10 @@ $makeAppointments = static function () use ($makeAuth): AppointmentController {
         ),
         new ClinicalNoteRepository(Database::instance()),
         new TreatmentPlanRepository(Database::instance()),
+        $blocks,
+        new PaymentRepository(Database::instance()),
+        new AttachmentRepository(Database::instance()),
+        new AttachmentService($root . '/storage'),
     );
 };
 $makeReminders = static function () use ($makeAuth): ReminderController {
@@ -235,21 +248,6 @@ $makeReminders = static function () use ($makeAuth): ReminderController {
         new SettingRepository(Database::instance()),
     );
 };
-$makeAvailability = static fn (): AvailabilityController => new AvailabilityController(
-    $makeAuth(),
-    new AvailabilityService(
-        new ScheduleService(
-            new SettingRepository(Database::instance()),
-            new ProviderBlockRepository(Database::instance()),
-        ),
-        new AppointmentRepository(Database::instance()),
-        new ProviderRepository(Database::instance()),
-        new ChairRepository(Database::instance()),
-        new ProviderBlockRepository(Database::instance()),
-    ),
-    new ProcedureRepository(Database::instance()),
-    new ProviderRepository(Database::instance()),
-);
 $makeSeries = static function () use ($makeAuth): SeriesController {
     $repo = new AppointmentRepository(Database::instance());
     $schedule = new ScheduleService(
@@ -288,8 +286,7 @@ $router->post('/pacientes/{id}/consentimiento', static fn (Request $r, array $p)
 // ---- Pagos y presupuestos (Fase 2) ------------------------------------
 $router->post('/pacientes/{id}/pagos', static fn (Request $r, array $p): Response => $makePayments()->store($r, $p));
 $router->post('/pacientes/{id}/pagos/{payment}/eliminar', static fn (Request $r, array $p): Response => $makePayments()->destroy($r, $p));
-$router->get('/pagos', static fn (Request $r): Response => $makePayments()->index($r));
-$router->get('/pagos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
+
 $router->get('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->index($r, $p));
 $router->get('/pacientes/{id}/presupuestos/nuevo', static fn (Request $r, array $p): Response => $makePlans()->create($r, $p));
 $router->post('/pacientes/{id}/presupuestos', static fn (Request $r, array $p): Response => $makePlans()->store($r, $p));
@@ -331,6 +328,7 @@ $router->post('/usuarios/{id}', static fn (Request $r, array $p): Response => $m
 $router->post('/usuarios/{id}/toggle', static fn (Request $r, array $p): Response => $makeUsers()->toggle($r, $p));
 
 $router->get('/configuracion', static fn (Request $r): Response => $makeSettings()->index($r));
+$router->get('/configuracion/accesibilidad', static fn (Request $r): Response => $makeSettings()->accessibility($r));
 $router->post('/configuracion/horario', static fn (Request $r): Response => $makeSettings()->updateHours($r));
 $router->post('/configuracion/reglamento', static fn (Request $r): Response => $makeSettings()->updateRules($r));
 $router->post('/configuracion/privacidad', static fn (Request $r): Response => $makeSettings()->updatePrivacy($r));
@@ -338,33 +336,41 @@ $router->post('/configuracion/anticipo', static fn (Request $r): Response => $ma
 $router->post('/configuracion/plantilla', static fn (Request $r): Response => $makeSettings()->updateTemplate($r));
 $router->post('/configuracion/recordatorio', static fn (Request $r): Response => $makeSettings()->updateReminder($r));
 $router->post('/configuracion/bloqueos', static fn (Request $r): Response => $makeSettings()->storeBlock($r));
+$router->post('/configuracion/bloqueos/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateBlock($r, $p));
 $router->post('/configuracion/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyBlock($r, $p));
 $router->post('/configuracion/categorias', static fn (Request $r): Response => $makeSettings()->storeCategory($r));
 $router->post('/configuracion/categorias/{id}', static fn (Request $r, array $p): Response => $makeSettings()->updateCategory($r, $p));
 $router->post('/configuracion/categorias/{id}/eliminar', static fn (Request $r, array $p): Response => $makeSettings()->destroyCategory($r, $p));
+$router->post('/configuracion/memoria-bd', static fn (Request $r): Response => $makeSettings()->updateStorageLimit($r));
 
 // ---- Bitácora de auditoría (solo admin) -------------------------------
 $router->get('/bitacora', static fn (Request $r): Response => $makeAuditLogs()->index($r));
+$router->get('/bitacora/documento', static fn (Request $r): Response => $makeAuditLogs()->document($r));
+$router->get('/bitacora/exportar', static fn (Request $r): Response => $makeAuditLogs()->exportCsv($r));
 
 // ---- Reportes (Fase 2) ------------------------------------------------
 $router->get('/reportes', static fn (Request $r): Response => $makeReports()->index($r));
 $router->get('/reportes/ingresos', static fn (Request $r): Response => $makeReports()->income($r));
+$router->get('/reportes/ingresos/{payment}/recibo', static fn (Request $r, array $p): Response => $makePayments()->receipt($r, $p));
 $router->get('/reportes/pacientes-nuevos', static fn (Request $r): Response => $makeReports()->patients($r));
 $router->get('/reportes/tratamientos', static fn (Request $r): Response => $makeReports()->treatments($r));
 $router->get('/reportes/asistencia', static fn (Request $r): Response => $makeReports()->attendance($r));
 
-$router->get('/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
-$router->get('/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
-$router->get('/agenda/buscador', static fn (Request $r): Response => $makeAvailability()->index($r));
-$router->get('/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
-$router->post('/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
-$router->get('/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
-$router->post('/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
+$router->get('/dashboard/agenda', static fn (Request $r): Response => $makeAppointments()->day($r), 'agenda');
+$router->get('/dashboard/agenda/timeline', static fn (Request $r): Response => $makeAppointments()->timeline($r));
+$router->get('/dashboard/agenda/semana', static fn (Request $r): Response => $makeAppointments()->week($r));
+$router->get('/dashboard/agenda/series/nueva', static fn (Request $r): Response => $makeSeries()->create($r));
+$router->post('/dashboard/agenda/series', static fn (Request $r): Response => $makeSeries()->store($r));
+$router->get('/dashboard/agenda/citas/nueva', static fn (Request $r): Response => $makeAppointments()->create($r));
+$router->post('/dashboard/agenda/citas', static fn (Request $r): Response => $makeAppointments()->store($r));
+$router->post('/dashboard/agenda/bloqueos', static fn (Request $r): Response => $makeAppointments()->storeBlock($r));
+$router->post('/dashboard/agenda/bloqueos/liberar-tramo', static fn (Request $r): Response => $makeAppointments()->releaseSlot($r));
+$router->post('/dashboard/agenda/bloqueos/{id}/eliminar', static fn (Request $r, array $p): Response => $makeAppointments()->destroyBlock($r, $p));
 // {id} después de las rutas estáticas: el router toma la primera coincidencia.
-$router->get('/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
-$router->post('/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
-$router->post('/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
-$router->post('/agenda/citas/{id}/notas', static fn (Request $r, array $p): Response => $makeAppointments()->addNote($r, $p));
+$router->get('/dashboard/agenda/citas/{id}', static fn (Request $r, array $p): Response => $makeAppointments()->show($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/estatus', static fn (Request $r, array $p): Response => $makeAppointments()->status($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/reprogramar', static fn (Request $r, array $p): Response => $makeAppointments()->reschedule($r, $p));
+$router->post('/dashboard/agenda/citas/{id}/notas', static fn (Request $r, array $p): Response => $makeAppointments()->addNote($r, $p));
 
 // ---- Recordatorios (Fase 1) ------------------------------------------
 $router->get('/recordatorios', static fn (Request $r): Response => $makeReminders()->index($r));
@@ -388,17 +394,39 @@ try {
         FILE_APPEND
     );
 
-    // MySQL caído es el fallo más común (reinicio/suspensión): se explica
-    // en vez del genérico "Error interno del servidor".
+    // Fallos de BD: se explica en vez del genérico "Error interno del servidor".
+    // El código SQLSTATE distingue "servidor caído" de "BD/tablas/credenciales
+    // incorrectas" para no dar instrucciones equivocadas (ej. 1049 = BD inexistente).
     $msg = strtolower($e->getMessage());
     $isDb = $e instanceof PDOException
         || str_contains($msg, 'sqlstate')
         || str_contains($msg, 'server has gone')
         || str_contains($msg, 'connection');
 
-    $response = $isDb
-        ? Response::html(View::render('errors/db', ['title' => 'Sin conexión con la base de datos']), 503)
-        : Response::text('Error interno del servidor.', 500);
+    if ($isDb) {
+        $sqlState = $e instanceof PDOException && isset($e->errorInfo[1])
+            ? strtolower((string) $e->errorInfo[1])
+            : '';
+
+        $reason = match (true) {
+            in_array($sqlState, ['1049', '3d000'], true) => 'missing_database',
+            in_array($sqlState, ['1045', '28p01'], true) => 'access_denied',
+            in_array($sqlState, ['42s02', '42p01'], true) => 'missing_tables',
+            default => 'server_down',
+        };
+
+        $response = Response::html(View::render('errors/db', [
+            'title' => match ($reason) {
+                'missing_database' => 'No se encontró la base de datos',
+                'access_denied' => 'Acceso denegado por la base de datos',
+                'missing_tables' => 'Faltan tablas en la base de datos',
+                default => 'Sin conexión con la base de datos',
+            },
+            'reason' => $reason,
+        ]), 503);
+    } else {
+        $response = Response::text('Error interno del servidor.', 500);
+    }
 }
 
 $response->send();

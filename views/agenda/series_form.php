@@ -5,7 +5,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 ?>
 <div class="mb-4 flex flex-wrap items-center justify-between gap-3">
     <h1 class="section-title">Nueva serie de citas</h1>
-    <a href="/agenda" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver a la agenda</a>
+    <a href="/dashboard" class="text-sm font-medium text-navy underline hover:text-gold dark:text-gold-light">&larr; Volver al inicio</a>
 </div>
 
 <p class="mb-4 text-sm text-gray-500 dark:text-night-muted">
@@ -26,22 +26,85 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
     </div>
 <?php endif; ?>
 
-<form method="post" action="/agenda/series" class="card max-w-4xl space-y-4 p-6">
+<form method="post" action="/dashboard/agenda/series" class="card max-w-4xl space-y-4 p-6">
     <?= \Dental\Core\Csrf::field() ?>
 
     <div class="grid gap-4 sm:grid-cols-2">
-        <label class="block">
-            <span class="text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</span>
-            <select name="patient_id" required
-                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
-                <option value="">— Selecciona —</option>
-                <?php foreach ($patients as $pt): ?>
-                    <option value="<?= (int) $pt['id'] ?>" <?= (int) $val('patient_id') === (int) $pt['id'] ? 'selected' : '' ?>>
-                        <?= $e(trim($pt['first_name'] . ' ' . $pt['last_name'])) ?> — <?= $e($pt['phone']) ?>
-                    </option>
-                <?php endforeach; ?>
-            </select>
-        </label>
+        <?php
+        $patientOptions = array_map(static fn (array $pt): array => [
+            'id' => (int) $pt['id'],
+            'name' => trim($pt['first_name'] . ' ' . $pt['last_name']),
+            'phone' => (string) $pt['phone'],
+            'label' => trim($pt['first_name'] . ' ' . $pt['last_name']) . ' — ' . $pt['phone'],
+        ], $patients);
+        ?>
+        <div class="relative"
+             x-data="patientCombobox(<?= $e(json_encode($patientOptions, JSON_UNESCAPED_UNICODE)) ?>, '<?= (int) $val('patient_id') ?>')"
+             @click.outside="open = false">
+            <label for="series-select-patient" class="block text-sm font-medium text-gray-700 dark:text-night-text">Paciente *</label>
+            <input type="hidden" name="patient_id" :value="selectedId">
+            <div class="relative mt-1">
+                <input id="series-select-patient"
+                       type="text"
+                       x-ref="patientInput"
+                       x-model="query"
+                       @focus="onFocus($event)"
+                       @click="open = true"
+                       @input="onInput()"
+                       @blur="onBlur()"
+                       @keydown.arrow-down.prevent="moveDown()"
+                       @keydown.arrow-up.prevent="moveUp()"
+                       @keydown.enter.prevent="confirmHighlight()"
+                       @keydown.escape="open = false"
+                       autocomplete="off"
+                       required
+                       placeholder="Escribe el nombre o teléfono del paciente..."
+                       class="w-full rounded-lg border border-gray-300 py-2.5 pl-3 pr-16 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
+                <div class="absolute inset-y-0 right-0 flex items-center gap-1 pr-2.5">
+                    <button type="button"
+                            x-show="query.length > 0"
+                            @mousedown.prevent="clear($refs.patientInput)"
+                            title="Limpiar"
+                            class="rounded p-1 text-base leading-none text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                        &times;
+                    </button>
+                    <button type="button"
+                            @mousedown.prevent="open = !open; if (open) $refs.patientInput.focus()"
+                            tabindex="-1"
+                            class="p-1 text-gray-400 hover:text-gray-600 dark:hover:text-white">
+                        <svg class="h-4 w-4" fill="none" viewBox="0 0 24 24" stroke="currentColor" stroke-width="2">
+                            <path stroke-linecap="round" stroke-linejoin="round" d="M19 9l-7 7-7-7" />
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <p x-show="query.trim().length > 0 && !selectedId && !open" x-cloak
+               class="mt-1 text-xs font-medium text-amber-700 dark:text-amber-300">
+                Selecciona un paciente de la lista desplegable.
+            </p>
+
+            <div x-show="open"
+                 x-cloak
+                 class="absolute z-40 mt-1 max-h-60 w-full overflow-y-auto rounded-lg border border-gray-200 bg-white py-1 shadow-lg dark:border-white/15 dark:bg-night-elevated">
+                <template x-for="(pt, idx) in filtered()" :key="pt.id">
+                    <button type="button"
+                            @mousedown.prevent="select(pt)"
+                            @mouseenter="highlightIdx = idx"
+                            :class="idx === highlightIdx || String(pt.id) === String(selectedId)
+                                ? 'bg-navy text-white dark:bg-gold dark:text-navy'
+                                : 'text-gray-800 hover:bg-gold/10 dark:text-night-text dark:hover:bg-white/10'"
+                            class="flex w-full items-center justify-between px-3 py-2 text-left text-sm transition">
+                        <span class="font-medium" x-text="pt.name"></span>
+                        <span class="text-xs opacity-80" x-text="pt.phone"></span>
+                    </button>
+                </template>
+                <div x-show="filtered().length === 0"
+                     class="px-3 py-2.5 text-sm text-gray-500 dark:text-night-muted">
+                    No se encontraron pacientes con "<span x-text="query"></span>".
+                </div>
+            </div>
+        </div>
 
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Procedimiento *</span>
@@ -85,7 +148,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 
         <label class="block">
             <span class="text-sm font-medium text-gray-700 dark:text-night-text">Fecha de la primera visita *</span>
-            <input type="date" name="fecha" required value="<?= $e($val('fecha')) ?>"
+            <input type="date" name="fecha" required min="<?= date('Y-m-d') ?>" value="<?= $e($val('fecha')) ?>"
                    class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2.5 focus:border-navy focus:outline-none dark:border-white/15 dark:bg-night-elevated dark:text-night-text">
         </label>
 
@@ -120,7 +183,7 @@ $val = static fn (string $key, mixed $default = '') => $p[$key] ?? $default;
 
     <div class="flex flex-wrap gap-3 pt-2">
         <button type="submit" class="btn-touch btn-touch-primary">Crear serie</button>
-        <a href="/agenda" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
+        <a href="/dashboard" class="btn-touch border border-gray-300 text-gray-700 hover:bg-gray-50 dark:border-white/15 dark:text-night-text">Cancelar</a>
     </div>
 </form>
 

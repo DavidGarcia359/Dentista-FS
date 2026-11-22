@@ -77,7 +77,7 @@ final class AppointmentRepository
     public function byDate(string $date): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -87,7 +87,7 @@ final class AppointmentRepository
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
              WHERE a.starts_at >= ? AND a.starts_at < ?
-               AND a.status NOT IN (\'cancelled\', \'no_show\')
+               AND a.status != \'cancelled\'
              ORDER BY a.starts_at'
         );
         $stmt->execute([$date . ' 00:00:00', date('Y-m-d', strtotime($date . ' +1 day')) . ' 00:00:00']);
@@ -103,7 +103,7 @@ final class AppointmentRepository
     public function byWeek(string $from, string $to): array
     {
         $stmt = $this->pdo->prepare(
-            'SELECT a.id, a.provider_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
+            'SELECT a.id, a.patient_id, a.provider_id, a.chair_id, a.starts_at, a.ends_at, a.duration_minutes, a.status, a.notes, a.treatment_plan_id,
                     CONCAT(p.first_name, \' \', p.last_name) AS patient_name,
                     p.phone AS patient_phone,
                     pv.name AS provider_name,
@@ -113,7 +113,7 @@ final class AppointmentRepository
              JOIN providers pv ON pv.id = a.provider_id
              JOIN chairs ch ON ch.id = a.chair_id
              WHERE a.starts_at >= ? AND a.starts_at < ?
-               AND a.status NOT IN (\'cancelled\', \'no_show\')
+               AND a.status != \'cancelled\'
              ORDER BY a.starts_at'
         );
         $stmt->execute([$from . ' 00:00:00', $to . ' 00:00:00']);
@@ -168,7 +168,7 @@ final class AppointmentRepository
         $ids = array_map(static fn (array $r): int => (int) $r['id'], $rows);
         $placeholders = implode(',', array_fill(0, count($ids), '?'));
         $stmt = $this->pdo->prepare(
-            "SELECT ap.appointment_id, pr.name
+            "SELECT ap.appointment_id, pr.name, pr.base_price
              FROM appointment_procedure ap
              JOIN procedures pr ON pr.id = ap.procedure_id
              WHERE ap.appointment_id IN ($placeholders)
@@ -177,13 +177,18 @@ final class AppointmentRepository
         $stmt->execute($ids);
 
         $grouped = [];
+        $totals = [];
 
         foreach ($stmt->fetchAll() as $r) {
-            $grouped[(int) $r['appointment_id']][] = (string) $r['name'];
+            $aid = (int) $r['appointment_id'];
+            $grouped[$aid][] = (string) $r['name'];
+            $totals[$aid] = ($totals[$aid] ?? 0.0) + (float) ($r['base_price'] ?? 0);
         }
 
         foreach ($rows as $i => $row) {
-            $rows[$i]['procedures'] = isset($grouped[(int) $row['id']]) ? implode(', ', $grouped[(int) $row['id']]) : '';
+            $aid = (int) $row['id'];
+            $rows[$i]['procedures'] = isset($grouped[$aid]) ? implode(', ', $grouped[$aid]) : '';
+            $rows[$i]['estimated_price'] = round($totals[$aid] ?? 0.0, 2);
         }
 
         return $rows;
@@ -313,21 +318,6 @@ final class AppointmentRepository
 
         $stmt = $this->pdo->prepare($sql);
         $stmt->execute($params);
-
-        return $stmt->fetchAll();
-    }
-
-    /** Citas activas (las que ocupan sillón) que tocan el rango de fechas. */
-    public function busyInRange(string $from, string $to): array
-    {
-        $stmt = $this->pdo->prepare(
-            'SELECT id, provider_id, chair_id, starts_at, ends_at
-             FROM appointments
-             WHERE starts_at < ? AND ends_at > ?
-               AND status NOT IN (\'cancelled\', \'no_show\')
-             ORDER BY starts_at, id'
-        );
-        $stmt->execute([$to . ' 23:59:59', $from . ' 00:00:00']);
 
         return $stmt->fetchAll();
     }

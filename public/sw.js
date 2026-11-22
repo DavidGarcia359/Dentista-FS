@@ -2,14 +2,13 @@
 // Las páginas HTML van siempre a red; solo se cachean GET same-origin
 // de archivos estáticos (iconos, manifest, sw). Al actualizar, bump CACHE.
 
-const CACHE = 'dentalfs-v1';
+const CACHE = 'dentalfs-v2';
 const ASSETS = [
     '/manifest.json',
     '/favicon.svg',
     '/apple-touch-icon.png',
     '/icon-192.png',
     '/icon-512.png',
-    '/sw.js',
 ];
 
 self.addEventListener('install', (event) => {
@@ -32,12 +31,13 @@ self.addEventListener('fetch', (event) => {
         return;
     }
     const url = new URL(req.url);
-    // Solo el mismo origen; el CDN (Tailwind/Alpine) y fuentes van a red.
     if (url.origin !== self.location.origin) {
         return;
     }
-    // HTML dinámico: siempre red.
-    if (req.mode === 'navigate' || url.pathname.endsWith('.php')) {
+    // Solo cachear archivos estáticos explícitos (iconos, manifest y /vendor/).
+    // Rutas dinámicas (HTML, HTMX, JSON) van siempre a red.
+    const isStaticAsset = ASSETS.includes(url.pathname) || url.pathname.startsWith('/vendor/');
+    if (!isStaticAsset) {
         return;
     }
 
@@ -47,7 +47,6 @@ self.addEventListener('fetch', (event) => {
                 return cached;
             }
             return fetch(req).then((response) => {
-                // Cachea solo éxitos de estáticos.
                 if (response.ok && response.type === 'basic') {
                     const copy = response.clone();
                     caches.open(CACHE).then((cache) => cache.put(req, copy));

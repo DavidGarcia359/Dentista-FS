@@ -9,10 +9,13 @@ use Dental\Core\Auth;
 use Dental\Core\Controller;
 use Dental\Core\Request;
 use Dental\Core\Response;
+use Dental\Repositories\AttachmentRepository;
 use Dental\Repositories\PaymentRepository;
 use Dental\Repositories\PatientRepository;
 use Dental\Repositories\SettingRepository;
 use Dental\Repositories\TreatmentPlanRepository;
+use Dental\Services\AttachmentService;
+use RuntimeException;
 
 /**
  * Pagos del consultorio: registrar (efectivo/transferencia/tarjeta)
@@ -26,23 +29,10 @@ final class PaymentController extends Controller
         private PatientRepository $patients,
         private TreatmentPlanRepository $plans,
         private SettingRepository $settings,
+        private ?AttachmentRepository $attachments = null,
+        private ?AttachmentService $attachmentService = null,
     ) {
         parent::__construct($auth);
-    }
-
-    /** Historial global de pagos: destino de la tarjeta "Presupuestos y pagos". */
-    public function index(Request $request): Response
-    {
-        if ($deny = $this->guard('view.payments')) {
-            return $deny;
-        }
-
-        return $this->render('payments/index', [
-            'title' => 'Pagos',
-            'payments' => $this->payments->recent(),
-            'totals' => $this->payments->totals(),
-            'methods' => PaymentRepository::METHODS,
-        ]);
     }
 
     /** Registrar un pago desde la ficha del paciente. */
@@ -95,6 +85,14 @@ final class PaymentController extends Controller
             }
         }
 
+        $uploadedFiles = ($this->attachments !== null && $this->attachmentService !== null)
+            ? $this->normalizeUploadedFiles($_FILES['files'] ?? null)
+            : [];
+
+        if (count($uploadedFiles) > AttachmentService::MAX_FILES) {
+            $errors[] = 'Máximo ' . AttachmentService::MAX_FILES . ' archivos por carga.';
+        }
+
         if ($errors !== []) {
             return $this->flashTo($ficha, implode(' ', $errors), 'error');
         }
@@ -122,7 +120,45 @@ final class PaymentController extends Controller
             'treatment_plan_id' => $planId,
         ]);
 
-        return $this->flashTo($ficha, 'Pago de $' . number_format($amount, 2) . ' registrado.');
+        $savedFiles = 0;
+        $fileErrors = [];
+
+        if ($uploadedFiles !== [] && $this->attachmentService !== null && $this->attachments !== null) {
+            foreach ($uploadedFiles as $file) {
+                try {
+                    $meta = $this->attachmentService->validateAndStore($patientId, $file);
+                    $this->attachments->create([
+                        'patient_id' => $patientId,
+                        'appointment_id' => null,
+                        'original_name' => $meta['original_name'],
+                        'stored_name' => $meta['stored_name'],
+                        'mime' => $meta['mime'],
+                        'size' => $meta['size'],
+                        'created_by' => $this->auth->id(),
+                    ]);
+                    $savedFiles++;
+                } catch (RuntimeException $e) {
+                    $fileErrors[] = $file['name'] . ': ' . $e->getMessage();
+                }
+            }
+
+            if ($savedFiles > 0) {
+                Audit::log('attachment_upload', 'patient', $patientId, [
+                    'payment_id' => $id,
+                    'count' => $savedFiles,
+                ]);
+            }
+        }
+
+        $message = 'Pago de $' . number_format($amount, 2) . ' registrado.';
+        if ($savedFiles > 0) {
+            $message .= ' ' . $savedFiles . ' archivo(s) adjunto(s) guardado(s).';
+        }
+        if ($fileErrors !== []) {
+            return $this->flashTo($ficha, $message . ' Aviso en archivos: ' . implode(' | ', $fileErrors), 'error');
+        }
+
+        return $this->flashTo($ficha, $message);
     }
 
     /** Eliminar (borrado lógico) un pago. */
@@ -172,5 +208,50 @@ final class PaymentController extends Controller
             'methodLabels' => PaymentRepository::METHODS,
             'depositPolicy' => (string) ($this->settings->get('deposit_policy') ?? ''),
         ]);
+    }
+
+    /**
+     * Convierte $_FILES['files'] (estructura paralela de PHP para multiple)
+     * en una lista plana de archivos realmente seleccionados.
+     *
+     * @return list<array{name: string, tmp_name: string, error: int, size: int}>
+     */
+    private function normalizeUploadedFiles(mixed $bag): array
+    {
+        if (! is_array($bag) || ! isset($bag['name'])) {
+            return [];
+        }
+
+        if (! is_array($bag['name'])) {
+            if ((int) ($bag['error'] ?? UPLOAD_ERR_NO_FILE) === UPLOAD_ERR_NO_FILE) {
+                return [];
+            }
+
+            return [[
+                'name' => (string) ($bag['name'] ?? ''),
+                'tmp_name' => (string) ($bag['tmp_name'] ?? ''),
+                'error' => (int) ($bag['error'] ?? UPLOAD_ERR_NO_FILE),
+                'size' => (int) ($bag['size'] ?? 0),
+            ]];
+        }
+
+        $out = [];
+        $count = count($bag['name']);
+
+        for ($i = 0; $i < $count; $i++) {
+            $err = (int) ($bag['error'][$i] ?? UPLOAD_ERR_NO_FILE);
+            if ($err === UPLOAD_ERR_NO_FILE) {
+                continue;
+            }
+
+            $out[] = [
+                'name' => (string) ($bag['name'][$i] ?? ''),
+                'tmp_name' => (string) ($bag['tmp_name'][$i] ?? ''),
+                'error' => $err,
+                'size' => (int) ($bag['size'][$i] ?? 0),
+            ];
+        }
+
+        return $out;
     }
 }

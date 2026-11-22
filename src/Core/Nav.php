@@ -24,11 +24,6 @@ final class Nav
             ['label' => 'Inicio', 'href' => '/dashboard'],
         ];
 
-        if ($auth->can('view.appointments')) {
-            $primary[] = ['label' => 'Agenda', 'href' => '/agenda'];
-            $primary[] = ['label' => 'Buscador', 'href' => '/agenda/buscador'];
-        }
-
         if ($auth->can('view.reminders')) {
             $primary[] = ['label' => 'Recordatorios', 'href' => '/recordatorios'];
         }
@@ -61,6 +56,10 @@ final class Nav
 
         if ($auth->can('manage.settings')) {
             $secondary[] = ['label' => 'Configuración', 'href' => '/configuracion'];
+        }
+
+        if ($auth->check()) {
+            $secondary[] = ['label' => 'Accesibilidad', 'href' => '/configuracion/accesibilidad'];
         }
 
         if ($auth->can('view.audit_log')) {

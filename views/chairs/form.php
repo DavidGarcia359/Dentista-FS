@@ -31,6 +31,28 @@ $val = static fn (string $key, mixed $default = '') => $old[$key] ?? $chair[$key
                 <?php endif; ?>
                 <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Define el orden de las columnas en la agenda (debe ser único).</span>
             </label>
+
+            <?php if (! empty($colorPresets)):
+                $selectedColor = (string) ($colorKey ?? ''); ?>
+                <div class="sm:col-span-2" x-data="{ chosen: '<?= $e($selectedColor) ?>' }">
+                    <span class="block text-sm font-medium text-gray-700 dark:text-night-text">Color identificador en la agenda</span>
+                    <input type="hidden" name="color" :value="chosen">
+                    <div class="mt-2 flex flex-wrap gap-2">
+                        <?php foreach ($colorPresets as $preset): ?>
+                            <button type="button"
+                                    @click="chosen = '<?= $e($preset['key']) ?>'"
+                                    :class="chosen === '<?= $e($preset['key']) ?>'
+                                        ? 'ring-2 ring-gold border-navy dark:border-gold scale-[1.02]'
+                                        : 'border-gray-300 dark:border-white/15 opacity-80 hover:opacity-100'"
+                                    class="inline-flex min-h-[40px] items-center gap-2 rounded-xl border bg-white px-3 py-1.5 text-xs font-semibold text-gray-800 transition dark:bg-night-elevated dark:text-night-text">
+                                <span class="h-3.5 w-3.5 rounded-full" style="background-color: <?= $e($preset['dot']) ?>"></span>
+                                <?= $e($preset['label']) ?>
+                            </button>
+                        <?php endforeach; ?>
+                    </div>
+                    <span class="mt-1 block text-xs text-gray-500 dark:text-night-muted">Permite distinguir rápidamente qué sillón ocupa cada cita.</span>
+                </div>
+            <?php endif; ?>
         </div>
 
         <label class="flex items-center gap-2">

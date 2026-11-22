@@ -198,21 +198,26 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
             <?php foreach ($attachments as $a): ?>
                 <li class="flex flex-wrap items-center justify-between gap-2 rounded-lg border border-gray-200 px-3 py-2 text-sm dark:border-white/10">
                     <div class="min-w-0">
-                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>"
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>?ver=1"
+                           target="_blank" rel="noopener noreferrer"
                            class="font-medium text-navy underline hover:text-gold dark:text-gold-light"><?= $e($a['original_name']) ?></a>
                         <p class="text-xs text-gray-500 dark:text-night-muted">
-                            <?= $e($a['mime']) ?> · <?= number_format((int) $a['size'] / 1024, 0) ?> KB
+                            <?= $e($a['mime']) ?> · <?= number_format(max(1, (int) $a['size'] / 1024), 0) ?> KB
                             <?php if (! empty($a['uploader_name'])): ?> · <?= $e($a['uploader_name']) ?><?php endif; ?>
                             <?php if (! empty($a['created_at'])): ?> · <?= $e(date('d/m/Y H:i', strtotime((string) $a['created_at']))) ?><?php endif; ?>
                         </p>
                     </div>
-                    <?php if (! empty($canUploadFiles)): ?>
-                        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
-                              onsubmit="return confirm('¿Eliminar este archivo?')">
-                            <?= \Dental\Core\Csrf::field() ?>
-                            <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
-                        </form>
-                    <?php endif; ?>
+                    <div class="flex shrink-0 items-center gap-3">
+                        <a href="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>" hx-boost="false"
+                           class="text-xs font-medium text-navy underline hover:text-gold dark:text-gold-light">Descargar</a>
+                        <?php if (! empty($canUploadFiles)): ?>
+                            <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/archivos/<?= (int) $a['id'] ?>/eliminar" class="inline"
+                                  onsubmit="return confirm('¿Eliminar este archivo?')">
+                                <?= \Dental\Core\Csrf::field() ?>
+                                <button type="submit" class="font-medium text-red-600 underline hover:text-red-800 dark:text-red-400">Eliminar</button>
+                            </form>
+                        <?php endif; ?>
+                    </div>
                 </li>
             <?php endforeach; ?>
         </ul>
@@ -309,7 +314,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
     <h3 class="mb-3 text-sm font-semibold uppercase tracking-wide text-navy dark:text-white">Historial de pagos</h3>
 
     <?php if (! empty($canManagePayments)): ?>
-        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos" class="mb-4 flex flex-wrap items-end gap-3">
+        <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos" enctype="multipart/form-data" class="mb-4 flex flex-wrap items-end gap-3">
             <?= \Dental\Core\Csrf::field() ?>
             <label class="block">
                 <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Importe ($)</span>
@@ -347,6 +352,12 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                 <input type="text" name="notes" maxlength="1000"
                        class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-2 text-sm dark:border-white/15 dark:bg-night-card dark:text-white">
             </label>
+            <label class="block w-full sm:flex-1 sm:min-w-[240px]">
+                <span class="text-xs font-medium text-gray-500 dark:text-night-muted">Archivo adjunto / comprobante (opcional · JPG, PNG, WEBP, PDF · máx. 10 MB)</span>
+                <input type="file" name="files[]" multiple
+                       accept=".jpg,.jpeg,.png,.gif,.webp,.pdf,image/jpeg,image/png,image/gif,image/webp,application/pdf"
+                       class="mt-1 w-full rounded-lg border border-gray-300 px-3 py-1.5 text-sm file:mr-3 file:rounded file:border-0 file:bg-navy file:px-3 file:py-1.5 file:text-xs file:font-semibold file:text-white hover:file:opacity-90 dark:border-white/15 dark:bg-night-card dark:text-white">
+            </label>
             <button type="submit" class="btn-touch btn-touch-primary">Registrar pago</button>
         </form>
     <?php endif; ?>
@@ -376,7 +387,7 @@ $val = static fn (string $key, mixed $default = '') => $h[$key] ?? $default;
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['notes'] ?? '') ?></td>
                             <td class="px-3 py-2 text-xs text-gray-500 dark:text-night-muted"><?= $e($pay['user_name'] ?? '—') ?></td>
                             <td class="px-3 py-2 text-end">
-                                <a href="/pagos/<?= (int) $pay['id'] ?>/recibo" target="_blank"
+                                <a href="/reportes/ingresos/<?= (int) $pay['id'] ?>/recibo" target="_blank"
                                    class="text-navy underline hover:text-gold dark:text-gold-light">Recibo</a>
                                 <?php if (! empty($canManagePayments)): ?>
                                     <form method="post" action="/pacientes/<?= (int) $p['id'] ?>/pagos/<?= (int) $pay['id'] ?>/eliminar" class="inline ml-2"

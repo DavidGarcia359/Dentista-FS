@@ -88,6 +88,21 @@ final class PaymentRepository
         return $stmt->fetchAll();
     }
 
+    /** Pagos ligados a una cita específica. */
+    public function forAppointment(int $appointmentId): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT p.*, u.name AS user_name
+             FROM payments p
+             LEFT JOIN users u ON u.id = p.user_id
+             WHERE p.appointment_id = ? AND p.deleted_at IS NULL
+             ORDER BY p.received_at DESC, p.id DESC'
+        );
+        $stmt->execute([$appointmentId]);
+
+        return $stmt->fetchAll();
+    }
+
     /** Suma de pagos no eliminados de un presupuesto. */
     public function sumForPlan(int $planId): float
     {
@@ -136,6 +151,24 @@ final class PaymentRepository
                 LIMIT ' . max(1, $limit);
 
         return $this->pdo->query($sql)->fetchAll() ?: [];
+    }
+
+    /** @return list<array<string, mixed>> pagos del rango [from, to] (más recientes primero) */
+    public function forRange(string $from, string $to): array
+    {
+        $stmt = $this->pdo->prepare(
+            'SELECT p.id, p.patient_id, p.amount, p.method, p.received_at, p.notes, p.treatment_plan_id,
+                    CONCAT(pa.first_name, \' \', pa.last_name) AS patient_name,
+                    u.name AS recorded_by_name
+             FROM payments p
+             JOIN patients pa ON pa.id = p.patient_id
+             LEFT JOIN users u ON u.id = p.user_id
+             WHERE p.deleted_at IS NULL AND CAST(p.received_at AS DATE) BETWEEN :from AND :to
+             ORDER BY p.received_at DESC, p.id DESC'
+        );
+        $stmt->execute([':from' => $from, ':to' => $to]);
+
+        return $stmt->fetchAll() ?: [];
     }
 
     /** @return array{count: int, sum: float} totales globales de pagos */
