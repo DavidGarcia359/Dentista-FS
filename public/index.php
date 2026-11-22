@@ -394,17 +394,39 @@ try {
         FILE_APPEND
     );
 
-    // MySQL caído es el fallo más común (reinicio/suspensión): se explica
-    // en vez del genérico "Error interno del servidor".
+    // Fallos de BD: se explica en vez del genérico "Error interno del servidor".
+    // El código SQLSTATE distingue "servidor caído" de "BD/tablas/credenciales
+    // incorrectas" para no dar instrucciones equivocadas (ej. 1049 = BD inexistente).
     $msg = strtolower($e->getMessage());
     $isDb = $e instanceof PDOException
         || str_contains($msg, 'sqlstate')
         || str_contains($msg, 'server has gone')
         || str_contains($msg, 'connection');
 
-    $response = $isDb
-        ? Response::html(View::render('errors/db', ['title' => 'Sin conexión con la base de datos']), 503)
-        : Response::text('Error interno del servidor.', 500);
+    if ($isDb) {
+        $sqlState = $e instanceof PDOException && isset($e->errorInfo[1])
+            ? strtolower((string) $e->errorInfo[1])
+            : '';
+
+        $reason = match (true) {
+            in_array($sqlState, ['1049', '3d000'], true) => 'missing_database',
+            in_array($sqlState, ['1045', '28p01'], true) => 'access_denied',
+            in_array($sqlState, ['42s02', '42p01'], true) => 'missing_tables',
+            default => 'server_down',
+        };
+
+        $response = Response::html(View::render('errors/db', [
+            'title' => match ($reason) {
+                'missing_database' => 'No se encontró la base de datos',
+                'access_denied' => 'Acceso denegado por la base de datos',
+                'missing_tables' => 'Faltan tablas en la base de datos',
+                default => 'Sin conexión con la base de datos',
+            },
+            'reason' => $reason,
+        ]), 503);
+    } else {
+        $response = Response::text('Error interno del servidor.', 500);
+    }
 }
 
 $response->send();
