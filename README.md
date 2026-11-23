@@ -95,16 +95,60 @@ C:\xampp\php\php.exe -S localhost:8000 -t public
 
 ## Pruebas
 
-```bat
-C:\xampp\php\php.exe vendor\bin\phpunit
+El proyecto incluye un runner portátil (`scripts/test.php`) que funciona igual
+en Linux y Windows. Resuelve PHPUnit automáticamente: usa `vendor/bin/phpunit`
+si existe; si no, usa `tools/php/phpunit.phar`; y si tampoco existe, lo descarga
+una sola vez. No requiere `composer install` para cargar el código del proyecto
+(`tests/bootstrap.php` registra el autoload PSR-4).
+
+**Linux / macOS:**
+
+```bash
+php scripts/test.php
 ```
 
-PHPUnit 11: 23 archivos de test, 151 métodos, 704 aserciones. Incluye tests
+**Windows (XAMPP, cmd):**
+
+```bat
+C:\xampp\php\php.exe scripts\test.php
+```
+
+**Windows (PowerShell):**
+
+```powershell
+& 'C:\xampp\php\php.exe' scripts\test.php
+```
+
+**Opciones útiles (argumentos PHPUnit):**
+
+```bash
+php scripts/test.php --filter RouterTest
+php scripts/test.php --testsuite nucleo
+php scripts/test.php --no-coverage
+```
+
+**Cobertura (opcional):** si hay un driver de cobertura disponible (PCOV o
+Xdebug en modo `coverage`), el runner genera reportes automáticamente en
+`coverage/html/`, `coverage/clover.xml` y `coverage/coverage.txt`. Si no hay
+driver, los tests se ejecutan igual con aviso y sin cobertura.
+
+Para instalar PCOV con un comando:
+
+```bash
+php scripts/install-pcov.php
+```
+
+En Windows descarga el DLL compatible con el PHP actual y lo guarda en
+`tools/php/pcov.dll`; en Linux/macOS intenta compilar `tools/php/pcov.so`.
+`scripts/test.php` carga esos binarios automáticamente, sin modificar `php.ini`.
+
+**Estado actual:** PHPUnit 11, 23 archivos de test, 145 pruebas. Incluye tests
 unitarios puros (router, gate, csrf, migrator, auth), reglas críticas
 (empalmes, disponibilidad, series, recordatorios, presupuestos/pagos,
-reportes) y BD de prueba `dentista_fs_phpunit` creada con las migraciones
-y borrada al terminar: requiere XAMPP MySQL corriendo; si no responde, las
-clases que la usan se omiten (skip) y el resto de la suite pasa igual.
+reportes) y pruebas que usan la BD temporal `dentista_fs_phpunit` (creada con
+migraciones y borrada al terminar). Las pruebas de BD requieren MySQL/MariaDB
+corriendo; si no responde, se marcan como *skipped* y el resto de la suite pasa
+igual.
 
 ## Estructura
 
