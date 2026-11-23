@@ -11,6 +11,9 @@
 .phpunit.cache
 .phpunit.result.cache
 
+# Reportes de cobertura (generados)
+/coverage
+
 # Runtime (no se versiona; se recrea)
 /storage/
 /bootstrap/
@@ -30,3 +33,8 @@ Thumbs.db
 /.nova
 /.fleet
 .phpactor.json
+
+# Herramientas locales de test/cobertura (binarios descargados o compilados)
+/tools/php/phpunit*.phar
+/tools/php/*.so
+/tools/php/*.dll
