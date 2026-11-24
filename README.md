@@ -150,6 +150,113 @@ migraciones y borrada al terminar). Las pruebas de BD requieren MySQL/MariaDB
 corriendo; si no responde, se marcan como *skipped* y el resto de la suite pasa
 igual.
 
+### Cobertura de código (opcional)
+
+Para que `scripts/test.php` genere reportes de cobertura HTML/Clover/TXT,
+necesita un driver de cobertura cargado en PHP: **PCOV** o **Xdebug** en modo
+`coverage`. Si no hay ninguno, los tests se ejecutan igual con `--no-coverage`
+y sin reportes.
+
+#### Opción A: PCOV (más ligero)
+
+```bash
+php scripts/install-pcov.php
+```
+
+En Windows descarga el DLL compatible con el PHP actual y lo guarda en
+`tools/php/pcov.dll`; en Linux/macOS intenta compilar `tools/php/pcov.so`.
+`scripts/test.php` carga esos binarios automáticamente, sin modificar `php.ini`.
+
+#### Opción B: Xdebug en Windows / XAMPP (PHP 8.2)
+
+Este es el procedimiento probado para el entorno local del proyecto
+(PHP **8.2.12 ZTS x64 VC19** en XAMPP):
+
+**1. Descargar Xdebug**
+
+Desde la página de descargas de Xdebug
+(`https://xdebug.org/download.php`) bajar el DLL para tu versión exacta.
+Para PHP 8.2 Thread Safe de 64 bits (VC19 / VS16):
+
+```
+https://xdebug.org/files/php_xdebug-3.5.3-8.2-ts-vs16-x86_64.dll
+```
+
+> Si usas una versión distinta de PHP (no ZTS, o 8.1/8.3), elige el DLL
+> correspondiente en la tabla de Xdebug. El nombre sigue el patrón:
+> `php_xdebug-<version>-<php>-<ts|nts>-vs<vc>-<arch>.dll`
+
+**2. Instalar el DLL**
+
+Copiar el archivo descargado a:
+
+```
+C:\xampp\php\ext\php_xdebug.dll
+```
+
+> Requiere permisos de escritura en `C:\xampp\php\ext\`. Si el explorador o el
+> script no puede escribir, ejecuta la consola/PowerShell como administrador.
+
+**3. Configurar php.ini**
+
+Agregar al final de `C:\xampp\php\php.ini`:
+
+```ini
+[Xdebug]
+zend_extension = "C:\xampp\php\ext\php_xdebug.dll"
+xdebug.mode = coverage
+xdebug.client_host = 127.0.0.1
+xdebug.client_port = 9003
+xdebug.start_with_request = trigger
+```
+
+> `zend_extension` **debe** usarse con Xdebug (no `extension=`). Si ya existe
+> una línea `zend_extension` para otro motor (opcache, etc.), no la dupliques;
+> agrega solo las directivas `xdebug.*`.
+
+**4. Verificar que cargó**
+
+```bat
+C:\xampp\php\php.exe -m | findstr xdebug
+```
+
+Debería aparecer `Xdebug` en la lista de módulos (Zend Modules).
+
+**5. Ejecutar los tests con cobertura**
+
+```bat
+C:\xampp\php\php.exe scripts\test.php
+```
+
+Si Xdebug está en modo `coverage`, el runner lo detecta automáticamente y
+genera los reportes en:
+
+- `coverage/html/` — informe HTML navegable (abrir `coverage/html/index.html`)
+- `coverage/clover.xml` — XML para herramientas de CI
+- `coverage/coverage.txt` — resumen por consola
+
+Ejemplo de salida esperada:
+
+```
+Runtime:       PHP 8.2.12 with Xdebug 3.5.3
+...
+OK (145 tests, 473 assertions)
+
+Generating code coverage report in Clover XML format ... done
+Generating code coverage report in HTML format ... done
+```
+
+**6. Reiniciar Apache (solo si usas mod_php)**
+
+Si ejecutas Dental FS a través de Apache (no solo CLI), reinicia Apache para
+que cargue Xdebug. Si solo usas `php.exe -S` o `scripts/test.php`, no es
+necesario reiniciar nada.
+
+**Nota:** Xdebug en modo `coverage` añade una ligera sobrecarga. Se recomienda
+dejar `xdebug.start_with_request = trigger` y activarlo solo cuando se vayan a
+ejecutar pruebas con cobertura.
+
+
 ## Estructura
 
 ```
