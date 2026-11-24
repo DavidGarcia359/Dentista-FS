@@ -2,6 +2,10 @@
 
 declare(strict_types=1);
 
+// Raíz del proyecto: los tests pueden vivir en subcarpetas y necesitan
+// esta ruta para migraciones, permisos y scripts.
+define('DENTAL_FS_ROOT', dirname(__DIR__));
+
 /*
  * Autoload PSR-4 propio (Dental\ => src/) para que los tests no dependan
  * de composer install. En producción se usa vendor/autoload.php.

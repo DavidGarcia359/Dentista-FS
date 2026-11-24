@@ -47,7 +47,7 @@ final class AuthTest extends TestCase
 
         $this->auth = new Auth(
             new UserRepository($this->pdo),
-            new Gate(require dirname(__DIR__) . '/config/permissions.php'),
+            new Gate(require DENTAL_FS_ROOT . '/config/permissions.php'),
         );
     }
 

@@ -57,7 +57,7 @@ final class RestoreTest extends TestCase
 
     public function testScriptRestoreExisteYSuEsqueleto(): void
     {
-        $script = dirname(__DIR__) . '/scripts/restore.php';
+        $script = DENTAL_FS_ROOT . '/scripts/restore.php';
         $this->assertFileExists($script);
 
         $code = file_get_contents($script);

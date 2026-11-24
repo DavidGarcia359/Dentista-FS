@@ -43,7 +43,7 @@ final class SecurityHardeningTest extends TestCase
             '',
             [PDO::ATTR_ERRMODE => PDO::ERRMODE_EXCEPTION],
         );
-        (new Migrator($pdo, dirname(__DIR__) . '/database/migrations'))->migrate();
+        (new Migrator($pdo, DENTAL_FS_ROOT . '/database/migrations'))->migrate();
 
         self::$pdo = $pdo;
         self::$repo = new LoginAttemptRepository($pdo);

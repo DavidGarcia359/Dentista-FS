@@ -16,7 +16,7 @@ final class GateTest extends TestCase
 
     protected function setUp(): void
     {
-        $this->matrix = require dirname(__DIR__) . '/config/permissions.php';
+        $this->matrix = require DENTAL_FS_ROOT . '/config/permissions.php';
         $this->gate = new Gate($this->matrix);
     }
 
