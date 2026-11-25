@@ -2,7 +2,7 @@
 
 declare(strict_types=1);
 
-namespace Tests\Core;
+namespace Tests\Controllers;
 
 use Dental\Core\Auth;
 use Dental\Core\Controller;
