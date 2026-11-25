@@ -51,5 +51,20 @@ final class ColorPaletteTest extends TestCase
         // Clave desconocida cae en el color determinista sin fallar.
         $fallback = ColorPalette::provider(1, [1 => 'no_existe']);
         $this->assertSame(ColorPalette::provider(1)['key'], $fallback['key']);
+
+        // Sillón con color personalizado y fallback.
+        $chairMap = ColorPalette::parseColorMap(ColorPalette::encodeColorMap([1 => 'emerald']));
+        $this->assertSame('emerald', ColorPalette::chair(1, $chairMap)['key']);
+        $this->assertSame(ColorPalette::chair(1)['key'], ColorPalette::chair(1, [1 => 'inexistente'])['key']);
+    }
+
+    public function testParseColorMapConEntradasInvalidasOVacias(): void
+    {
+        $this->assertSame([], ColorPalette::parseColorMap(null));
+        $this->assertSame([], ColorPalette::parseColorMap(''));
+        $this->assertSame([], ColorPalette::parseColorMap('   '));
+        $this->assertSame([], ColorPalette::parseColorMap('no-es-json'));
+        $this->assertSame([], ColorPalette::parseColorMap('"cadena"'));
+        $this->assertSame([2 => 'cyan'], ColorPalette::parseColorMap('{"0":"amber","2":"cyan","3":""}'));
     }
 }

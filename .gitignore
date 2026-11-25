@@ -38,3 +38,4 @@ Thumbs.db
 /tools/php/phpunit*.phar
 /tools/php/*.so
 /tools/php/*.dll
+/tools/php/conf.d/

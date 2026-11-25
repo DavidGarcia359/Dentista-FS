@@ -142,7 +142,7 @@ function canLoadPcov(string $phpBin, string $ext): bool
     $cmd = escapeshellarg($phpBin)
         . ' -n -d ' . escapeshellarg('extension=' . $ext)
         . ' -d pcov.enabled=1'
-        . ' -r ' . escapeshellarg('echo extension_loaded("pcov")?"1":"0";');
+        . ' -r ' . escapeshellarg('echo extension_loaded(\'pcov\')?\'1\':\'0\';');
     $output = [];
     exec($cmd . ' 2>&1', $output, $rc);
     return $rc === 0 && trim(implode('', $output)) === '1';
@@ -175,17 +175,6 @@ $coverageAvailable = $pcovAvailable || $xdebugCoverage;
 
 $cmd = [$phpBin];
 
-if ($pcovAvailable) {
-    if (!$pcovLoaded) {
-        $cmd[] = '-d';
-        $cmd[] = 'extension=' . $pcovExt;
-    }
-    $cmd[] = '-d';
-    $cmd[] = 'pcov.enabled=1';
-    $cmd[] = '-d';
-    $cmd[] = 'pcov.directory=' . $root . DIRECTORY_SEPARATOR . 'src';
-}
-
 if ($xdebugCoverage) {
     $cmd[] = '-d';
     $cmd[] = 'xdebug.mode=coverage';
@@ -215,6 +204,23 @@ if (!is_array($env)) {
 }
 if ($coverageAvailable) {
     $env['XDEBUG_MODE'] = 'coverage';
+}
+if ($pcovAvailable && !$pcovLoaded) {
+    $scanDir = $toolsDir . DIRECTORY_SEPARATOR . 'conf.d';
+    if (!is_dir($scanDir)) {
+        @mkdir($scanDir, 0777, true);
+    }
+    $iniFile = $scanDir . DIRECTORY_SEPARATOR . 'pcov.ini';
+    $srcDir = $root . DIRECTORY_SEPARATOR . 'src';
+    @file_put_contents(
+        $iniFile,
+        "extension=\"{$pcovExt}\"\npcov.enabled=1\npcov.directory=\"{$srcDir}\"\n"
+    );
+    $existingScan = getenv('PHP_INI_SCAN_DIR');
+    $sep = DIRECTORY_SEPARATOR === '\\' ? ';' : ':';
+    $env['PHP_INI_SCAN_DIR'] = (is_string($existingScan) && $existingScan !== '')
+        ? $existingScan . $sep . $scanDir
+        : $sep . $scanDir;
 }
 
 $descriptors = [

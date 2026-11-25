@@ -113,7 +113,7 @@ function detectWindowsBuild(string $info): array
 
 function canLoadExt(string $phpBin, string $ext): bool
 {
-    $cmd = escapeshellarg($phpBin) . ' -n -d ' . escapeshellarg('extension=' . $ext) . ' -d pcov.enabled=1 -r ' . escapeshellarg('echo extension_loaded("pcov")?"1":"0";') . ' 2>&1';
+    $cmd = escapeshellarg($phpBin) . ' -n -d ' . escapeshellarg('extension=' . $ext) . ' -d pcov.enabled=1 -r ' . escapeshellarg('echo extension_loaded(\'pcov\')?\'1\':\'0\';') . ' 2>&1';
     $o = []; exec($cmd, $o, $rc);
     return $rc === 0 && trim(implode('', $o)) === '1';
 }
