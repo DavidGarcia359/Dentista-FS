@@ -13,7 +13,7 @@ use Dental\Repositories\AppointmentRepository;
  * La validación completa con TDD (alternativas de horario, ambos sillones
  * llenos, reprogramación) es la tarjeta "Validación de empalmes".
  */
-final class AppointmentService
+class AppointmentService
 {
     public function __construct(
         private AppointmentRepository $appointments,

@@ -10,7 +10,7 @@ use PDO;
  * Acceso a datos de series de citas mensuales (ortodoncia, N visitas).
  * Las visitas son citas normales enlazadas por appointments.series_id.
  */
-final class AppointmentSeriesRepository
+class AppointmentSeriesRepository
 {
     public function __construct(private PDO $pdo)
     {

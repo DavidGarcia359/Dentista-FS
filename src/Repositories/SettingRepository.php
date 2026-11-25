@@ -11,7 +11,7 @@ use PDO;
  * En la primera lectura se carga TODO el catálogo en una sola consulta
  * (contra la nube cada consulta cuesta un viaje red; esto los reduce a 1).
  */
-final class SettingRepository
+class SettingRepository
 {
     /** @var array<int, array<string, ?string>> caché por conexión (PDO) */
     private static array $cache = [];

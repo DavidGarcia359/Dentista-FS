@@ -2,117 +2,112 @@
 
 declare(strict_types=1);
 
-namespace Dental\Tests;
+namespace Tests\Services;
 
-use Dental\Services\ReminderRules;
 use DateTimeImmutable;
+use Dental\Services\ReminderRules;
+use PHPUnit\Framework\Attributes\DataProvider;
 use PHPUnit\Framework\TestCase;
 
-/**
- * Tarjeta "Reglas de recordatorio": cita antes del corte → día anterior a
- * la hora "tarde"; desde el corte → mismo día a la hora "mañana".
- * Puro, sin BD (horas por defecto 12:00 / 17:00 / 08:00).
- */
 final class ReminderRulesTest extends TestCase
 {
-    public function testCitaMatutinaSeRecuerdaTardeAnterior(): void
+    public function testDueAtBeforeCutoffUsesPreviousDayBeforeTime(): void
     {
-        $due = ReminderRules::dueAt('2026-10-23 09:00:00');
+        $due = ReminderRules::dueAt('2026-11-25 10:30:00');
 
-        $this->assertSame('2026-10-22 17:00:00', $due->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-24 17:00:00', $due->format('Y-m-d H:i:s'));
     }
 
-    public function testUnMinutoAntesDelCorteVaAlDiaAnterior(): void
+    public function testDueAtAtOrAfterCutoffUsesSameDayAfterTime(): void
     {
-        $due = ReminderRules::dueAt('2026-10-23 11:59:00');
+        $atCutoff = ReminderRules::dueAt('2026-11-25 12:00:00');
+        $afterCutoff = ReminderRules::dueAt('2026-11-25 15:45:00');
 
-        $this->assertSame('2026-10-22 17:00:00', $due->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 08:00:00', $atCutoff->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 08:00:00', $afterCutoff->format('Y-m-d H:i:s'));
     }
 
-    public function testCitaExactamenteAlCorteVaAlMismoDia(): void
+    public function testDueAtRespectsCustomScheduleParameters(): void
     {
-        // Frontera: la cita de las 12:00 ya es "desde el corte".
-        $due = ReminderRules::dueAt('2026-10-23 12:00:00');
+        $before = ReminderRules::dueAt('2026-11-25 11:00:00', '11:30', '18:15', '09:00');
+        $after = ReminderRules::dueAt('2026-11-25 11:30:00', '11:30', '18:15', '09:00');
 
-        $this->assertSame('2026-10-23 08:00:00', $due->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-24 18:15:00', $before->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 09:00:00', $after->format('Y-m-d H:i:s'));
     }
 
-    public function testCitaDeLaTardeSeRecuerdaLaMismaManana(): void
+    public function testIsDueReturnsTrueOnlyWithinSendWindowBeforeAppointment(): void
     {
-        $due = ReminderRules::dueAt('2026-10-23 15:30:00');
+        $appointment = '2026-11-25 10:00:00'; // dueAt: 2026-11-24 17:00:00
 
-        $this->assertSame('2026-10-23 08:00:00', $due->format('Y-m-d H:i:s'));
+        $beforeDue = new DateTimeImmutable('2026-11-24 16:59:59');
+        $exactDue = new DateTimeImmutable('2026-11-24 17:00:00');
+        $duringWindow = new DateTimeImmutable('2026-11-25 09:00:00');
+        $atStart = new DateTimeImmutable('2026-11-25 10:00:00');
+        $afterStart = new DateTimeImmutable('2026-11-25 10:05:00');
+
+        $this->assertFalse(ReminderRules::isDue($appointment, $beforeDue));
+        $this->assertTrue(ReminderRules::isDue($appointment, $exactDue));
+        $this->assertTrue(ReminderRules::isDue($appointment, $duringWindow));
+        $this->assertFalse(ReminderRules::isDue($appointment, $atStart));
+        $this->assertFalse(ReminderRules::isDue($appointment, $afterStart));
     }
 
-    public function testHorasConfigurables(): void
+    #[DataProvider('invalidOrDefaultSettingProvider')]
+    public function testFromSettingFallsBackToDefaultsWhenNullOrInvalid(?string $json): void
     {
-        $morning = ReminderRules::dueAt('2026-10-23 09:00:00', '11:00', '16:00', '09:30');
-        $afternoon = ReminderRules::dueAt('2026-10-23 14:00:00', '11:00', '16:00', '09:30');
+        $rule = ReminderRules::fromSetting($json);
 
-        $this->assertSame('2026-10-22 16:00:00', $morning->format('Y-m-d H:i:s'));
-        $this->assertSame('2026-10-23 09:30:00', $afternoon->format('Y-m-d H:i:s'));
+        $this->assertSame([
+            'cutoff' => ReminderRules::DEFAULT_CUTOFF,
+            'before' => ReminderRules::DEFAULT_BEFORE,
+            'after' => ReminderRules::DEFAULT_AFTER,
+            'confirm' => ReminderRules::DEFAULT_CONFIRM_HOURS,
+        ], $rule);
     }
 
-    public function testIsDueEsFalsoAntesDeLaHoraDeEnvio(): void
+    /**
+     * @return array<string, array{0: ?string}>
+     */
+    public static function invalidOrDefaultSettingProvider(): array
     {
-        // Cita 09:00 → envío 17:00 del día anterior.
-        $due = ReminderRules::dueAt('2026-10-23 09:00:00');
-        $unMinutoAntes = $due->modify('-1 minute');
-
-        $this->assertFalse(ReminderRules::isDue('2026-10-23 09:00:00', $unMinutoAntes));
+        return [
+            'null' => [null],
+            'empty' => [''],
+            'malformed_json' => ['{bad-json'],
+            'confirm_too_low' => ['{"confirm_hours": 0}'],
+            'confirm_too_high' => ['{"confirm_hours": 49}'],
+            'confirm_non_numeric' => ['{"confirm_hours": "abc"}'],
+        ];
     }
 
-    public function testIsDueCiertoDesdeLaHoraDeEnvio(): void
+    public function testFromSettingParsesValidCustomValues(): void
     {
-        $due = ReminderRules::dueAt('2026-10-23 09:00:00');
-        $enElPunto = $due->modify('+5 minutes');
+        $json = json_encode([
+            'cutoff_time' => '13:00',
+            'previous_day_send_at' => '16:30',
+            'same_day_send_at' => '07:45',
+            'confirm_hours' => 12,
+        ], JSON_THROW_ON_ERROR);
 
-        $this->assertTrue(ReminderRules::isDue('2026-10-23 09:00:00', $enElPunto));
+        $rule = ReminderRules::fromSetting($json);
+
+        $this->assertSame([
+            'cutoff' => '13:00',
+            'before' => '16:30',
+            'after' => '07:45',
+            'confirm' => 12,
+        ], $rule);
     }
 
-    public function testIsDueEsFalsoDespuesDeEmpezarLaCita(): void
+    public function testConfirmBySubtractsHoursAndClampsMinimumToOneHour(): void
     {
-        // Nunca se recuerda una cita que ya empezó.
-        $despuesDeLaCita = new DateTimeImmutable('2026-10-23 09:01:00');
+        $normal = ReminderRules::confirmBy('2026-11-25 15:00:00', 6);
+        $clampedZero = ReminderRules::confirmBy('2026-11-25 15:00:00', 0);
+        $clampedNegative = ReminderRules::confirmBy('2026-11-25 15:00:00', -4);
 
-        $this->assertFalse(ReminderRules::isDue('2026-10-23 09:00:00', $despuesDeLaCita));
-    }
-
-    public function testIsDueRespetaHorasConfigurables(): void
-    {
-        // Corte 11:00, tarde 16:00: cita 14:00 → due 08:00 mismo día.
-        $antes = new DateTimeImmutable('2026-10-23 07:59:00');
-        $despues = new DateTimeImmutable('2026-10-23 08:00:00');
-
-        $this->assertFalse(ReminderRules::isDue('2026-10-23 14:00:00', $antes, '11:00', '16:00', '08:00'));
-        $this->assertTrue(ReminderRules::isDue('2026-10-23 14:00:00', $despues, '11:00', '16:00', '08:00'));
-    }
-
-    public function testFromSettingLeeElJsonLegado(): void
-    {
-        $times = ReminderRules::fromSetting(
-            '{"cutoff_time":"11:00","previous_day_send_at":"16:00","same_day_send_at":"09:00","confirm_hours":4}',
-        );
-
-        $this->assertSame(['cutoff' => '11:00', 'before' => '16:00', 'after' => '09:00', 'confirm' => 4], $times);
-    }
-
-    public function testFromSettingUsaDefaultsSiFaltaOEsInvalido(): void
-    {
-        foreach ([null, '', 'no-es-json', '{"otra":"llave"}', '{"confirm_hours":"x"}'] as $json) {
-            $times = ReminderRules::fromSetting($json);
-
-            $this->assertSame(ReminderRules::DEFAULT_CUTOFF, $times['cutoff']);
-            $this->assertSame(ReminderRules::DEFAULT_BEFORE, $times['before']);
-            $this->assertSame(ReminderRules::DEFAULT_AFTER, $times['after']);
-            $this->assertSame(ReminderRules::DEFAULT_CONFIRM_HOURS, $times['confirm']);
-        }
-    }
-
-    public function testConfirmByRestaLasHorasDeAnticipacion(): void
-    {
-        $deadline = ReminderRules::confirmBy('2026-10-23 14:00:00', 6);
-
-        $this->assertSame('2026-10-23 08:00:00', $deadline->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 09:00:00', $normal->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 14:00:00', $clampedZero->format('Y-m-d H:i:s'));
+        $this->assertSame('2026-11-25 14:00:00', $clampedNegative->format('Y-m-d H:i:s'));
     }
 }

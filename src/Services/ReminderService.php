@@ -14,7 +14,7 @@ use Dental\Repositories\SettingRepository;
  * recordatorio al agendar/reprogramar con la regla configurable
  * (ReminderRules) y se marca como enviado cuando el usuario abre el enlace.
  */
-final class ReminderService
+class ReminderService
 {
     /** Respuestas válidas del paciente (valor de la BD => etiqueta). */
     public const RESPONSES = [

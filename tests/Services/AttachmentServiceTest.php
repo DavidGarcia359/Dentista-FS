@@ -8,6 +8,8 @@ use Dental\Core\Migrator;
 use Dental\Repositories\AttachmentRepository;
 use Dental\Services\AttachmentService;
 use PDO;
+use PHPUnit\Framework\Attributes\DataProvider;
+use PHPUnit\Framework\Attributes\RunInSeparateProcess;
 use PHPUnit\Framework\TestCase;
 use RuntimeException;
 
@@ -70,7 +72,6 @@ final class AttachmentServiceTest extends TestCase
 
     public function testDetectMimeLeeElContenidoNoLaExtension(): void
     {
-        // PNG 1x1 real (mismo bytes que usa el humo E2E).
         $pngBytes = base64_decode(
             'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
             true
@@ -79,13 +80,52 @@ final class AttachmentServiceTest extends TestCase
         $png = $this->tempFile((string) $pngBytes, 'png');
         $this->assertSame('image/png', self::$service->detectMime($png));
 
-        // PHP renombrado a .png: finfo lo detecta como texto/php.
         $fake = $this->tempFile("<?php echo 'x';", 'png');
         $mime = self::$service->detectMime($fake);
         $this->assertStringNotContainsString('image/', $mime);
 
         $pdf = $this->tempFile("%PDF-1.4\n" . str_repeat(' ', 64), 'pdf');
         $this->assertSame('application/pdf', self::$service->detectMime($pdf));
+    }
+
+    #[DataProvider('uploadErrorProvider')]
+    public function testValidateAndStoreLanzaErrorSiUploadErrorNoEsOk(int $errorCode, string $expectedPattern): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessageMatches($expectedPattern);
+
+        self::$service->validateAndStore(self::$patient, [
+            'name' => 'foto.png',
+            'tmp_name' => '',
+            'error' => $errorCode,
+            'size' => 0,
+        ]);
+    }
+
+    /**
+     * @return array<string, array{0: int, 1: string}>
+     */
+    public static function uploadErrorProvider(): array
+    {
+        return [
+            'ini_size' => [UPLOAD_ERR_INI_SIZE, '/límite del servidor/i'],
+            'partial' => [UPLOAD_ERR_PARTIAL, '/incompleto/i'],
+            'no_file' => [UPLOAD_ERR_NO_FILE, '/No se seleccionó/i'],
+            'unknown' => [99, '/código 99/i'],
+        ];
+    }
+
+    public function testValidateAndStoreRechazaTmpNameInvalido(): void
+    {
+        $this->expectException(RuntimeException::class);
+        $this->expectExceptionMessage('Archivo temporal no válido.');
+
+        self::$service->validateAndStore(self::$patient, [
+            'name' => 'foto.png',
+            'tmp_name' => self::$storageRoot . '/no_existe_tmp.png',
+            'error' => UPLOAD_ERR_OK,
+            'size' => 100,
+        ]);
     }
 
     public function testValidateAndStoreRechazaMimeNoPermitido(): void
@@ -103,6 +143,108 @@ final class AttachmentServiceTest extends TestCase
         ]);
     }
 
+    public function testValidateAndStoreRechazaArchivoVacioYMayorAlLimite(): void
+    {
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
+        $this->assertNotFalse($pngBytes);
+        $tmp = $this->tempFile((string) $pngBytes, 'png');
+
+        try {
+            try {
+                self::$service->validateAndStore(self::$patient, [
+                    'name' => 'vacio.png',
+                    'tmp_name' => $tmp,
+                    'error' => UPLOAD_ERR_OK,
+                    'size' => 0,
+                ]);
+                $this->fail('Se esperaba RuntimeException por archivo vacío.');
+            } catch (RuntimeException $e) {
+                $this->assertSame('El archivo está vacío.', $e->getMessage());
+            }
+
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('El archivo supera el máximo de 10 MB.');
+
+            self::$service->validateAndStore(self::$patient, [
+                'name' => 'pesado.png',
+                'tmp_name' => $tmp,
+                'error' => UPLOAD_ERR_OK,
+                'size' => AttachmentService::MAX_FILE_BYTES + 1,
+            ]);
+        } finally {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+    }
+
+    public function testValidateAndStoreRechazaArchivoNoSubidoPorHttpEnCli(): void
+    {
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
+        $this->assertNotFalse($pngBytes);
+        $tmp = $this->tempFile((string) $pngBytes, 'png');
+
+        try {
+            $this->expectException(RuntimeException::class);
+            $this->expectExceptionMessage('Archivo temporal no válido.');
+
+            self::$service->validateAndStore(self::$patient, [
+                'name' => 'radiografia "1".png',
+                'tmp_name' => $tmp,
+                'error' => UPLOAD_ERR_OK,
+                'size' => strlen((string) $pngBytes),
+            ]);
+        } finally {
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+    }
+
+    #[RunInSeparateProcess]
+    public function testValidateAndStoreGuardaArchivoYSaneaNombreConOverride(): void
+    {
+        require_once __DIR__ . '/AttachmentServiceUploadOverride.php';
+
+        $storageRoot = sys_get_temp_dir() . '/dentista_att_store_' . bin2hex(random_bytes(4));
+        $service = new AttachmentService($storageRoot);
+
+        $pngBytes = base64_decode(
+            'iVBORw0KGgoAAAANSUhEUgAAAAEAAAABCAYAAAAfFcSJAAAADUlEQVR42mP8z8BQDwAEhQGAhKmMIQAAAABJRU5ErkJggg==',
+            true
+        );
+        $this->assertNotFalse($pngBytes);
+
+        $tmp = sys_get_temp_dir() . '/att_upload_' . bin2hex(random_bytes(6)) . '.png';
+        file_put_contents($tmp, (string) $pngBytes);
+
+        try {
+            $meta = $service->validateAndStore(77, [
+                'name' => 'C:\\ruta\\radiografía #1 (final).png',
+                'tmp_name' => $tmp,
+                'error' => UPLOAD_ERR_OK,
+                'size' => strlen((string) $pngBytes),
+            ]);
+
+            $this->assertMatchesRegularExpression('/^[a-f0-9]{32}\.png$/', $meta['stored_name']);
+            $this->assertSame('radiografía _1 (final).png', $meta['original_name']);
+            $this->assertSame('image/png', $meta['mime']);
+            $this->assertSame(strlen((string) $pngBytes), $meta['size']);
+            $this->assertFileExists($meta['abs_path']);
+        } finally {
+            self::rrmdir($storageRoot);
+            if (is_file($tmp)) {
+                @unlink($tmp);
+            }
+        }
+    }
+
     public function testPathForBloqueaPathTraversal(): void
     {
         $dir = self::$storageRoot . '/attachments/' . self::$patient;
@@ -118,7 +260,6 @@ final class AttachmentServiceTest extends TestCase
         $this->assertNotNull($ok);
         $this->assertFileExists($ok);
 
-        // stored_name con ../ no debe salir del root.
         $evil = self::$service->pathFor([
             'patient_id' => self::$patient,
             'stored_name' => '../../../etc/passwd',
@@ -130,6 +271,35 @@ final class AttachmentServiceTest extends TestCase
             'stored_name' => 'no-existe.png',
         ]);
         $this->assertNull($missing);
+    }
+
+    public function testDeleteFileEliminaArchivoExistenteEIgnoraRutasInvalidas(): void
+    {
+        $dir = self::$storageRoot . '/attachments/' . self::$patient;
+        if (! is_dir($dir)) {
+            mkdir($dir, 0755, true);
+        }
+
+        $file = $dir . '/borrar_me.png';
+        file_put_contents($file, 'contenido');
+        $this->assertFileExists($file);
+
+        self::$service->deleteFile([
+            'patient_id' => self::$patient,
+            'stored_name' => 'borrar_me.png',
+        ]);
+        $this->assertFileDoesNotExist($file);
+
+        self::$service->deleteFile([
+            'patient_id' => self::$patient,
+            'stored_name' => 'borrar_me.png',
+        ]);
+        self::$service->deleteFile([
+            'patient_id' => self::$patient,
+            'stored_name' => '../../etc/passwd',
+        ]);
+
+        $this->assertTrue(true);
     }
 
     public function testRepositorioCreateFindYCascada(): void
@@ -152,7 +322,6 @@ final class AttachmentServiceTest extends TestCase
         $list = self::$repo->forPatient(self::$patient);
         $this->assertCount(1, $list);
 
-        // Cascada: borrar el paciente borra los adjuntos.
         self::$pdo->prepare('DELETE FROM patients WHERE id = ?')->execute([self::$patient]);
         $this->assertNull(self::$repo->find($id));
         $this->assertSame([], self::$repo->forPatient(self::$patient));

@@ -10,7 +10,7 @@ use Dental\Repositories\UserRepository;
  * Autenticación por sesiones nativas + password_hash()/password_verify()
  * y autorización delegada al Gate de roles.
  */
-final class Auth
+class Auth
 {
     /** @var array<int, array|null> usuario por id, cacheado durante la petición */
     private array $userCache = [];

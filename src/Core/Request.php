@@ -5,7 +5,7 @@ declare(strict_types=1);
 namespace Dental\Core;
 
 /** Representación mínima del request HTTP entrante. */
-final class Request
+class Request
 {
     /** @param array<string, mixed> $query @param array<string, mixed> $body */
     public function __construct(

@@ -10,7 +10,7 @@ use PDO;
  * Acceso a datos de citas. La creación es transaccional:
  * cita + procedimientos (pivot) + registro inicial de historial de estatus.
  */
-final class AppointmentRepository
+class AppointmentRepository
 {
     public function __construct(private PDO $pdo)
     {

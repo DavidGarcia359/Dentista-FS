@@ -10,7 +10,7 @@ use PDO;
  * Acceso a datos de recordatorios. La fila se genera al agendar la cita
  * (pending) y se marca al abrirla con wa.me (sent + sent_at + user).
  */
-final class ReminderRepository
+class ReminderRepository
 {
     public function __construct(private PDO $pdo)
     {
