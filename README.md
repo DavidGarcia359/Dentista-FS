@@ -1,378 +1,448 @@
 # Dental FS
 
-Sistema administrativo para consultorio dental (Navojoa, Sonora, México).
+Sistema administrativo para un consultorio dental (Navojoa, Sonora, México).
+Centraliza la agenda, el expediente clínico, los presupuestos, los pagos y los
+recordatorios del consultorio en una sola aplicación web.
 
-**PHP 8.2+ puro, sin framework** — por decisión explícita del cliente (ver `docs/`
-y el Plan de Acción): estructura MVC propia, enrutador propio, PDO con sentencias
-preparadas, migraciones `.sql` propias, autenticación por sesión nativa y control
-de acceso por roles.
+Está construido en **PHP puro, sin framework**: estructura MVC propia, enrutador
+propio, PDO con sentencias preparadas, migraciones `.sql` numeradas,
+autenticación por sesión nativa y control de acceso por matriz de permisos.
+El frontend usa **Tailwind CSS, Alpine.js y HTMX servidos localmente**, por lo
+que la aplicación funciona sin conexión a internet una vez instalada.
+
+---
+
+## Características
+
+### Agenda y citas
+
+- Vista de agenda por **día** (columnas por dentista), por **semana** y
+  **línea de tiempo** en bloques de 30 minutos.
+- Validación de empalmes en el backend: un dentista no puede tener dos citas
+  simultáneas y nunca hay más citas que sillones disponibles.
+- Horario laboral configurable por día, con bloqueos por vacaciones, festivos
+  o ausencias.
+- Plantilla visual de horarios y liberación de horas muertas.
+- Estatus de cita: programada, confirmada, en atención, completada, cancelada,
+  no asistió y reprogramada.
+- Reprogramación con revalidación completa de horario, bloqueos y empalmes.
+- Historial de cambios por cita, con usuario, fecha y motivo.
+- Series de citas mensuales (por ejemplo, ortodoncia), editables visita por
+  visita y creadas en modo todo-o-nada.
+- Alta rápida de paciente desde el formulario de la cita.
+- Acción "Agendar siguiente" al completar una cita, con datos precargados.
+- Bloqueo optimista para evitar choques entre usuarios que editan a la vez.
+- Finalización de cita con pago opcional, nota clínica y adjuntos.
+
+### Pacientes y expediente clínico
+
+- Alta, edición, búsqueda y borrado lógico de pacientes.
+- Campo "referido por" para dar seguimiento a la fuente de recomendación.
+- Ficha del paciente con historia clínica: enfermedades, alergias,
+  medicamentos, embarazo, tabaquismo y notas.
+- Notas de evolución asociadas a cada cita.
+- Adjuntos del expediente (fotos, radiografías y PDFs) con validación de
+  **MIME real**, almacenados fuera de `public/` y servidos con autorización.
+- Aviso de privacidad y registro del consentimiento del paciente.
+
+### Presupuestos y pagos
+
+- Presupuestos con partidas por procedimiento, pieza dental y precio editable.
+- Estatus del presupuesto: borrador, aceptado, rechazado, completado y
+  cancelado, con fecha de aceptación.
+- Seguimiento de tratamientos de varias citas.
+- Registro de pagos en efectivo, transferencia o tarjeta.
+- Anticipos y saldo pendiente por tratamiento.
+- Recibo imprimible por pago.
+
+### Recordatorios
+
+- Regla configurable: las citas antes de las 12:00 se recuerdan la tarde
+  anterior; las de las 12:00 o después, la mañana del mismo día.
+- Plantillas de mensaje editables con variables como `{paciente}`, `{fecha}`,
+  `{hora}`, `{dentista}` y `{reglamento}`.
+- Pantalla de recordatorios pendientes del día con enlace directo a WhatsApp
+  (`wa.me`), teléfonos normalizados a 10 dígitos con lada 52.
+- Registro de la respuesta del paciente: confirmó, reprogramó o no asistirá.
+- Abstracción `ReminderSender` para migrar en el futuro a WhatsApp Cloud API.
+
+### Reportes
+
+- Ingresos por periodo, método de pago y dentista.
+- Pacientes nuevos por fuente de referencia.
+- Tratamientos más solicitados.
+- Asistencia y ausencias (no-shows).
+- Exportación a **CSV** y a **documento imprimible/PDF**.
+
+### Administración y seguridad
+
+- Roles `admin`, `dentist` y `assistant` con matriz de permisos centralizada
+  en `config/permissions.php`.
+- CRUD de usuarios con protecciones: nadie puede desactivarse a sí mismo ni
+  cambiarse el rol.
+- Catálogos de dentistas (interno/invitado), sillones, procedimientos y
+  categorías de procedimientos, con rango de precios y anticipo configurable.
+- Configuración del horario, reglamento, aviso de privacidad, plantillas,
+  recordatorios, categorías y límite de memoria de la base de datos.
+- Panel de accesibilidad: tonos claros y oscuros independientes, tamaño de
+  fuente y zoom.
+- Modo oscuro con persistencia en el navegador.
+- Bitácora de auditoría con filtros, paginación, exportación CSV y documento
+  imprimible.
+- Protección CSRF, rate limiting de login, expiración de sesión por
+  inactividad y cabeceras de seguridad.
+- PWA instalable con service worker para los recursos estáticos.
+- Respaldos de base de datos y adjuntos, con rotación y restauración guiada.
+
+---
+
+## Stack técnico
+
+| Capa | Tecnología |
+|---|---|
+| Lenguaje | PHP 8.2+ (probado en 8.2.35) |
+| Arquitectura | MVC propio, sin framework ni ORM |
+| Base de datos | MySQL/MariaDB (por defecto) o PostgreSQL/Supabase |
+| Acceso a datos | PDO con sentencias preparadas |
+| Migraciones | Archivos `.sql` numerados + tabla `schema_migrations` |
+| Frontend | Tailwind CSS, Alpine.js y HTMX locales (sin build) |
+| Plantillas | PHP nativo con layouts y partials |
+| Pruebas | PHPUnit 11 |
+| Autenticación | Sesión nativa + `password_hash()` + CSRF propio |
+| Autorización | Matriz de permisos (`config/permissions.php` + `Gate`) |
+| PWA | `manifest.json` + service worker |
+
+---
 
 ## Requisitos
 
-- PHP 8.2+ (local: XAMPP en `C:\xampp\php\php.exe`, no está en el PATH)
-- MySQL/MariaDB (XAMPP), utf8mb4, base `dentista_fs`
-- Composer solo para autoload/PSR-4 y PHPUnit (opcional en desarrollo: el
-  proyecto trae su propio autoload en `public/index.php` y `tests/bootstrap.php`)
+- **PHP 8.2.35 o superior** con las extensiones `pdo_mysql` (o `pdo_pgsql`),
+  `fileinfo`, `mbstring` y `openssl`.
+- **MySQL 8.0 / MariaDB 10.4** o superior. También se admite PostgreSQL
+  (Supabase).
+- Servidor web con soporte PHP (Apache, Nginx o el servidor embebido de PHP).
+- **Composer es opcional**: solo se usa para el autoload PSR-4 y PHPUnit. El
+  proyecto incluye su propio autoload de respaldo en `public/index.php` y
+  `tests/bootstrap.php`.
 
-## Cómo ejecutar el proyecto
+En Windows con XAMPP, PHP no está en el `PATH`; usa la ruta completa
+`C:\xampp\php\php.exe`.
 
-**1. Arrancar MySQL (XAMPP):**
+---
 
-```bat
-Start-Process C:\xampp\mysql\bin\mysqld.exe -ArgumentList '--defaults-file=C:\xampp\mysql\bin\my.ini'
+## Puesta en marcha
+
+### Opción A — Windows (equipo del consultorio)
+
+La forma más simple es el lanzador incluido:
+
+1. Instala **XAMPP** en `C:\xampp`.
+2. Copia `.env.example` a `.env` y ajusta las credenciales de la base de datos.
+3. Ejecuta una vez las migraciones y los datos de ejemplo:
+
+   ```bat
+   C:\xampp\php\php.exe scripts\migrate.php --seed
+   ```
+
+4. Haz doble clic en **`INICIAR DENTAL FS.bat`**.
+
+El lanzador arranca MySQL y el servidor web en `http://localhost:8111`, abre el
+navegador y detiene ambos servicios al cerrar la ventana. No requiere internet.
+
+Alternativa sin ventana de control: `scripts\iniciar-servicios.bat`.
+
+### Opción B — Manual (Linux, macOS o Windows)
+
+```bash
+# 1. Configurar el entorno
+cp .env.example .env
+# Editar .env con los datos de la base de datos
+
+# 2. Crear la base, aplicar migraciones y sembrar datos de ejemplo
+php scripts/migrate.php --seed
+
+# 3. Arrancar el servidor de desarrollo desde la raíz del proyecto
+php -S localhost:8000 -t public
 ```
 
-**2. Configurar el entorno (primera vez):**
+Abre `http://localhost:8000`. La raíz redirige a `/login`.
 
-```bat
-copy .env.example .env    &:: ajustar credenciales de BD si es necesario
+> `migrate.php` crea la base de datos automáticamente si no existe y aplica
+> todas las migraciones pendientes. Es seguro re-ejecutarlo: solo aplica lo que
+> falta.
+
+### Cuentas de ejemplo
+
+Con `migrate.php --seed`, y solo si la tabla `users` está vacía, se crean:
+
+| Rol | Correo | Contraseña |
+|---|---|---|
+| Administrador | `admin@demo.test` | `password` |
+| Dentista | `dentista@demo.test` | `password` |
+| Asistente | `asistente@demo.test` | `password` |
+
+> Cambia estas contraseñas antes de usar el sistema con datos reales.
+
+### Datos de demostración
+
+Los siguientes scripts solo generan información ficticia y son idempotentes:
+
+```bash
+php scripts/seed_demo.php         # Datos demo básicos
+php scripts/seed_masivo.php       # Volumen: pacientes, citas, pagos, notas, etc.
+php scripts/seed_local_heavy.php  # Volumen intensivo para pruebas locales
 ```
 
-**3. Migrar y sembrar datos de ejemplo (primera vez):**
+### Problemas comunes
 
-```bat
-C:\xampp\php\php.exe scripts\migrate.php --seed
+- **No se puede conectar a la base de datos:** verifica que MySQL esté
+  iniciado y que `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` y
+  `DB_PASSWORD` en `.env` sean correctos.
+- **"Unknown database":** ejecuta `php scripts/migrate.php`; el script crea la
+  base si no existe.
+- **No se puede iniciar sesión:** confirma que corriste `migrate.php --seed` en
+  esa instalación. Los usuarios no viajan en el repositorio.
+- **Error "Directory public does not exist":** arranca el servidor desde la
+  raíz del proyecto, no desde otra carpeta.
+
+---
+
+## Configuración (`.env`)
+
+| Variable | Descripción | Valor por defecto |
+|---|---|---|
+| `APP_NAME` | Nombre visible de la aplicación | `Dental FS` |
+| `APP_ENV` | Entorno (`local`, `production`) | `local` |
+| `APP_DEBUG` | Muestra detalles de errores | `true` |
+| `APP_URL` | URL base de la aplicación | `http://localhost:8000` |
+| `APP_TIMEZONE` | Zona horaria | `America/Hermosillo` |
+| `DB_CONNECTION` | Motor: `mysql` o `pgsql` | `mysql` |
+| `DB_HOST` | Servidor de base de datos | `127.0.0.1` |
+| `DB_PORT` | Puerto | `3306` |
+| `DB_DATABASE` | Nombre de la base | `dentista_fs` |
+| `DB_USERNAME` | Usuario de la base | `root` |
+| `DB_PASSWORD` | Contraseña de la base | vacío |
+| `DB_STORAGE_INDICATOR` | Indicador de memoria de la BD: `on`, `off` o `auto` | `on` |
+| `SEED_ADMIN_EMAIL` | Correo del administrador inicial | `admin@demo.test` |
+| `SEED_ADMIN_PASSWORD` | Contraseña del administrador inicial | `password` |
+| `MYSQLDUMP_PATH` | Ruta a `mysqldump` para respaldos | `mysqldump` del `PATH` |
+| `BACKUP_DIR` | Carpeta de respaldos | `storage/backups` |
+| `BACKUP_KEEP` | Respaldos a conservar (`0` = sin límite) | `30` |
+
+> `.env` **no se versiona** en git. En producción usa `APP_DEBUG=false` y un
+> usuario de base de datos dedicado con contraseña fuerte.
+
+---
+
+## Base de datos
+
+### MySQL / MariaDB
+
+Es el modo por defecto y el recomendado para el consultorio. Las migraciones
+viven en `database/migrations/` (25 archivos numerados del `001` al `025`) y se
+aplican con:
+
+```bash
+php scripts/migrate.php [--seed]
 ```
 
-El `--seed` crea usuarios, sillones, dentistas y catálogo de procedimientos
-**solo si las tablas están vacías** (es seguro re-ejecutarlo).
+### PostgreSQL / Supabase
 
-**4. Arrancar el servidor de desarrollo (desde la carpeta del proyecto):**
+La aplicación también puede trabajar contra PostgreSQL. El SQL de los
+repositorios es portable entre ambos motores.
 
-```bat
-cd "C:\Users\USER\Downloads\dentistaFS"
-C:\xampp\php\php.exe -S localhost:8000 -t public
+1. Cambia el motor en `.env`:
+
+   ```env
+   DB_CONNECTION=pgsql
+   SUPABASE_HOST=aws-xx-xx.pooler.supabase.com
+   SUPABASE_PORT=5432
+   SUPABASE_DB=postgres
+   SUPABASE_USER=postgres.[PROJECT-REF]
+   SUPABASE_PASSWORD=**********
+   DB_SSLMODE=require
+   ```
+
+2. Aplica el esquema PostgreSQL:
+
+   ```bash
+   php scripts/migrate_pgsql.php
+   ```
+
+3. Opcionalmente, copia los datos del MySQL local conservando los IDs:
+
+   ```bash
+   php scripts/copiar_datos_a_supabase.php
+   ```
+
+Notas:
+
+- Supabase requiere TLS (`DB_SSLMODE=require`).
+- La conexión directa de Supabase usa IPv6; en redes IPv4 usa el **Session
+  pooler** (host terminado en `pooler.supabase.com`).
+- Este modo **requiere internet**. Si se corta la red, cambia
+  `DB_CONNECTION=mysql` para volver al MySQL local.
+- Los respaldos con `scripts/backup.php` y `mysqldump` aplican solo al modo
+  MySQL. En Supabase usa los respaldos de la plataforma o `pg_dump`.
+
+---
+
+## Estructura del proyecto
+
+```text
+.
+├── public/                     Único directorio expuesto por el servidor web
+│   ├── index.php               Punto de entrada: rutas → controladores → Response
+│   ├── .htaccess               Rewrites para Apache
+│   ├── manifest.json           Manifest de la PWA
+│   ├── sw.js                   Service worker (recursos estáticos)
+│   └── vendor/                 Tailwind, Alpine, HTMX y fuentes locales
+├── src/
+│   ├── Core/                   Núcleo propio: Env, Database, Router, Request,
+│   │                           Response, Session, Csrf, Auth, Gate, View,
+│   │                           Migrator, Controller, Nav, Audit, Role,
+│   │                           BackupService y excepciones
+│   ├── Controllers/            Controladores por módulo (Auth, Dashboard,
+│   │                           Patient, Appointment, Payment, Report, etc.)
+│   ├── Repositories/           Acceso a datos con PDO, una clase por entidad
+│   ├── Services/               Reglas de negocio: citas, horarios, series,
+│   │                           recordatorios, adjuntos, WhatsApp
+│   ├── Contracts/              Interfaces (ReminderSender)
+│   └── Support/                Utilidades de presentación (colores, auditoría)
+├── views/                      Plantillas PHP nativas
+│   ├── layouts/                Layout principal y layout de invitados
+│   ├── partials/               Head, navegación y componentes globales
+│   ├── components/             Componentes reutilizables (logo, etc.)
+│   ├── agenda/                 Vistas de día, semana, ficha y formularios
+│   ├── patients/               Listado, ficha y formulario de paciente
+│   ├── plans/                  Presupuestos
+│   ├── payments/               Pagos y recibo
+│   ├── reports/                Reportes y documento imprimible
+│   ├── settings/               Configuración y accesibilidad
+│   ├── audit/                  Bitácora
+│   └── ...                     auth, chairs, procedures, providers, users,
+│                               reminders, errors
+├── config/
+│   └── permissions.php         Matriz única de roles y permisos
+├── database/
+│   ├── migrations/             Migraciones MySQL/MariaDB (001–025)
+│   └── migrations_pgsql/       Esquema consolidado para PostgreSQL
+├── scripts/
+│   ├── migrate.php             Aplica migraciones MySQL [--seed]
+│   ├── migrate_pgsql.php       Aplica el esquema PostgreSQL
+│   ├── copiar_datos_a_supabase.php  Copia datos MySQL → Supabase
+│   ├── backup.php              Respaldo de BD + adjuntos con rotación
+│   ├── restore.php             Restauración de un respaldo
+│   ├── seed_demo.php           Datos de demostración
+│   ├── seed_masivo.php         Datos de demostración en volumen
+│   └── seed_local_heavy.php    Datos de volumen para pruebas
+├── storage/                    Runtime (no versionado)
+│   ├── attachments/            Archivos del expediente, fuera de public/
+│   ├── backups/                Respaldos generados por backup.php
+│   └── logs/                   Logs de la aplicación
+├── tests/                      Suite PHPUnit (24 archivos)
+├── docs/                       Documentación interna del proyecto
+├── tools/                      Herramientas auxiliares
+├── INICIAR DENTAL FS.bat       Lanzador de Windows (MySQL + servidor web)
+├── phpunit.xml                 Configuración de PHPUnit
+├── composer.json               Autoload PSR-4 y PHPUnit
+└── DEPLOY.md                   Guía de despliegue y capacitación
 ```
 
-> La carpeta `public` es relativa: si ejecutas desde otro directorio (por ejemplo
-> `C:\WINDOWS\system32`) el servidor fallará con "Directory public does not exist".
+---
 
-**5. Abrir** `http://localhost:8000` (redirige a `/login`).
+## Rutas principales
 
-**Cuentas:**
+| Módulo | Rutas |
+|---|---|
+| Sesión | `/login`, `/logout`, `/dashboard` |
+| Agenda | `/dashboard/agenda`, `/dashboard/agenda/semana`, `/dashboard/agenda/timeline`, `/dashboard/agenda/citas/nueva`, `/dashboard/agenda/citas/{id}`, `/dashboard/agenda/series/nueva` |
+| Pacientes | `/pacientes`, `/pacientes/nuevo`, `/pacientes/{id}`, `/pacientes/{id}/historia`, `/pacientes/{id}/consentimiento` |
+| Presupuestos | `/pacientes/{id}/presupuestos`, `/pacientes/{id}/presupuestos/nuevo` |
+| Pagos y recibo | `/pacientes/{id}/pagos`, `/reportes/ingresos/{id}/recibo` |
+| Recordatorios | `/recordatorios` |
+| Reportes | `/reportes`, `/reportes/ingresos`, `/reportes/pacientes-nuevos`, `/reportes/tratamientos`, `/reportes/asistencia` |
+| Administración | `/usuarios`, `/dentistas`, `/sillones`, `/procedimientos`, `/configuracion`, `/configuracion/accesibilidad`, `/bitacora` |
 
-- Instalación nueva (con `--seed`): `admin@demo.test` / `password`
-  (y variantes `dentista@demo.test`, `asistente@demo.test`, misma clave).
-- Base de datos de desarrollo ya poblada: `admin@dentalfs.test` / `password`
-  (roles `dentist` y `assistant` con el mismo patrón de correo).
-
-> Nota: en Windows `php` no está en el PATH; usa siempre la ruta completa
-> `C:\xampp\php\php.exe`. Para correr una sola migración o ver el estado,
-> no hay comando aparte: `scripts/migrate.php` aplica todo lo pendiente y
-> registra cada archivo en la tabla `schema_migrations`.
-
-## En otra PC (equipo de compañeros)
-
-Los usuarios **no están en el repo**: se crean en el MySQL de cada equipo.
-Checklist de primera vez (además de instalar XAMPP y clonar el repo):
-
-```bat
-copy .env.example .env
-C:\xampp\php\php.exe scripts\migrate.php --seed
-C:\xampp\php\php.exe -S localhost:8000 -t public
-```
-
-- `migrate.php` **crea la base `dentista_fs` automáticamente** si no existe
-  y aplica las 22 migraciones; `--seed` crea los usuarios solo si `users`
-  está vacía.
-- Después del seed, entrar con: `admin@demo.test` / `password`
-  (o `dentista@demo.test` / `asistente@demo.test`, misma clave).
-- Para llenar la aplicación con **datos ficticios de demostración en volumen**
-  (150 pacientes, ~2900 citas, pagos, recordatorios, notas, presupuestos,
-  bitácora, adjuntos, etc.), ejecutar después:
-  `C:\xampp\php\php.exe scripts\seed_masivo.php`. Es seguro re-ejecutarlo:
-  solo crea lo que falta. En Linux: `/opt/lampp/bin/php scripts/seed_masivo.php`.
-
-**Si no deja entrar (usuarios inválidos):**
-
-1. MySQL apagado → arrancarlo (paso 1 de arriba).
-2. No corrieron `migrate.php --seed` en esa PC → ejecutarlo (es seguro
-   re-ejecutarlo; no duplica datos).
-3. Error *"Unknown database"* → ya no debería ocurrir (la crea el script);
-   si aparece, revisar `DB_DATABASE` en `.env`.
-4. Contraseña equivocada → recordar que es `password`, no la del correo real.
-
+---
 
 ## Pruebas
 
-```bat
+La suite usa PHPUnit 11 y cubre el núcleo (router, gate, CSRF, migrador,
+autenticación), las reglas críticas de agenda (empalmes, disponibilidad,
+series, recordatorios), expediente clínico, presupuestos y pagos, reportes,
+respaldos y endurecimiento de seguridad.
+
+```bash
+# Con PHPUnit instalado
+vendor/bin/phpunit
+
+# En Windows con XAMPP
 C:\xampp\php\php.exe vendor\bin\phpunit
 ```
 
-PHPUnit 11: 23 archivos de test, 151 métodos, 704 aserciones. Incluye tests
-unitarios puros (router, gate, csrf, migrator, auth), reglas críticas
-(empalmes, disponibilidad, series, recordatorios, presupuestos/pagos,
-reportes) y BD de prueba `dentista_fs_phpunit` creada con las migraciones
-y borrada al terminar: requiere XAMPP MySQL corriendo; si no responde, las
-clases que la usan se omiten (skip) y el resto de la suite pasa igual.
+- Hay **24 archivos de prueba** en `tests/`.
+- Varias clases crean la base temporal `dentista_fs_phpunit` a partir de las
+  migraciones y la eliminan al terminar.
+- Si MySQL no está disponible, esas pruebas se omiten automáticamente y el
+  resto de la suite continúa.
 
-## Estructura
+---
 
-```
-public/index.php        Punto de entrada único (rutas → controladores → Response)
-src/Core/               Env, Database (PDO), Router, Request/Response, Session,
-                        Csrf, Auth, Gate, View, Migrator, Controller, Nav, Audit
-src/Controllers/        Auth, Dashboard, Patient, Appointment, Provider, Chair,
-                        Procedure, User, Settings, Availability, Reminder,
-                        Series, TreatmentPlan, Payment, Report, Attachment,
-                        AuditLog
-src/Repositories/       User, Patient, MedicalHistory, Provider, Chair,
-                        Procedure, Appointment, AppointmentStatusHistory,
-                        ProviderBlock, Setting, Reminder, AppointmentSeries,
-                        ClinicalNote, Attachment, LoginAttempt, AuditLog,
-                        Payment, TreatmentPlan (PDO, sin ORM)
-src/Services/           AppointmentService, AppointmentSeriesService,
-                        AvailabilityService, ReminderRules, ReminderService,
-                        AttachmentService, WhatsApp
-src/Contracts/          ReminderSender (interfaz)
-config/permissions.php  ÚNICA fuente de la matriz de roles/permisos
-views/                  Plantillas PHP nativas: layouts, partials, components,
-                        y carpetas por módulo (patients, providers, chairs,
-                        procedures, users, auth, errors, agenda, reminders,
-                        series, plans, payments, reports, attachments,
-                        settings, bitacora)
-database/migrations/    .sql numerados (001-022) aplicados por scripts/migrate.php
-scripts/migrate.php     Migrador propio (registra en schema_migrations) [--seed]
-scripts/backup.php      Respaldos: mysqldump + storage/attachments + rotación
-scripts/restore.php     Restauración de respaldo con confirmación
-tests/                  PHPUnit (23 archivos, 151 tests, 704 aserciones)
-docs/                   Requerimientos, decisiones, estado del Trello, DEPLOY
+## Respaldos y restauración
+
+```bash
+# Respaldo de base de datos + adjuntos (con rotación)
+php scripts/backup.php
+
+# Restauración (pide confirmación; --yes para automatizar)
+php scripts/restore.php storage/backups/2026-10-17_020000
+
+# Después de restaurar, aplica migraciones pendientes
+php scripts/migrate.php
 ```
 
-> **Nota sobre la estructura.** El árbol es intencional y sigue el Plan de
-> Acción: MVC propio sin framework, sin build (Tailwind/Alpine por CDN) y con
-> una carpeta por responsabilidad. `views/` vive en la raíz porque las
-> plantillas no son clases PHP con namespace; `src/` solo contiene código con
-> namespace `Dental\`. Las carpetas que faltan **se crean cuando su fase las
-> necesita** (no se dejan vacías): `src/Services/` con la interfaz
-> `ReminderSender` (Fase 1), `storage/` para adjuntos fuera de `public/` ya
-> reservado en `.gitignore` (Fase 2), `public/manifest.json` + SW y
-> `scripts/backup.php` (Fase 3). El sistema de diseño de las vistas está en
-> `.opencode/skills/dental-design/SKILL.md`. `node_modules/` y las cachés de
-> PHPUnit que puedan verse en disco son sobras locales de la versión Laravel,
-> están ignoradas por git y no forman parte de la estructura.
+Programación recomendada (Linux):
 
-## Ramas
+```cron
+0 2 * * * cd /var/www/dentista-fs && php scripts/backup.php >> storage/backups/backup.log 2>&1
+```
 
-- `main` — integraciones aprobadas (no tocar directamente).
-- `dev` — base de las fases; las funciones salen como `feature/*` desde `dev`.
-- `feature/nucleo-php` — Fase 0 completa del núcleo PHP puro (este trabajo).
-- `jb` — versión histórica en Laravel 12 (referencia de reglas de negocio y
-  tests; conservada hasta que la reconstrucción la alcance).
+En Windows, programa `scripts\backup.php` con el Programador de tareas.
 
-## Funcionalidad actual (Fase 2 ✅)
+---
 
-- Login/logout con CSRF, sesión y rate de roles (`admin`, `dentist`, `assistant`).
-- Modo oscuro con persistencia (`dentalfs-theme`) y confort visual.
-- Pacientes: alta, edición, búsqueda y borrado lógico (con "referido por").
-- Dentistas: interno/invitado, activar/desactivar (no se eliminan).
-- Sillones y catálogo de procedimientos (duración, precio, anticipo 50%).
-- Usuarios: CRUD solo admin, con protecciones (no autodesactivación ni auto-cambio de rol).
-- Navegación por permisos y páginas 403/404 propias.
-- Agenda: citas con validación de empalmes, vistas día/semana, buscador de disponibilidad.
-- Recordatorios WhatsApp: plantillas editables, pantalla de pendientes, respuestas.
-- Series de citas mensuales (ortodoncia).
-- Historia clínica, notas de evolución, adjuntos con MIME real.
-- Presupuestos con partidas, estatus y anticipos 50%.
-- Pagos (efectivo/transferencia/tarjeta) con recibo imprimible.
-- Reportes: ingresos, pacientes por fuente, tratamientos, asistencia. Exportación CSV.
-- Auditoría, consentimiento, PWA, respaldos y restauración.
-- UI responsive: nav agrupada (primarios inline + dropdown "Más"), hamburger
-  hasta 1024px, targets táctiles 44px, agenda con columna de horas sticky y
-  ancho dinámico por dentista, dashboard con enlaces por permiso.
+## Documentación
 
-## Fases (Plan de Acción)
+| Documento | Contenido |
+|---|---|
+| `DEPLOY.md` | Requisitos, instalación, Apache/Nginx, respaldos, seguridad y capacitación por rol |
+| `docs/CORE_INTERNALS.md` | Referencia técnica del núcleo propio (router, PDO, migraciones, etc.) |
+| `docs/REQUERIMIENTOS.md` | Contexto del consultorio y alcance funcional |
+| `docs/DECISIONES_PENDIENTES.md` | Decisiones técnicas y puntos por confirmar con el cliente |
+| `docs/ESTADO_TRELLO.md` | Mapeo del tablero de trabajo contra el avance del repositorio |
 
-- **Fase 0** ✅ — núcleo propio (router, PDO, migraciones, auth, roles) + CRUDs base.
-- **Fase 1** ✅ — agenda: motor de citas, validación de empalmes, vistas día/semana,
-  buscador de disponibilidad, reprogramación, recordatorios WhatsApp.
-- **Fase 2** ✅ — expediente, presupuestos, pagos y reportes.
-- **Fase 3** — cierre: PWA, auditoría/consentimiento, capacitación, despliegue
-  (todo hecho, pendiente merge a main y entrega final).
+---
 
-## Pendientes
+## Seguridad
 
-> Mapeo completo tarjeta por tarjeta (Trello ↔ repo) en `docs/ESTADO_TRELLO.md`.
+- Contraseñas con `password_hash()`.
+- Tokens CSRF en formularios y acciones sensibles.
+- Cookies de sesión `HttpOnly`, `SameSite=Lax` y modo estricto.
+- Cabeceras de seguridad: `X-Frame-Options`, `X-Content-Type-Options` y CSP de
+  solo origen propio.
+- Rate limiting de login y expiración de sesión por inactividad.
+- Autorización verificada siempre en el backend mediante `Gate`.
+- Bitácora de auditoría de accesos y cambios.
+- Adjuntos fuera del directorio público y validados por MIME real.
 
-### Hecho
-- ✅ Fase 0, semana 1: núcleo (router, PDO, migraciones, auth+roles, CSRF),
-  layout con el sistema de diseño navy/gold + modo oscuro, 31 tests PHPUnit
-  y prueba de humo E2E 12/12.
-- ✅ Fase 0, semana 2: migraciones del modelo inicial (patients, providers,
-  chairs, procedures) y CRUDs base completos — pacientes (búsqueda y borrado
-  lógico), dentistas (interno/invitado, activar/desactivar), sillones,
-  procedimientos (anticipo 50%) y usuarios (activar/desactivar con
-  protecciones). Seeders de catálogo en `migrate.php --seed`. Humo CRUD 24/24.
-- ✅ Fase 1 (arranque): modelo de datos de citas — migraciones 006-008
-  (`appointments`, `appointment_procedure`, `appointment_status_history`)
-  con índices de empalmes y los 7 estatus de cita.
-- ✅ Fase 1: horario laboral y bloqueos — migraciones 009-010 (`settings`
-  con horario semanal JSON, `provider_blocks` con tipos vacation/holiday/
-  absence). Página `/configuracion` (solo admin): editar horario por día,
-  crear/eliminar bloqueos con validación de fechas.
-- ✅ Fase 1: crear citas — `AppointmentRepository` (cita + procedimientos +
-  historial de estatus en transacción), `AppointmentService` (horario de
-  atención, bloqueos y empalmes), alta en `/dashboard/agenda/citas/nueva` y lista del
-  día en `/dashboard/agenda`. Humo E2E 18/18.
-- ✅ Fase 1: reglamento editable — texto de política de cancelación en
-  `/configuracion` (settings `appointment_policy`, máx. 2000), listo como
-  variable `{reglamento}` para los recordatorios.
-- ✅ Fase 1: vista de agenda por día — grid con columna por dentista y
-  regla de horas (posición = hora de la cita, color = estatus), día cerrado
-  con aviso y preselección de fecha/hora/dentista al agendar desde un hueco.
-- ✅ Fase 1: vista de agenda por semana — 7 columnas (lunes→domingo) con
-  tarjetas compactas, hoy resaltado, navegación de semanas y enlace a la
-  vista de día por columna (`/dashboard/agenda/semana`).
-- ✅ Fase 1: estatus de cita — ficha de la cita (`/dashboard/agenda/citas/{id}`) con
-  cambio rápido de estatus (confirmada / en atención / completada /
-  cancelada / no asistió + motivo), guarda optimista e historial con
-  usuario; las tarjetas de la agenda enlazan a la ficha.
-- ✅ Fase 1: historial de cambios por cita — visible en la ficha
-  (fecha, usuario, estatus y motivo; "Sin cambios registrados." si está
-  vacío).
-- ✅ Fase 3: manifest e iconos PWA — assets de la marca copiados de `jb`
-  (`/manifest.json` instalable + iconos 192/512/svg, favicon y
-  apple-touch-icon enlazados desde el head).
-- ✅ Fase 1: reprogramar cita — desde la ficha (`POST
-  /dashboard/agenda/citas/{id}/reprogramar`) con revalidación completa (horario,
-  bloqueos y empalmes excluyendo la propia cita), estatus `rescheduled` y
-  nota de "de … a …" en el historial. Humo E2E 20/20.
-- ✅ Fase 1: alta rápida de paciente — checkbox "¿Es un paciente nuevo?"
-  en el formulario de cita (Alpine alterna select vs. nombre + teléfono),
-  alta dentro del mismo submit solo tras validar la cita, sin pacientes
-  huérfanos. Humo E2E 16/16.
-- ✅ Fase 1: bloqueo optimista — cambios de estatus y reprogramación se
-  aplican solo si el estatus esperado sigue vigente (`WHERE status = ?`,
-  si no, "La cita cambió con otro usuario"); 3 tests PHPUnit nuevos
-  (suite 47/47, 143 aserciones).
-- ✅ Fase 1: agendar siguiente — al completar una cita la ficha muestra
-  "Agendar siguiente" con paciente/dentista/sillón/duración precargados
-  en el formulario de nueva cita. Humo E2E 15/15.
-- ✅ Fase 1: plantilla de mensaje WhatsApp — texto editable en
-  `/configuracion` con variables `{paciente} {fecha} {hora} {dentista}
-  {reglamento}` (validación de variables, 8 tests PHPUnit). Humo E2E 13/13.
-- ✅ Fase 1: botón wa.me — enlace "WhatsApp" en la ficha con el teléfono
-  normalizado a 52+dígitos y el mensaje precargado desde la plantilla;
-  migración 011 amplía `patients.phone` a 20 caracteres (7 tests PHPUnit).
-  Humo E2E 11/11.
-- ✅ Fase 1: reglas de recordatorio — `ReminderRules` (cita < corte 12:00 →
-  día anterior 17:00; ≥ corte → mismo día 08:00, horas configurables en
-  `/configuracion`, guardadas en la llave legada `reminder_rule`); 9 tests
-  PHPUnit. Humo E2E 11/11.
-- ✅ Fase 1: pantalla "Recordatorios pendientes de hoy" — `/recordatorios`
-  lista los pendientes vencidos de citas futuras activas y los marca como
-  enviados abriendo wa.me; la fila se crea sola al agendar/reprogramar
-  (migración 012 `reminders`). 8 tests PHPUnit (suite 79/79). Humo E2E 32/32.
-- ✅ Fase 1: respuestas del paciente — botones Confirmó / Reprogramó /
-  No asistirá (cancela la cita) en cada recordatorio, con nota opcional;
-  2 tests PHPUnit (suite 81/81). Humo E2E 32/32.
-- ✅ Fase 1: interfaz `ReminderSender` — abstracción de proveedor con el
-  MVP manual `WhatsAppManualSender` (enlace wa.me, sin envío automático);
-  futuro Cloud API implementa la misma interfaz. 4 tests PHPUnit
-  (suite 85/85).
-- ✅ Fase 1: buscador de disponibilidad — `AvailabilityService` (huecos
-  cada 30 min dentro del horario de atención, restando bloqueos y
-  empalmes, y proponiendo sillón libre) + `GET /dashboard/agenda/buscador` con
-  filtros por fechas, procedimiento (duración automática), dentista
-  (o cualquiera) y duración. Botón "Buscar hueco" en la vista día y
-  enlace "Buscador" en el nav. 10 tests PHPUnit (suite 95/95).
-- ✅ Fase 1: agendar en 1-2 toques — cada hueco del buscador enlaza al
-  formulario de nueva cita con fecha, hora, dentista, sillón, duración
-  y procedimiento prellenados; solo falta elegir o crear el paciente y
-  guardar. Humo E2E 28/28.
-- ✅ Fase 1: series de citas mensuales — `/dashboard/agenda/series/nueva` genera
-  N visitas mensuales (ortodoncia) del mismo dentista/sillón/procedimiento
-  en modo todo-o-nada (si una visita choca, no se crea ninguna y el error
-  nombra la visita); el día se ajusta al fin de mes (31 → feb). Cada
-  visita es una cita normal editable por su ficha con badge "Serie #N ·
-  visita i de N". 8 tests PHPUnit (suite 103/103). Humo E2E 21/21.
-- ✅ Fase 2: notas de evolución por cita — textarea + lista en la ficha de
-  la cita (tabla `clinical_notes`, autor y fecha). Permisos clínicos
-  `view`/`manage medical_history`: el asistente no ve ni escribe notas.
-  5 tests PHPUnit (suite 108/108). Humo E2E 21/21.
-- ✅ Fase 2: historia clínica — ficha del paciente `/pacientes/{id}` con
-  enfermedades, alergias, medicamentos, embarazo y tabaquismo (tabla
-  `medical_histories`, upsert 1:1, select sí/no/desconocido). El asistente
-  ve solo datos de contacto; la sección clínica requiere `medical_history`.
-  6 tests PHPUnit (suite 114/114). Humo E2E 28/28.
-- ✅ Fase 2: adjuntos del expediente — fotos/radiografías/PDFs en la ficha
-  del paciente, validados por **MIME real** (finfo, no la extensión; un
-  PHP renombrado a .png se rechaza). Binario en `storage/attachments/`
-  fuera de `/public` con nombre aleatorio; descarga con
-  `Content-Disposition`. Sube quien gestiona pacientes o historia clínica.
-  4 tests PHPUnit (suite 118/118). Humo E2E 24/24.
-- ✅ Fase 3: endurecimiento — service worker cachea iconos/manifest
-  (`sw.js`, HTML y CDN siempre a red); rate limiting de login (5 fallos /
-  15 min por email+IP) y expiración de sesión a los 60 min de
-  inactividad. 8 tests PHPUnit (suite 126/126). Humo E2E 12/12.
-- ✅ Fase 3: aviso de privacidad y consentimiento — texto editable en
-  `/configuracion`; la ficha del paciente muestra el aviso y checkboxes
-  que sellan `privacy_agreed_at` / `consent_agreed_at` (desaparecen al
-  estar ambos registrados). 3 tests PHPUnit (suite 129/129). Humo E2E
-  27/27.
+En producción, revisa el checklist completo de `DEPLOY.md` §5.
 
-- ✅ Fase 3: respaldos — `scripts/backup.php` vuelca la BD con
-  mysqldump y copia `storage/attachments` a
-  `storage/backups/YYYY-MM-DD_HHMMSS/`; rota los últimos N respaldos
-  (`BACKUP_KEEP`, por defecto 30). Listo para cron o tarea de Windows.
-  5 tests PHPUnit (suite 134/134). Humo E2E 12/12.
-- ✅ Fase 3: bitácora de auditoría — tabla `audit_logs` + `Audit::log()`
-  estático; registra login/logout/fallos, pacientes, historia clínica,
-  consentimiento, citas, adjuntos, configuración y usuarios. Vista
-  admin `/bitacora` con filtro y paginación (solo admin).
-  5 tests PHPUnit (suite 139/139). Humo E2E 20/20.
-- ✅ Fase 3: restauración de respaldos — `scripts/restore.php` importa
-  el dump vía mysql, sobrescribe adjuntos, pide confirmación y sugiere
-  migrar. 2 tests PHPUnit (suite 141/141).
-- ✅ Fase 3: despliegue y capacitación — `DEPLOY.md` con requisitos,
-  instalación (Apache/Nginx), cron de respaldos, checklist de seguridad
-  y guía de capacitación por rol (admin/dentista/asistente).
+---
 
-### Inmediato
-- [ ] Validar con el cliente precios, duraciones y horario real (reunión).
-- [ ] UAT de agenda con dueño, esposa y asistente.
-- [ ] Corrección de errores con datos reales (operativo del consultorio).
-- [ ] Merge de `feature/nucleo-php` a `main` y entrega final.
+## Contacto
 
-### Fase 2 — Expediente, presupuestos, pagos y reportes
-- [x] Historia clínica y ficha del paciente (hecha, ver arriba).
-- [x] Notas de evolución por cita (hecha, ver arriba).
-- [x] Adjuntos con MIME real fuera de `public` (hechos, ver arriba).
-- [x] Presupuestos/planes de tratamiento; pagos y anticipos 50% (hechos, ver arriba).
-- [x] Reportes con exportación CSV (hechos, ver arriba).
-
-### Fase 3 — Cierre
-- [x] PWA: manifest + service worker de assets estáticos (hecho, ver arriba).
-- [x] Rate limiting de login + expiración de sesión (hecho, ver arriba).
-- [x] Aviso de privacidad y consentimiento (hecho, ver arriba).
-- [x] Respaldos: script propio (mysqldump + copia de archivos) + cron (hecho, ver arriba).
-- [x] Bitácora de auditoría (hecho, ver arriba).
-- [x] Capacitación, despliegue y corrección de errores con datos reales —
-      `DEPLOY.md` con guía por rol y checklist; corrección con datos
-      reales es operativo del consultorio (no de código).
-
-### Pendientes de negocio (ver `docs/DECISIONES_PENDIENTES.md`)
-- [ ] Precios reales, horario laboral, firma digital, odontograma, hosting,
-      soporte post-entrega.
-
-### Cambios recientes (esta sesión)
-- Integración de HTMX por CDN en `views/partials/head.php` (versión 1.9.10),
-  junto a Alpine.js ya existente (Tailwind sigue por CDN; sin build).
-- `src/Core/Request.php`: nuevo método `header()` para leer cabeceras HTTP
-  (detecta `HX-Request` de HTMX).
-- `src/Core/Controller.php`: nuevo método `renderFragment()` que devuelve
-  solo el partial (sin layout) para respuestas HTMX.
-- `src/Controllers/AppointmentController.php`: `day()` y `week()` detectan
-  `HX-Request` y devuelven el fragmento correspondiente; HTML completo
-  cuando no es HTMX.
-- `views/dashboard/agenda/day.php`: contenedor `#agenda-day`; enlaces Ayer/Mañana y
-  selector de fecha usan `hx-get`, `hx-target="#agenda-day"` y
-  `hx-push-url="true"` (refresco parcial sin recargar página).
-- `views/dashboard/agenda/week.php`: contenedor `#agenda-week`; enlaces Anterior/
-  Siguiente/Esta semana usan `hx-get`, `hx-target="#agenda-week"` y
-  `hx-push-url="true"`.
-- `docs/ESTADO_TRELLO.md`: tarjeta "Integrar Alpine.js y HTMX" pasada de
-  cancelada a integrada por solicitud del cliente.
-- `docs/CORE_INTERNALS.md`: nuevo documento de referencia interna del
-  núcleo propio (router, base de datos PDO, migraciones `.sql` y demás
-  componentes de `src/Core/`).
+- **Repositorio:** <https://github.com/DavidGarcia359/Dentista-FS>
+- **Despliegue:** consulta `DEPLOY.md` para la rama y el procedimiento vigente.
+- **Uso:** sistema privado del consultorio; los datos reales de pacientes no se
+  versionan en el repositorio.
